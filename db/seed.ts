@@ -2,6 +2,7 @@ import { createDatabaseClient, readDatabaseUrl } from './client';
 import { seedJuniperDiscovery } from './seeds/juniper-discovery';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
+import { seedJuniperScope } from './seeds/juniper-scope';
 
 const client = createDatabaseClient(readDatabaseUrl());
 
@@ -17,6 +18,10 @@ try {
   const processResult = await seedJuniperProcessMap(client.db);
   console.log(
     `Juniper process seed ${processResult.status} at version ${processResult.version}.`,
+  );
+  const scopeResult = await seedJuniperScope(client.db);
+  console.log(
+    `Juniper scope seed ${scopeResult.status} at version ${scopeResult.version}.`,
   );
 } finally {
   await client.close();

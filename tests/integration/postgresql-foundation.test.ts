@@ -19,7 +19,9 @@ import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import {
+  approvalEvents,
   auditEvents,
+  changeRequests,
   customers,
   implementationProjects,
   processStepRevisions,
@@ -27,6 +29,8 @@ import {
   questionnaireResponses,
   questionnaireTemplates,
   requirements,
+  scopeBaselines,
+  scopeItems,
   seedVersions,
   tasks,
   workspaces,
@@ -34,6 +38,7 @@ import {
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
 import { seedJuniperProcessMap } from '../../db/seeds/juniper-process-map';
+import { seedJuniperScope } from '../../db/seeds/juniper-scope';
 import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
 import {
   JUNIPER_PROJECT_ID,
@@ -42,6 +47,7 @@ import {
 } from '../../fixtures/juniper-metrics';
 import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
 import { juniperProcessMapSeed } from '../../fixtures/juniper-process-map';
+import { juniperScopeSeed } from '../../fixtures/juniper-scope';
 
 const POSTGRES_IMAGE =
   'postgres:18.6-alpine3.24@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb';
@@ -152,6 +158,8 @@ describe.sequential('PostgreSQL foundation', () => {
     expect(rows.map(({ table_name }) => table_name)).toEqual(
       expect.arrayContaining([
         'audit_events',
+        'approval_events',
+        'change_requests',
         'customers',
         'implementation_projects',
         'milestones',
@@ -165,6 +173,9 @@ describe.sequential('PostgreSQL foundation', () => {
         'questionnaire_runs',
         'questionnaire_templates',
         'requirements',
+        'scope_baselines',
+        'scope_item_requirements',
+        'scope_items',
         'risks',
         'seed_versions',
         'stakeholders',
@@ -549,6 +560,84 @@ describe.sequential('PostgreSQL foundation', () => {
         .db.update(processStepRevisions)
         .set({ reason: 'Attempted rewrite.' })
         .where(eq(processStepRevisions.id, revisions[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+  });
+
+  it('seeds immutable scope baselines and append-only approvals', async () => {
+    const first = await seedJuniperScope(database().db);
+    const second = await seedJuniperScope(database().db);
+
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const baselines = await database()
+      .db.select()
+      .from(scopeBaselines)
+      .where(eq(scopeBaselines.projectId, JUNIPER_PROJECT_ID));
+    const items = await database()
+      .db.select()
+      .from(scopeItems)
+      .where(eq(scopeItems.projectId, JUNIPER_PROJECT_ID));
+    const changes = await database()
+      .db.select()
+      .from(changeRequests)
+      .where(eq(changeRequests.projectId, JUNIPER_PROJECT_ID));
+    const approvals = await database()
+      .db.select()
+      .from(approvalEvents)
+      .where(eq(approvalEvents.projectId, JUNIPER_PROJECT_ID));
+
+    expect(baselines).toHaveLength(juniperScopeSeed.baselines.length);
+    expect(baselines).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ versionNumber: 1, status: 'superseded' }),
+        expect.objectContaining({ versionNumber: 2, status: 'published' }),
+      ]),
+    );
+    expect(items).toHaveLength(
+      juniperScopeSeed.baselines.reduce(
+        (total, baseline) => total + baseline.items.length,
+        0,
+      ),
+    );
+    expect(
+      items
+        .filter((item) => item.type === 'in-scope')
+        .every(
+          (item) =>
+            item.ownerStakeholderId !== null || item.ownerException !== null,
+        ),
+    ).toBe(true);
+    expect(changes).toEqual([
+      expect.objectContaining({
+        status: 'approved',
+        resultingBaselineId: juniperScopeSeed.baselines[1].id,
+      }),
+    ]);
+    expect(approvals).toHaveLength(1);
+
+    await expect(
+      database()
+        .db.update(scopeBaselines)
+        .set({ status: 'draft' })
+        .where(eq(scopeBaselines.id, juniperScopeSeed.baselines[1].id)),
+    ).rejects.toThrow();
+    await expect(
+      database().db.insert(scopeItems).values({
+        id: 'scope_item_invalid_owner',
+        workspaceId: JUNIPER_WORKSPACE_ID,
+        projectId: JUNIPER_PROJECT_ID,
+        baselineId: juniperScopeSeed.baselines[1].id,
+        key: 'SCP-INVALID',
+        type: 'in-scope',
+        statement: 'This synthetic ownerless item must be rejected.',
+      }),
+    ).rejects.toThrow();
+    await expect(
+      database()
+        .db.update(approvalEvents)
+        .set({ statement: 'Attempted approval rewrite.' })
+        .where(eq(approvalEvents.id, approvals[0]?.id ?? 'missing')),
     ).rejects.toThrow();
   });
 });

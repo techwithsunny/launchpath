@@ -198,7 +198,12 @@ export default async function ProjectProcessPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={['overview', 'discovery', 'activity']}
+          availableItems={[
+            'overview',
+            'discovery',
+            'scope-decisions',
+            'activity',
+          ]}
           basePath={`/projects/${projectSlug}`}
           current="discovery"
         />

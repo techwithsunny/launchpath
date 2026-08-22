@@ -269,6 +269,15 @@ side by side; narrow layouts preserve current-before-future DOM order. Actor,
 input, output, systems, pain, future note, and requirement links remain readable
 without drag-and-drop, while removed stages move to an explicit revision record.
 
+### Scope baseline books
+
+Published scope uses a ruled cover register followed by an item ledger. Every
+in-scope record exposes either an accountable owner or a visible exception and
+links directly to its confirmed requirement. Approved changes use a compact
+version bridge (source → resulting baseline) beside schedule, effort, risk,
+owner, and signed approval evidence. Previous versions remain visible history;
+published records never adopt editable or elevated treatment.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal

@@ -139,6 +139,41 @@ export const processRequirementContext = pgEnum('process_requirement_context', [
   'pain-point',
 ]);
 
+export const scopeBaselineStatus = pgEnum('scope_baseline_status', [
+  'draft',
+  'published',
+  'superseded',
+]);
+
+export const scopeItemType = pgEnum('scope_item_type', [
+  'in-scope',
+  'out-of-scope',
+  'assumption',
+  'dependency',
+  'constraint',
+]);
+
+export const changeRequestStatus = pgEnum('change_request_status', [
+  'proposed',
+  'needs-information',
+  'approved',
+  'rejected',
+  'superseded',
+]);
+
+export const impactLevel = pgEnum('impact_level', [
+  'none',
+  'low',
+  'medium',
+  'high',
+  'critical',
+]);
+
+export const approvalOutcome = pgEnum('approval_outcome', [
+  'approved',
+  'rejected',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -871,6 +906,250 @@ export const processStepRequirements = pgTable(
     index('process_step_requirements_project_idx').on(
       table.workspaceId,
       table.projectId,
+    ),
+  ],
+);
+
+export const scopeBaselines = pgTable(
+  'scope_baselines',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    versionNumber: integer('version_number').notNull(),
+    status: scopeBaselineStatus('status').notNull().default('draft'),
+    previousBaselineId: identifier('previous_baseline_id'),
+    publishedAt: occurredAt('published_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'scope_baselines_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('scope_baselines_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('scope_baselines_project_version_unique').on(
+      table.projectId,
+      table.versionNumber,
+    ),
+    check(
+      'scope_baselines_version_number_positive',
+      sql`${table.versionNumber} > 0`,
+    ),
+    check('scope_baselines_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const scopeItems = pgTable(
+  'scope_items',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    baselineId: identifier('baseline_id').notNull(),
+    key: varchar('key', { length: 40 }).notNull(),
+    type: scopeItemType('type').notNull(),
+    statement: text('statement').notNull(),
+    ownerStakeholderId: identifier('owner_stakeholder_id'),
+    ownerException: text('owner_exception'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'scope_items_workspace_project_baseline_fk',
+      columns: [table.workspaceId, table.projectId, table.baselineId],
+      foreignColumns: [
+        scopeBaselines.workspaceId,
+        scopeBaselines.projectId,
+        scopeBaselines.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'scope_items_workspace_project_owner_fk',
+      columns: [table.workspaceId, table.projectId, table.ownerStakeholderId],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    unique('scope_items_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('scope_items_baseline_key_unique').on(table.baselineId, table.key),
+    index('scope_items_project_baseline_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.baselineId,
+    ),
+    check(
+      'scope_items_in_scope_owner_or_exception',
+      sql`${table.type} <> 'in-scope' OR ${table.ownerStakeholderId} IS NOT NULL OR length(trim(coalesce(${table.ownerException}, ''))) > 0`,
+    ),
+    check('scope_items_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const scopeItemRequirements = pgTable(
+  'scope_item_requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    scopeItemId: identifier('scope_item_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'scope_item_requirements_workspace_project_item_fk',
+      columns: [table.workspaceId, table.projectId, table.scopeItemId],
+      foreignColumns: [
+        scopeItems.workspaceId,
+        scopeItems.projectId,
+        scopeItems.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'scope_item_requirements_workspace_project_requirement_fk',
+      columns: [table.workspaceId, table.projectId, table.requirementId],
+      foreignColumns: [
+        requirements.workspaceId,
+        requirements.projectId,
+        requirements.id,
+      ],
+    }).onDelete('restrict'),
+    unique('scope_item_requirements_unique').on(
+      table.scopeItemId,
+      table.requirementId,
+    ),
+    index('scope_item_requirements_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
+  ],
+);
+
+export const changeRequests = pgTable(
+  'change_requests',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    key: varchar('key', { length: 40 }).notNull(),
+    reason: text('reason').notNull(),
+    scheduleImpactDays: integer('schedule_impact_days').notNull().default(0),
+    effortImpact: impactLevel('effort_impact').notNull(),
+    riskImpact: impactLevel('risk_impact').notNull(),
+    status: changeRequestStatus('status').notNull().default('proposed'),
+    sourceBaselineId: identifier('source_baseline_id').notNull(),
+    resultingBaselineId: identifier('resulting_baseline_id'),
+    ownerStakeholderId: identifier('owner_stakeholder_id').notNull(),
+    decidedAt: occurredAt('decided_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'change_requests_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'change_requests_workspace_project_source_baseline_fk',
+      columns: [table.workspaceId, table.projectId, table.sourceBaselineId],
+      foreignColumns: [
+        scopeBaselines.workspaceId,
+        scopeBaselines.projectId,
+        scopeBaselines.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'change_requests_workspace_project_result_baseline_fk',
+      columns: [table.workspaceId, table.projectId, table.resultingBaselineId],
+      foreignColumns: [
+        scopeBaselines.workspaceId,
+        scopeBaselines.projectId,
+        scopeBaselines.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'change_requests_workspace_project_owner_fk',
+      columns: [table.workspaceId, table.projectId, table.ownerStakeholderId],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    unique('change_requests_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('change_requests_project_key_unique').on(table.projectId, table.key),
+    check(
+      'change_requests_approved_has_result',
+      sql`${table.status} <> 'approved' OR (${table.resultingBaselineId} IS NOT NULL AND ${table.decidedAt} IS NOT NULL)`,
+    ),
+    check('change_requests_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const approvalEvents = pgTable(
+  'approval_events',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    subjectType: varchar('subject_type', { length: 80 }).notNull(),
+    subjectId: identifier('subject_id').notNull(),
+    actorStakeholderId: identifier('actor_stakeholder_id').notNull(),
+    outcome: approvalOutcome('outcome').notNull(),
+    statement: text('statement').notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'approval_events_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'approval_events_workspace_project_actor_fk',
+      columns: [table.workspaceId, table.projectId, table.actorStakeholderId],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    index('approval_events_project_subject_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.subjectType,
+      table.subjectId,
+      table.occurredAt,
+    ),
+    check(
+      'approval_events_statement_not_empty',
+      sql`length(trim(${table.statement})) > 0`,
     ),
   ],
 );

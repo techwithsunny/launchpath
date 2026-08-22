@@ -54,7 +54,12 @@ export default async function PublicProjectRecordPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={['overview', 'activity']}
+          availableItems={[
+            'overview',
+            'discovery',
+            'scope-decisions',
+            'activity',
+          ]}
           basePath={`/projects/${projectSlug}`}
           current="activity"
         />

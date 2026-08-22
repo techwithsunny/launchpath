@@ -150,6 +150,13 @@
       "description": "Paired ordered process lanes with functional sequence marks and requirement links.",
       "html": "<section class=\"ds-process-folio\"><ol><li><span>1</span><div><strong>Capture evidence</strong><p>Marketing operations</p></div></li></ol><ol><li><span>1</span><div><strong>Validate evidence</strong><p>RelayCRM future state</p></div></li></ol></section>",
       "css": ".ds-process-folio { display: grid; gap: 2rem; color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-process-folio ol { margin: 0; padding: 0; list-style: none; } .ds-process-folio li { display: grid; grid-template-columns: 2rem 1fr; gap: .75rem; padding: 1.5rem 0; border-bottom: 1px solid #929d96; } .ds-process-folio li > span { display: grid; width: 2rem; height: 2rem; place-items: center; border: 1px solid #929d96; border-radius: 50%; font-weight: 780; } .ds-process-folio p { margin: .25rem 0 0; color: #58635d; } @media (min-width: 68rem) { .ds-process-folio { grid-template-columns: repeat(2, minmax(0, 1fr)); } }"
+    },
+    {
+      "name": "Scope Baseline Book",
+      "kind": "custom",
+      "description": "An immutable scope ledger with ownership, requirement coverage, retained versions, and approved change evidence.",
+      "html": "<section class=\"ds-scope-book\"><header><strong>Baseline v2</strong><span>Published</span></header><article><strong>SCP-001</strong><p>Owned delivery boundary.</p><a href=\"#requirement\">REQ-001</a></article><footer>Baseline v1 → <strong>Baseline v2</strong></footer></section>",
+      "css": ".ds-scope-book { color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-scope-book header, .ds-scope-book article, .ds-scope-book footer { padding: 1.5rem 0; border-bottom: 1px solid #929d96; } .ds-scope-book article p { color: #58635d; } .ds-scope-book a, .ds-scope-book footer strong { color: #155e41; font-weight: 700; }"
     }
   ],
   "narrative": {
