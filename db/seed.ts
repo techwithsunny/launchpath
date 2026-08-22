@@ -6,6 +6,7 @@ import { seedJuniperMetrics } from './seeds/juniper-metrics';
 import { seedJuniperMappings } from './seeds/juniper-mappings';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperScope } from './seeds/juniper-scope';
+import { seedJuniperValidation } from './seeds/juniper-validation';
 
 const client = createDatabaseClient(readDatabaseUrl());
 
@@ -37,6 +38,10 @@ try {
   const mappingResult = await seedJuniperMappings(client.db);
   console.log(
     `Juniper mapping seed ${mappingResult.status} at version ${mappingResult.version}.`,
+  );
+  const validationResult = await seedJuniperValidation(client.db);
+  console.log(
+    `Juniper validation seed ${validationResult.status} at version ${validationResult.version}.`,
   );
 } finally {
   await client.close();

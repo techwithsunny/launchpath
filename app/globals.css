@@ -3431,6 +3431,119 @@ svg {
   font-weight: 750;
 }
 
+.validation-summary {
+  display: grid;
+  margin-top: var(--space-5);
+  border-block: 2px solid var(--ink);
+}
+
+.validation-summary p {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+}
+
+.validation-summary p + p {
+  border-top: 1px solid var(--line);
+}
+
+.validation-summary span,
+.issue-ledger header span,
+.issue-ledger dt,
+.execution-note dt {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.issue-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block: var(--space-4);
+}
+
+.issue-filters span {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.issue-ledger {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.issue-ledger article {
+  padding: var(--space-4);
+  background: var(--paper);
+}
+
+.issue-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.issue-ledger h3 {
+  margin: var(--space-2) 0 0;
+}
+
+.issue-ledger dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.issue-ledger dd,
+.execution-note dd {
+  margin: var(--space-1) 0 0;
+}
+
+.execution-note {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-7);
+  padding: var(--space-5);
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.execution-note h2,
+.execution-note p {
+  margin-top: 0;
+}
+
+.execution-note dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  background: color-mix(in srgb, var(--paper) 28%, transparent);
+}
+
+.execution-note dl > div {
+  padding: var(--space-3);
+  background: var(--ink);
+}
+
+.execution-note dt {
+  color: color-mix(in srgb, var(--paper) 65%, transparent);
+}
+
 .mapping-index {
   display: grid;
   gap: 1px;
@@ -3836,6 +3949,24 @@ svg {
 
   .mapping-preview {
     grid-template-columns: minmax(15rem, 0.5fr) minmax(0, 1fr);
+  }
+
+  .validation-summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .validation-summary p + p {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+
+  .issue-ledger dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .execution-note {
+    grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.55fr);
+    align-items: end;
   }
 }
 

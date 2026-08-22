@@ -179,6 +179,11 @@ export default async function MappingEditorPage({
                 </div>
               </article>
             </div>
+            <p className="mapping-editor-link">
+              <Link href={`/projects/${projectSlug}/data-migration/validation`}>
+                Inspect the validation workbench →
+              </Link>
+            </p>
           </section>
         </article>
       </main>
