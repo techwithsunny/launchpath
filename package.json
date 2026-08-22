@@ -24,6 +24,7 @@
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx db/migrate.ts",
+    "db:seed": "tsx db/seed.ts",
     "db:up": "docker compose up --detach db",
     "start": "next start",
     "format": "prettier --write .",

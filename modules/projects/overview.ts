@@ -1,0 +1,223 @@
+import type { JuniperMetricsSeed } from '../../fixtures/juniper-metrics';
+
+type ProjectSource = Omit<
+  JuniperMetricsSeed,
+  'activity' | 'milestones' | 'risks' | 'stakeholders' | 'tasks' | 'workstreams'
+> &
+  Readonly<{
+    activity: ReadonlyArray<JuniperMetricsSeed['activity'][number]>;
+    milestones: ReadonlyArray<JuniperMetricsSeed['milestones'][number]>;
+    risks: ReadonlyArray<JuniperMetricsSeed['risks'][number]>;
+    stakeholders: ReadonlyArray<JuniperMetricsSeed['stakeholders'][number]>;
+    tasks: ReadonlyArray<JuniperMetricsSeed['tasks'][number]>;
+    workstreams: ReadonlyArray<JuniperMetricsSeed['workstreams'][number]>;
+  }>;
+
+export type OverviewTask = Readonly<{
+  id: string;
+  title: string;
+  dueDate: string | null;
+  owner: string;
+  status: 'blocked' | 'done' | 'in-progress' | 'to-do';
+  workstream: string;
+}>;
+
+export type ProjectOverview = Readonly<{
+  slug: string;
+  customerName: string;
+  projectName: string;
+  productName: string;
+  objective: string;
+  phase: 'validate';
+  targetGoLiveDate: string;
+  owner: Readonly<{ name: string; role: string }>;
+  fictionalNotice: string;
+  summary: Readonly<{
+    blockerCount: number;
+    decisionCount: number;
+    customerActionCount: number;
+    completedMilestoneCount: number;
+    milestoneCount: number;
+  }>;
+  blockers: readonly OverviewTask[];
+  decisionsDue: readonly OverviewTask[];
+  customerActions: readonly OverviewTask[];
+  milestones: ReadonlyArray<
+    Readonly<{
+      id: string;
+      name: string;
+      status: 'at-risk' | 'complete' | 'on-track' | 'planned';
+      targetDate: string;
+      forecastDate: string | null;
+      actualDate: string | null;
+      owner: string;
+    }>
+  >;
+  workstreams: ReadonlyArray<
+    Readonly<{
+      id: string;
+      name: string;
+      completeTaskCount: number;
+      taskCount: number;
+    }>
+  >;
+  risks: ReadonlyArray<
+    Readonly<{
+      id: string;
+      title: string;
+      status: 'mitigating' | 'open';
+      impact: 'high' | 'medium';
+      owner: string;
+      mitigation: string;
+    }>
+  >;
+  stakeholders: ReadonlyArray<
+    Readonly<{
+      id: string;
+      name: string;
+      role: string;
+      organisation: string;
+      side: 'customer' | 'internal';
+    }>
+  >;
+  recentActivity: ReadonlyArray<
+    Readonly<{
+      id: string;
+      action: string;
+      occurredAt: string;
+      actor: string;
+      reason: string;
+    }>
+  >;
+  readiness: Readonly<{
+    state: 'planned';
+    label: 'Not yet calculated';
+    explanation: string;
+  }>;
+}>;
+
+export interface PublicProjectOverviewRepository {
+  findBySlug(slug: string): Promise<ProjectOverview | null>;
+}
+
+function active(status: OverviewTask['status']): boolean {
+  return status !== 'done';
+}
+
+export function buildProjectOverview(source: ProjectSource): ProjectOverview {
+  const people = new Map<string, ProjectSource['stakeholders'][number]>(
+    source.stakeholders.map((person) => [person.id, person] as const),
+  );
+  const workstreams = new Map<string, ProjectSource['workstreams'][number]>(
+    source.workstreams.map((record) => [record.id, record] as const),
+  );
+
+  const ownerName = (id: string): string => {
+    const person = people.get(id);
+    if (person === undefined) {
+      throw new Error(`Overview source references missing stakeholder ${id}.`);
+    }
+    return person.name;
+  };
+
+  const toTask = (task: ProjectSource['tasks'][number]): OverviewTask => {
+    const taskWorkstream = workstreams.get(task.workstreamId);
+    if (taskWorkstream === undefined) {
+      throw new Error(
+        `Overview source references missing workstream ${task.workstreamId}.`,
+      );
+    }
+
+    return {
+      id: task.id,
+      title: task.title,
+      dueDate: task.dueDate,
+      owner: ownerName(task.ownerStakeholderId),
+      status: task.status,
+      workstream: taskWorkstream.name,
+    };
+  };
+
+  const blockers = source.tasks
+    .filter((task) => task.isBlocker && active(task.status))
+    .map(toTask);
+  const decisionsDue = source.tasks
+    .filter((task) => task.kind === 'decision' && active(task.status))
+    .map(toTask);
+  const customerActions = source.tasks
+    .filter((task) => task.kind === 'customer-action' && active(task.status))
+    .map(toTask);
+  const projectOwner = people.get(source.project.ownerStakeholderId);
+
+  if (projectOwner === undefined) {
+    throw new Error('Overview source does not contain the project owner.');
+  }
+
+  return {
+    slug: source.project.slug,
+    customerName: source.customer.name,
+    projectName: source.project.name,
+    productName: source.project.product,
+    objective: source.project.objective,
+    phase: source.project.phase,
+    targetGoLiveDate: source.project.targetGoLiveDate,
+    owner: { name: projectOwner.name, role: projectOwner.role },
+    fictionalNotice: source.project.fictionalNotice,
+    summary: {
+      blockerCount: blockers.length,
+      decisionCount: decisionsDue.length,
+      customerActionCount: customerActions.length,
+      completedMilestoneCount: source.milestones.filter(
+        (milestone) => milestone.status === 'complete',
+      ).length,
+      milestoneCount: source.milestones.length,
+    },
+    blockers,
+    decisionsDue,
+    customerActions,
+    milestones: source.milestones.map((milestone) => ({
+      ...milestone,
+      owner: ownerName(milestone.ownerStakeholderId),
+    })),
+    workstreams: source.workstreams.map((record) => {
+      const relatedTasks = source.tasks.filter(
+        (task) => task.workstreamId === record.id,
+      );
+      return {
+        id: record.id,
+        name: record.name,
+        completeTaskCount: relatedTasks.filter((task) => task.status === 'done')
+          .length,
+        taskCount: relatedTasks.length,
+      };
+    }),
+    risks: source.risks.map((risk) => ({
+      id: risk.id,
+      title: risk.title,
+      status: risk.status,
+      impact: risk.impact,
+      owner: ownerName(risk.ownerStakeholderId),
+      mitigation: risk.mitigation,
+    })),
+    stakeholders: source.stakeholders.map((person) => ({ ...person })),
+    recentActivity: [...source.activity]
+      .sort(
+        (left, right) =>
+          right.occurredAt.localeCompare(left.occurredAt) ||
+          left.id.localeCompare(right.id),
+      )
+      .map((event) => ({
+        id: event.id,
+        action: event.action,
+        occurredAt: event.occurredAt,
+        actor: ownerName(event.actorId),
+        reason: event.reason,
+      })),
+    readiness: {
+      state: 'planned',
+      label: 'Not yet calculated',
+      explanation:
+        'The versioned readiness schema exists, but calculation and gate evidence arrive in a later milestone.',
+    },
+  };
+}

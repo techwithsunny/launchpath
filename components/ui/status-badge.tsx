@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 
+import { Icon, type IconName } from './icon';
+
 export type StatusTone =
   | 'ready'
   | 'risk'
@@ -9,14 +11,14 @@ export type StatusTone =
   | 'planned'
   | 'neutral';
 
-const symbols: Record<StatusTone, string> = {
-  ready: '✓',
-  risk: '!',
-  blocked: '×',
-  decision: '?',
-  progress: '→',
-  planned: '○',
-  neutral: '·',
+const icons: Record<StatusTone, IconName> = {
+  ready: 'check',
+  risk: 'alert',
+  blocked: 'close',
+  decision: 'decision',
+  progress: 'arrow-right',
+  planned: 'planned',
+  neutral: 'planned',
 };
 
 type StatusBadgeProps = Readonly<{
@@ -27,7 +29,9 @@ type StatusBadgeProps = Readonly<{
 export function StatusBadge({ children, tone = 'neutral' }: StatusBadgeProps) {
   return (
     <span className="status-badge" data-tone={tone}>
-      <span aria-hidden="true">{symbols[tone]}</span>
+      <span className="status-badge__mark">
+        <Icon className="status-badge__icon" name={icons[tone]} />
+      </span>
       {children}
     </span>
   );

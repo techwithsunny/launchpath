@@ -60,6 +60,12 @@ export const taskStatus = pgEnum('task_status', [
   'done',
 ]);
 
+export const taskKind = pgEnum('task_kind', [
+  'delivery',
+  'customer-action',
+  'decision',
+]);
+
 export const riskStatus = pgEnum('risk_status', [
   'open',
   'mitigating',
@@ -307,6 +313,7 @@ export const tasks = pgTable(
     projectId: identifier('project_id').notNull(),
     workstreamId: identifier('workstream_id'),
     title: varchar('title', { length: 240 }).notNull(),
+    kind: taskKind('kind').notNull().default('delivery'),
     status: taskStatus('status').notNull().default('to-do'),
     dueDate: date('due_date', { mode: 'string' }),
     ownerStakeholderId: identifier('owner_stakeholder_id'),

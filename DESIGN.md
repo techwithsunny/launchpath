@@ -11,6 +11,7 @@ colors:
   ledger-ink: '#19221e'
   muted-ink: '#58635d'
   quiet-ink: '#748078'
+  muted-on-dark: '#aab5af'
   ledger-line: '#c7cdc7'
   strong-line: '#929d96'
   focus-blue: '#075fc7'
@@ -46,6 +47,27 @@ typography:
     fontSize: '0.75rem'
     fontWeight: 750
     letterSpacing: '0.04em'
+  title:
+    fontFamily: 'Red Hat Display Variable, Arial Narrow, sans-serif'
+    fontSize: 'clamp(1.5rem, 3vw, 2.4rem)'
+    fontWeight: 680
+    lineHeight: 1.05
+  compact:
+    fontFamily:
+      'Avenir Next, Avenir, Helvetica Neue, Helvetica, Arial, sans-serif'
+    fontSize: '0.875rem'
+    lineHeight: 1.45
+  small:
+    fontFamily:
+      'Avenir Next, Avenir, Helvetica Neue, Helvetica, Arial, sans-serif'
+    fontSize: '0.75rem'
+    lineHeight: 1.4
+  micro:
+    fontFamily:
+      'Avenir Next, Avenir, Helvetica Neue, Helvetica, Arial, sans-serif'
+    fontSize: '0.68rem'
+    fontWeight: 750
+    lineHeight: 1.3
 rounded:
   small: '0.25rem'
   medium: '0.625rem'
@@ -123,6 +145,7 @@ interface, with evergreen reserved for action and traceability.
 - **Paper Surface** (`#fbfaf6`): panels, menus, and records.
 - **Ledger Ink** (`#19221e`): primary text and dark safety fields.
 - **Muted Ink** (`#58635d`): explanations and secondary navigation.
+- **Muted on Dark** (`#aab5af`): secondary copy on the dark ledger field.
 - **Ledger Rule** (`#c7cdc7`) and **Strong Rule** (`#929d96`): grouping and
   structural boundaries.
 
@@ -159,6 +182,9 @@ project work, tables, and long explanations.
   characters per line.
 - **Label** (700–750, `0.68rem–0.8125rem`): compact metadata, status, and table
   headings; uppercase only for short structural labels.
+- **Title** (680, `clamp(1.5rem, 3vw, 2.4rem)`, 1.05): project record sections.
+- **Compact / Small / Micro** (`0.875rem` / `0.75rem` / `0.68rem`): dense
+  records, dates, status, and structural metadata.
 
 **The Plainspoken Scale Rule.** Large type makes one factual promise at a time.
 It does not carry unsupported claims or decorative slogans.
@@ -207,8 +233,15 @@ pixel; strong rules change colour, not thickness.
 
 ### Status badges
 
-Every badge combines a short label, semantic foreground/background pair, and a
-circular glyph. Never remove the label or expose status through colour alone.
+Every badge combines a short label, semantic foreground/background pair, and an
+authored SVG mark. Never remove the label or expose status through colour alone.
+
+### Project covers and milestone lines
+
+Project covers pair one identity and objective with a ruled facts register. The
+active blocker follows immediately so risk is never hidden below summary
+metrics. Milestones form a horizontal ledger from 68rem upward and a linear
+record below it; state remains redundant through label, mark, and colour.
 
 ### Panels and tables
 
