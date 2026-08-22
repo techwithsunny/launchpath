@@ -14,5 +14,20 @@ visibly fictional and synthetic.
 - Test fixtures should make their fictional status obvious in names or nearby
   metadata.
 
-Juniper Metrics and Northstar Freight are fictional companies defined by
-`spec.md`; their actual seed implementation remains planned.
+## Canonical public seed
+
+Juniper Metrics is the first implemented canonical public seed. Juniper Metrics,
+RelayCRM, every person, date, record, and outcome in the fixture are fictional
+and synthetic. Northstar Freight remains planned.
+
+The seed has a stable identifier, integer version, and SHA-256 checksum. Running
+it repeatedly is safe: the first run applies all records in one transaction and
+later runs verify the recorded version and checksum without duplicating data.
+
+```bash
+DATABASE_URL=postgresql://launchpath:launchpath_local_only@localhost:54329/launchpath pnpm db:seed
+```
+
+Canonical project and child records are protected by database triggers. A demo
+or future sandbox must create isolated records instead of modifying the public
+source fixture.

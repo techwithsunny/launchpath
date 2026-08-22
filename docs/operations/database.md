@@ -11,11 +11,17 @@ Docker Desktop or another compatible Docker engine is required.
 ```bash
 pnpm db:up
 DATABASE_URL=postgresql://launchpath:launchpath_local_only@localhost:54329/launchpath pnpm db:migrate
+DATABASE_URL=postgresql://launchpath:launchpath_local_only@localhost:54329/launchpath pnpm db:seed
 pnpm db:down
 ```
 
 The credentials are visibly local-only. Do not reuse them outside development.
 `db:down` stops the service without deleting its named volume.
+
+`db:seed` installs the visibly fictional Juniper Metrics portfolio project in a
+single transaction. It is idempotent and verifies its recorded seed version and
+checksum on every subsequent run. Database triggers make the canonical project,
+workstreams, stakeholders, milestones, tasks, and risks read-only.
 
 ## Migrations
 

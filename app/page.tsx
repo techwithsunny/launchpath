@@ -58,8 +58,11 @@ export default function Home() {
               implementation readiness defensible.
             </p>
             <div className="button-row">
-              <Link className="button button--primary" href="/projects">
-                Open the project shell
+              <Link
+                className="button button--primary"
+                href="/projects/juniper-metrics"
+              >
+                Explore the Juniper rollout
                 <span aria-hidden="true">↗</span>
               </Link>
               <Link className="text-link" href="/about">
@@ -67,8 +70,8 @@ export default function Home() {
               </Link>
             </div>
             <p className="availability-note">
-              Public project data arrives in WP-1.2. This build exposes the
-              finished shell and interaction foundations.
+              Juniper Metrics is a complete fictional, synthetic rollout. Its
+              canonical public records are read-only.
             </p>
           </div>
 
@@ -159,14 +162,15 @@ export default function Home() {
 
         <section className="build-note" aria-labelledby="build-title">
           <div>
-            <StatusBadge tone="progress">WP-1.1 in this branch</StatusBadge>
+            <StatusBadge tone="progress">WP-1.2 in this branch</StatusBadge>
             <h2 id="build-title">The foundation is inspectable.</h2>
           </div>
           <p>
             Strict domain policies, PostgreSQL workspace boundaries, audited
             transactions, locked dependencies, and shared interface primitives
-            are already part of the repository. Seeded project content is the
-            next work packet—not a claim hidden behind placeholder metrics.
+            are already part of the repository. The Juniper overview derives its
+            figures from deterministic seed records rather than placeholder
+            metrics.
           </p>
           <Link className="text-link" href="/about">
             Inspect the build record <span aria-hidden="true">→</span>

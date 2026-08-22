@@ -21,9 +21,17 @@ import {
   auditEvents,
   customers,
   implementationProjects,
+  seedVersions,
+  tasks,
   workspaces,
 } from '../../db/schema';
+import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
 import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
+import {
+  JUNIPER_PROJECT_ID,
+  JUNIPER_WORKSPACE_ID,
+  juniperMetricsSeed,
+} from '../../fixtures/juniper-metrics';
 
 const POSTGRES_IMAGE =
   'postgres:18.6-alpine3.24@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb';
@@ -278,5 +286,65 @@ describe.sequential('PostgreSQL foundation', () => {
       .from(auditEvents)
       .where(eq(auditEvents.id, 'audit_project_phase_1'));
     expect(stored?.action).toBe('project.phase.changed');
+  });
+
+  it('applies the fictional Juniper Metrics seed idempotently', async () => {
+    const first = await seedJuniperMetrics(database().db);
+    const second = await seedJuniperMetrics(database().db);
+
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const storedTasks = await database()
+      .db.select()
+      .from(tasks)
+      .where(eq(tasks.projectId, JUNIPER_PROJECT_ID));
+    const storedVersions = await database().db.select().from(seedVersions);
+
+    expect(storedTasks).toHaveLength(juniperMetricsSeed.tasks.length);
+    expect(storedVersions).toEqual([
+      expect.objectContaining({
+        id: 'launchpath.public.juniper-metrics',
+        version: 1,
+      }),
+    ]);
+  });
+
+  it('prevents canonical public project mutation at repository and database boundaries', async () => {
+    const repository = new PostgresProjectRepository(database().db);
+    const scope = { workspaceId: workspaceId(JUNIPER_WORKSPACE_ID) };
+
+    const result = await repository.updatePhase({
+      ...scope,
+      projectId: JUNIPER_PROJECT_ID,
+      expectedVersion: optimisticVersion(1),
+      phase: 'ready-for-go-live',
+      updatedAt: isoTimestamp('2026-09-01T10:00:00.000Z'),
+    });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.error.code).toBe('forbidden');
+    }
+
+    await expect(
+      database()
+        .db.update(tasks)
+        .set({ status: 'done' })
+        .where(eq(tasks.projectId, JUNIPER_PROJECT_ID)),
+    ).rejects.toThrow();
+
+    const canonicalTasks = await database()
+      .db.select()
+      .from(tasks)
+      .where(eq(tasks.projectId, JUNIPER_PROJECT_ID));
+    expect(canonicalTasks.some((task) => task.status !== 'done')).toBe(true);
+
+    const [project] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, JUNIPER_PROJECT_ID));
+    expect(project?.phase).toBe('validate');
+    expect(project?.isCanonicalSeed).toBe(true);
   });
 });

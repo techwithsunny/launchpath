@@ -3,6 +3,8 @@
 import Link from 'next/link';
 import { useId, useRef, useState } from 'react';
 
+import { Icon } from '@/components/ui/icon';
+
 const projectItems = [
   ['overview', 'Overview'],
   ['discovery', 'Discovery'],
@@ -79,7 +81,7 @@ export function ProjectNavigation({
           <small>Project menu</small>
           Overview
         </span>
-        <span aria-hidden="true">☰</span>
+        <Icon className="project-nav-trigger__icon" name="menu" />
       </button>
 
       <aside className="project-nav" aria-label="Project navigation">
@@ -103,7 +105,7 @@ export function ProjectNavigation({
               onClick={closeNavigation}
               type="button"
             >
-              ×
+              <Icon className="icon-button__icon" name="close" />
             </button>
           </div>
           <nav>{links}</nav>

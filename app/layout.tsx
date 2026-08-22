@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-ledger-wp-1-1"
+          data-design-contract="launchpath-project-cover-wp-1-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Implementation claims need receipts; refuse the generic dashboard hero and lead with an evidence chain.
-OWN-WORLD: Warm mineral canvas, ink typography, evergreen controls, fine ledger rules, clipped corners, and compact status marks.
-STORY: Understand the evidence-first model, trust its safety boundaries, then enter the project shell or inspect the build.
-FIRST VIEWPORT: A two-column opening pairs a large plainspoken promise and primary action with a ruled discovery-to-go-live evidence spine.
-FORM: Incumbent-world extension, ranked first for product clarity; seed launchpath-ledger-wp-1-1. Signature interaction: project navigation becomes a focused drawer on narrow screens.
+THESIS: A project overview is a cover sheet for action and evidence, not a dashboard of disconnected metrics.
+OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
+STORY: Grasp Juniper's objective and trajectory, confront the active blocker, then review decisions, customer actions, milestones, and recent evidence.
+FIRST VIEWPORT: Project identity and objective share a ruled register with phase, target, owner, and an honest readiness placeholder; the blocker and action queues follow immediately.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-1-2-no-roll. Signature interaction: project navigation becomes a focused drawer on narrow screens.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

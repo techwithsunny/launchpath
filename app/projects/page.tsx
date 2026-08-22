@@ -2,60 +2,65 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
-import { ProjectNavigation } from '@/components/shell/project-navigation';
-import { EmptyState, PageHeading, Panel } from '@/components/ui/primitives';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
 
 export const metadata: Metadata = {
   title: 'Demo projects',
   description:
-    'The LaunchPath project workspace before its first fictional seed arrives.',
+    'Explore fictional, read-only SaaS implementation projects in LaunchPath.',
 };
 
 export default function ProjectsPage() {
   return (
     <div className="site-frame">
       <GlobalHeader current="projects" />
-      <main className="project-frame" id="main-content">
-        <ProjectNavigation basePath="/projects" planned />
-        <div className="project-page">
-          <PageHeading
-            actions={<StatusBadge tone="planned">Seed planned</StatusBadge>}
-            description="The responsive workspace and its information architecture are ready. Juniper Metrics arrives in WP-1.2 with an idempotent fictional seed and reconciled overview figures."
-            meta={<span>Public demo · Read-only</span>}
-            title="Demo project workspace"
-          />
+      <main className="project-index" id="main-content">
+        <header className="project-index__heading">
+          <h1>Demo implementation projects</h1>
+          <p>
+            Explore a complete fictional rollout without an account. Canonical
+            records are read-only and every company, person, date, and outcome
+            is synthetic.
+          </p>
+        </header>
 
-          <div className="project-layout-grid">
-            <Panel
-              title="Project narrative"
-              description="Current phase, evidence, and owner actions will lead this view."
+        <section
+          className="project-directory"
+          aria-label="Available demo projects"
+        >
+          <article>
+            <div>
+              <h2>{juniperMetricsSeed.customer.name}</h2>
+              <p>{juniperMetricsSeed.project.objective}</p>
+              <div className="project-directory__meta">
+                <span>{juniperMetricsSeed.project.product}</span>
+                <span>Target 14 Sep 2026</span>
+                <StatusBadge tone="risk">Validation at risk</StatusBadge>
+              </div>
+            </div>
+            <Link
+              className="button button--primary"
+              href="/projects/juniper-metrics"
             >
-              <EmptyState
-                action={
-                  <Link className="text-link" href="/about">
-                    See what exists now <span aria-hidden="true">→</span>
-                  </Link>
-                }
-                description="No project records are being improvised in the shell packet. The first deterministic seed belongs to the next build."
-                title="Waiting for the Juniper seed"
-              />
-            </Panel>
-            <aside
-              className="project-aside"
-              aria-label="Planned overview contents"
-            >
-              <h2>Overview contract</h2>
-              <ul className="check-list">
-                <li>Current phase and target date</li>
-                <li>Owner and customer actions</li>
-                <li>Critical blockers and decisions due</li>
-                <li>Milestone timeline</li>
-                <li>Explainable readiness placeholder</li>
-              </ul>
-            </aside>
-          </div>
-        </div>
+              Explore the rollout
+            </Link>
+          </article>
+
+          <article aria-label="Northstar Freight planned demo">
+            <div>
+              <h2>Northstar Freight</h2>
+              <p>
+                A complex fictional rollout will demonstrate why critical
+                migration and UAT gates override a healthy-looking average.
+              </p>
+              <div className="project-directory__meta">
+                <span>RelayCRM Enterprise</span>
+                <StatusBadge tone="planned">Planned for M6</StatusBadge>
+              </div>
+            </div>
+          </article>
+        </section>
       </main>
       <SiteFooter />
     </div>
