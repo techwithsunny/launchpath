@@ -2391,6 +2391,210 @@ export const readinessCalculations = pgTable(
   ],
 );
 
+export const trainingAssets = pgTable(
+  'training_assets',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    title: varchar('title', { length: 220 }).notNull(),
+    audience: varchar('audience', { length: 160 }).notNull(),
+    format: varchar('format', { length: 100 }).notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    versionNumber: integer('version_number').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'training_assets_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('training_assets_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check('training_assets_version_positive', sql`${table.versionNumber} > 0`),
+  ],
+);
+
+export const trainingAssetRequirements = pgTable(
+  'training_asset_requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    assetId: identifier('asset_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'training_asset_requirements_scoped_asset_fk',
+      columns: [table.workspaceId, table.projectId, table.assetId],
+      foreignColumns: [
+        trainingAssets.workspaceId,
+        trainingAssets.projectId,
+        trainingAssets.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'training_asset_requirements_scoped_requirement_fk',
+      columns: [table.workspaceId, table.projectId, table.requirementId],
+      foreignColumns: [
+        requirements.workspaceId,
+        requirements.projectId,
+        requirements.id,
+      ],
+    }).onDelete('restrict'),
+    unique('training_asset_requirements_link_unique').on(
+      table.assetId,
+      table.requirementId,
+    ),
+  ],
+);
+
+export const trainingCohorts = pgTable(
+  'training_cohorts',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    audience: text('audience').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'training_cohorts_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('training_cohorts_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+  ],
+);
+
+export const trainingSessions = pgTable(
+  'training_sessions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    cohortId: identifier('cohort_id').notNull(),
+    assetIds: jsonb('asset_ids').notNull(),
+    scheduledDate: date('scheduled_date', { mode: 'string' }).notNull(),
+    facilitator: varchar('facilitator', { length: 160 }).notNull(),
+    inviteCount: integer('invite_count').notNull(),
+    attendanceCount: integer('attendance_count').notNull(),
+    completionCount: integer('completion_count').notNull(),
+    feedbackAverage: integer('feedback_average_basis_points').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'training_sessions_scoped_cohort_fk',
+      columns: [table.workspaceId, table.projectId, table.cohortId],
+      foreignColumns: [
+        trainingCohorts.workspaceId,
+        trainingCohorts.projectId,
+        trainingCohorts.id,
+      ],
+    }).onDelete('restrict'),
+    unique('training_sessions_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'training_sessions_counts_valid',
+      sql`${table.inviteCount} >= 0 AND ${table.attendanceCount} >= 0 AND ${table.completionCount} >= 0 AND ${table.completionCount} <= ${table.attendanceCount} AND ${table.attendanceCount} <= ${table.inviteCount}`,
+    ),
+    check(
+      'training_sessions_feedback_valid',
+      sql`${table.feedbackAverage} BETWEEN 0 AND 500`,
+    ),
+  ],
+);
+
+export const adoptionMetrics = pgTable(
+  'adoption_metrics',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    source: text('source').notNull(),
+    baseline: integer('baseline').notNull(),
+    target: integer('target').notNull(),
+    unit: varchar('unit', { length: 40 }).notNull(),
+    cadence: varchar('cadence', { length: 80 }).notNull(),
+    caveat: text('caveat').notNull(),
+    direction: varchar('direction', { length: 12 }).notNull(),
+    definedAt: occurredAt('defined_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'adoption_metrics_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('adoption_metrics_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'adoption_metrics_direction_supported',
+      sql`${table.direction} IN ('increase','decrease')`,
+    ),
+  ],
+);
+
+export const adoptionMeasurements = pgTable(
+  'adoption_measurements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    metricId: identifier('metric_id').notNull(),
+    measuredAt: date('measured_at', { mode: 'string' }).notNull(),
+    value: integer('value').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'adoption_measurements_scoped_metric_fk',
+      columns: [table.workspaceId, table.projectId, table.metricId],
+      foreignColumns: [
+        adoptionMetrics.workspaceId,
+        adoptionMetrics.projectId,
+        adoptionMetrics.id,
+      ],
+    }).onDelete('restrict'),
+    unique('adoption_measurements_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {

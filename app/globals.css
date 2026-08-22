@@ -12,6 +12,10 @@
   --accent: #155e41;
   --accent-hover: #0d4c33;
   --accent-soft: #dfece5;
+  --evergreen: var(--accent);
+  --paper: var(--surface);
+  --canvas-muted: var(--canvas-deep);
+  --ink-muted: var(--muted);
   --focus: #075fc7;
   --ready: #176343;
   --ready-soft: #e2eee7;
@@ -4241,6 +4245,231 @@ svg {
   font-weight: 750;
 }
 
+.training-adoption-cover {
+  display: grid;
+  border: 1px solid var(--line-strong);
+}
+
+.training-adoption-cover > div {
+  padding: clamp(var(--space-4), 5vw, var(--space-7));
+}
+
+.training-adoption-cover h1,
+.training-adoption-cover h2 {
+  margin-block: var(--space-5) var(--space-3);
+  font-size: clamp(2.8rem, 7vw, 5.8rem);
+  line-height: 0.96;
+}
+
+.training-adoption-cover__training {
+  background: var(--paper);
+}
+
+.training-adoption-cover__training > dl,
+.training-adoption-cover__adoption > dl {
+  display: grid;
+  gap: 1px;
+  margin: var(--space-5) 0 0;
+  padding: 1px;
+  background: var(--line);
+}
+
+.training-adoption-cover__training dl > div {
+  padding: var(--space-3);
+  background: var(--canvas-muted);
+}
+
+.training-adoption-cover__adoption {
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.training-adoption-cover__adoption > span {
+  display: inline-flex;
+  padding: 0.35rem 0.6rem;
+  border: 1px solid currentcolor;
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.training-adoption-cover__adoption > dl {
+  background: color-mix(in srgb, var(--paper) 45%, transparent);
+}
+
+.training-adoption-cover__adoption dl > div {
+  padding: var(--space-3);
+  background: color-mix(in srgb, var(--evergreen) 90%, var(--paper));
+}
+
+.training-adoption-cover dt {
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.training-adoption-cover dd {
+  margin: var(--space-1) 0 0;
+  font-size: 1.75rem;
+  font-weight: 750;
+}
+
+.training-adoption-notice {
+  margin-block: var(--space-4) 0;
+}
+
+.training-session-ledger,
+.adoption-metric-ledger {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.training-session-ledger article,
+.adoption-metric-ledger article {
+  padding: var(--space-4);
+  border-block: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.training-session-ledger article > header,
+.adoption-metric-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.training-session-ledger header span,
+.adoption-metric-ledger header span,
+.training-session-ledger dt,
+.adoption-metric-ledger dt,
+.adoption-measure span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.training-session-ledger h3,
+.adoption-metric-ledger h3 {
+  margin: var(--space-1) 0 0;
+}
+
+.training-session-ledger dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.training-session-ledger dd,
+.adoption-metric-ledger dd {
+  margin: var(--space-1) 0 0;
+}
+
+.training-coverage-ledger {
+  display: grid;
+  gap: 1px;
+  margin: var(--space-5) 0 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.training-coverage-ledger li {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.training-coverage-ledger li > span:first-child {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.training-coverage-ledger small {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.training-coverage-ledger li > span:last-child {
+  color: var(--evergreen);
+  font-weight: 750;
+}
+
+.adoption-section {
+  margin-top: var(--space-8);
+  padding: clamp(var(--space-4), 4vw, var(--space-6));
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.adoption-section .scope-section__heading {
+  border-color: color-mix(in srgb, var(--paper) 45%, transparent);
+}
+
+.adoption-metric-ledger article {
+  color: var(--ink);
+}
+
+.adoption-measure {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin-block: var(--space-4);
+  padding: 1px;
+  background: var(--line);
+}
+
+.adoption-measure p {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--canvas-muted);
+}
+
+.adoption-measure strong {
+  font-size: 1.5rem;
+}
+
+.adoption-metric-ledger article > ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.adoption-metric-ledger article > ol li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.adoption-metric-ledger article > ol time {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.adoption-metric-ledger article > dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -4839,6 +5068,33 @@ svg {
 
   .overview-operating-rollups {
     grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+
+  .training-adoption-cover {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .training-adoption-cover__adoption {
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .training-adoption-cover__training > dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .training-adoption-cover__adoption > dl,
+  .training-session-ledger,
+  .adoption-metric-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .training-coverage-ledger li {
+    grid-template-columns: minmax(0, 1.5fr) minmax(15rem, 0.7fr);
+    align-items: center;
+  }
+
+  .adoption-metric-ledger article > dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
