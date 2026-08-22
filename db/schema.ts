@@ -2265,6 +2265,50 @@ export const signOffEvents = pgTable(
   ],
 );
 
+export const readinessCalculations = pgTable(
+  'readiness_calculations',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    policyVersion: varchar('policy_version', { length: 40 }).notNull(),
+    previousCalculationId: identifier('previous_calculation_id'),
+    inputs: jsonb('inputs').notNull(),
+    dimensionResults: jsonb('dimension_results').notNull(),
+    rawWeightedScore: integer('raw_weighted_score').notNull(),
+    activeCaps: jsonb('active_caps').notNull(),
+    finalScore: integer('final_score').notNull(),
+    label: varchar('label', { length: 40 }).notNull(),
+    explanation: jsonb('explanation').notNull(),
+    changedRecordIds: jsonb('changed_record_ids').notNull(),
+    calculatedAt: occurredAt('calculated_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'readiness_calculations_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('readiness_calculations_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'readiness_calculations_scores_valid',
+      sql`${table.rawWeightedScore} BETWEEN 0 AND 100 AND ${table.finalScore} BETWEEN 0 AND 100 AND ${table.finalScore} <= ${table.rawWeightedScore}`,
+    ),
+    check(
+      'readiness_calculations_label_supported',
+      sql`${table.label} IN ('ready','ready-with-conditions','at-risk','not-ready')`,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {

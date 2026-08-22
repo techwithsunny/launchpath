@@ -1,4 +1,5 @@
 import type { JuniperMetricsSeed } from '../../fixtures/juniper-metrics';
+import { juniperCurrentReadiness } from '../../fixtures/juniper-readiness';
 import { resolvePublicEntityReference } from './public-records';
 
 export type ProjectActivitySourceRecord = Readonly<{
@@ -107,8 +108,9 @@ export type ProjectOverview = Readonly<{
     }>
   >;
   readiness: Readonly<{
-    state: 'planned';
-    label: 'Not yet calculated';
+    state: 'current';
+    label: 'Ready';
+    score: number;
     explanation: string;
   }>;
 }>;
@@ -235,10 +237,11 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
           `/projects/${source.project.slug}/activity#event-${event.correlationId}`,
       })),
     readiness: {
-      state: 'planned',
-      label: 'Not yet calculated',
+      state: 'current',
+      label: 'Ready',
+      score: juniperCurrentReadiness.finalScore,
       explanation:
-        'The versioned readiness schema exists, but calculation and gate evidence arrive in a later milestone.',
+        'Policy 1.0.0 calculated 91 with no active gate; every weighted dimension and changed record is available in Go-live.',
     },
   };
 }
