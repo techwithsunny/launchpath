@@ -84,6 +84,13 @@ function DiscoveryContent({
         </dl>
       </header>
 
+      <nav className="discovery-switcher" aria-label="Discovery views">
+        <Link aria-current="page" href="./discovery">
+          Questionnaire & requirements
+        </Link>
+        <Link href="./discovery/process">Process map</Link>
+      </nav>
+
       <section
         className="discovery-summary"
         aria-label="Discovery evidence summary"

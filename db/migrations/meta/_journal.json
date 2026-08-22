@@ -29,6 +29,13 @@
       "when": 1787419430215,
       "tag": "0003_discovery_requirements",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1787420237322,
+      "tag": "0004_structured_process_mapping",
+      "breakpoints": true
     }
   ]
 }

@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-discovery-dossier-wp-2-1"
+          data-design-contract="launchpath-process-folio-wp-2-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Discovery is an evidence dossier that makes the path from confirmed answer to testable requirement explicit.
+THESIS: Process mapping is an ordered evidence comparison, not a canvas that hides meaning behind drag-and-drop.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Establish the questionnaire version and read-only contract, inspect response history and clarifications, then follow confirmed sources into owned acceptance criteria and coverage gaps.
-FIRST VIEWPORT: Juniper's discovery title, versioned confirmation state, and evidence counts lead directly into the response register.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-2-1-no-roll. Signature interaction: source backlinks bind the lower requirement ledger to exact response records without a dashboard detour.
+STORY: Establish the confirmed process version, compare current pain against future design in logical order, then follow the requirements that justify each stage.
+FIRST VIEWPORT: The lead-to-renewal title and version contract lead into a view switcher and the opening positions of both process lanes.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-2-2-no-roll. Signature interaction: two ordered process lanes share one ruled stage grammar and preserve semantic order as they stack.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

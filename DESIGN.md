@@ -261,6 +261,14 @@ statement and acceptance evidence first, then use explicit backlinks to the
 exact source record; coverage gaps use a marked semantic status rather than a
 chart.
 
+### Process folios
+
+Current- and future-state processes use ordered lists with visible sequence
+markers and the same ruled stage grammar. At wide widths the complete lanes sit
+side by side; narrow layouts preserve current-before-future DOM order. Actor,
+input, output, systems, pain, future note, and requirement links remain readable
+without drag-and-drop, while removed stages move to an explicit revision record.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal

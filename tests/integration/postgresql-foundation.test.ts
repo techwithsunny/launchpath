@@ -22,6 +22,8 @@ import {
   auditEvents,
   customers,
   implementationProjects,
+  processStepRevisions,
+  processSteps,
   questionnaireResponses,
   questionnaireTemplates,
   requirements,
@@ -31,6 +33,7 @@ import {
 } from '../../db/schema';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
+import { seedJuniperProcessMap } from '../../db/seeds/juniper-process-map';
 import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
 import {
   JUNIPER_PROJECT_ID,
@@ -38,6 +41,7 @@ import {
   juniperMetricsSeed,
 } from '../../fixtures/juniper-metrics';
 import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
+import { juniperProcessMapSeed } from '../../fixtures/juniper-process-map';
 
 const POSTGRES_IMAGE =
   'postgres:18.6-alpine3.24@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb';
@@ -152,6 +156,10 @@ describe.sequential('PostgreSQL foundation', () => {
         'implementation_projects',
         'milestones',
         'project_workstreams',
+        'process_maps',
+        'process_step_requirements',
+        'process_step_revisions',
+        'process_steps',
         'questionnaire_questions',
         'questionnaire_responses',
         'questionnaire_runs',
@@ -508,6 +516,39 @@ describe.sequential('PostgreSQL foundation', () => {
         .where(
           eq(questionnaireResponses.id, storedResponses[0]?.id ?? 'missing'),
         ),
+    ).rejects.toThrow();
+  });
+
+  it('seeds ordered process lanes and preserves deleted-step history', async () => {
+    const first = await seedJuniperProcessMap(database().db);
+    const second = await seedJuniperProcessMap(database().db);
+
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const storedSteps = await database()
+      .db.select()
+      .from(processSteps)
+      .where(eq(processSteps.projectId, JUNIPER_PROJECT_ID));
+    const revisions = await database()
+      .db.select()
+      .from(processStepRevisions)
+      .where(eq(processStepRevisions.projectId, JUNIPER_PROJECT_ID));
+
+    expect(storedSteps).toHaveLength(juniperProcessMapSeed.steps.length);
+    expect(storedSteps.some((step) => step.deletedAt !== null)).toBe(true);
+    expect(revisions).toHaveLength(1);
+
+    await expect(
+      database()
+        .db.delete(processSteps)
+        .where(eq(processSteps.id, storedSteps[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+    await expect(
+      database()
+        .db.update(processStepRevisions)
+        .set({ reason: 'Attempted rewrite.' })
+        .where(eq(processStepRevisions.id, revisions[0]?.id ?? 'missing')),
     ).rejects.toThrow();
   });
 });

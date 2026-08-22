@@ -120,6 +120,25 @@ export const requirementStatus = pgEnum('requirement_status', [
   'superseded',
 ]);
 
+export const processMapStatus = pgEnum('process_map_status', [
+  'draft',
+  'confirmed',
+  'superseded',
+]);
+
+export const processLane = pgEnum('process_lane', ['current', 'future']);
+
+export const processRevisionKind = pgEnum('process_revision_kind', [
+  'created',
+  'reordered',
+  'deleted',
+]);
+
+export const processRequirementContext = pgEnum('process_requirement_context', [
+  'stage',
+  'pain-point',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -680,6 +699,179 @@ export const requirements = pgTable(
       sql`${table.uatCoverageCount} >= 0`,
     ),
     check('requirements_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const processMaps = pgTable(
+  'process_maps',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 200 }).notNull(),
+    versionNumber: integer('version_number').notNull(),
+    status: processMapStatus('status').notNull().default('draft'),
+    confirmedAt: occurredAt('confirmed_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'process_maps_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('process_maps_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('process_maps_project_name_version_unique').on(
+      table.projectId,
+      table.name,
+      table.versionNumber,
+    ),
+    check(
+      'process_maps_version_number_positive',
+      sql`${table.versionNumber} > 0`,
+    ),
+    check('process_maps_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const processSteps = pgTable(
+  'process_steps',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    processMapId: identifier('process_map_id').notNull(),
+    lane: processLane('lane').notNull(),
+    name: varchar('name', { length: 200 }).notNull(),
+    actor: varchar('actor', { length: 160 }).notNull(),
+    inputs: jsonb('inputs').$type<readonly string[]>().notNull().default([]),
+    outputs: jsonb('outputs').$type<readonly string[]>().notNull().default([]),
+    systems: jsonb('systems').$type<readonly string[]>().notNull().default([]),
+    painPoints: jsonb('pain_points')
+      .$type<readonly string[]>()
+      .notNull()
+      .default([]),
+    futureStateNote: text('future_state_note').notNull(),
+    sortOrder: integer('sort_order').notNull(),
+    deletedAt: occurredAt('deleted_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'process_steps_workspace_project_map_fk',
+      columns: [table.workspaceId, table.projectId, table.processMapId],
+      foreignColumns: [
+        processMaps.workspaceId,
+        processMaps.projectId,
+        processMaps.id,
+      ],
+    }).onDelete('restrict'),
+    unique('process_steps_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('process_steps_map_lane_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.processMapId,
+      table.lane,
+      table.sortOrder,
+    ),
+    check('process_steps_sort_positive', sql`${table.sortOrder} > 0`),
+    check('process_steps_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const processStepRevisions = pgTable(
+  'process_step_revisions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    processStepId: identifier('process_step_id').notNull(),
+    revisionNumber: integer('revision_number').notNull(),
+    changeKind: processRevisionKind('change_kind').notNull(),
+    previousSortOrder: integer('previous_sort_order').notNull(),
+    nextSortOrder: integer('next_sort_order').notNull(),
+    snapshot: jsonb('snapshot')
+      .$type<Readonly<Record<string, string>>>()
+      .notNull(),
+    reason: text('reason').notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'process_step_revisions_workspace_project_step_fk',
+      columns: [table.workspaceId, table.projectId, table.processStepId],
+      foreignColumns: [
+        processSteps.workspaceId,
+        processSteps.projectId,
+        processSteps.id,
+      ],
+    }).onDelete('restrict'),
+    unique('process_step_revisions_step_revision_unique').on(
+      table.processStepId,
+      table.revisionNumber,
+    ),
+    index('process_step_revisions_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
+    check(
+      'process_step_revisions_number_positive',
+      sql`${table.revisionNumber} > 0`,
+    ),
+  ],
+);
+
+export const processStepRequirements = pgTable(
+  'process_step_requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    processStepId: identifier('process_step_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    context: processRequirementContext('context').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'process_step_requirements_workspace_project_step_fk',
+      columns: [table.workspaceId, table.projectId, table.processStepId],
+      foreignColumns: [
+        processSteps.workspaceId,
+        processSteps.projectId,
+        processSteps.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'process_step_requirements_workspace_project_requirement_fk',
+      columns: [table.workspaceId, table.projectId, table.requirementId],
+      foreignColumns: [
+        requirements.workspaceId,
+        requirements.projectId,
+        requirements.id,
+      ],
+    }).onDelete('restrict'),
+    unique('process_step_requirements_unique').on(
+      table.processStepId,
+      table.requirementId,
+      table.context,
+    ),
+    index('process_step_requirements_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
   ],
 );
 
