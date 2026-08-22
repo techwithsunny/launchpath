@@ -1,0 +1,32 @@
+# ADR 0006: Object-storage boundary
+
+- Status: Accepted; storage vendor deferred
+- Date: 2026-08-22
+- Packet: WP-0.2
+
+## Context
+
+Future CSV uploads need bounded, encrypted, expiring storage. Raw uploaded rows
+must not become arbitrary relational columns, and storage-provider types must
+not define application behaviour.
+
+## Decision
+
+Introduce an application-owned object-store port when uploads enter scope. It
+will accept opaque object keys and bounded streams and support put, read,
+delete, and expiry metadata. A local development adapter and an S3-compatible
+hosted adapter will implement the port. Filenames remain display metadata and
+never become paths or object keys.
+
+Select a hosted provider when WP-3.1 defines size, retention, region,
+encryption, and cleanup requirements. Store no credentials or signed URLs in
+domain or audit records.
+
+## Consequences
+
+- Upload workflows can be tested without a cloud account.
+- Provider SDK types remain at the adapter boundary.
+- Expiry requires both storage lifecycle policy and application cleanup
+  evidence.
+- The relational database stores metadata and reconciliation results, not raw
+  arbitrary upload rows.
