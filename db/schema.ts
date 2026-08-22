@@ -80,6 +80,46 @@ export const riskLevel = pgEnum('risk_level', [
   'critical',
 ]);
 
+export const questionnaireTemplateStatus = pgEnum(
+  'questionnaire_template_status',
+  ['draft', 'published', 'retired'],
+);
+
+export const questionnaireResponseType = pgEnum('questionnaire_response_type', [
+  'text',
+  'single-choice',
+  'multiple-choice',
+  'number',
+  'date',
+  'evidence-reference',
+]);
+
+export const questionnaireRunStatus = pgEnum('questionnaire_run_status', [
+  'draft',
+  'submitted',
+  'clarification-needed',
+  'confirmed',
+  'superseded',
+]);
+
+export const questionnaireResponseStatus = pgEnum(
+  'questionnaire_response_status',
+  ['draft', 'submitted', 'clarification-needed', 'confirmed', 'superseded'],
+);
+
+export const requirementPriority = pgEnum('requirement_priority', [
+  'critical',
+  'high',
+  'medium',
+  'low',
+]);
+
+export const requirementStatus = pgEnum('requirement_status', [
+  'draft',
+  'confirmed',
+  'superseded',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -395,6 +435,251 @@ export const risks = pgTable(
     index('risks_workspace_project_idx').on(table.workspaceId, table.projectId),
     check('risks_probability_range', sql`${table.probability} between 1 and 5`),
     check('risks_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const questionnaireTemplates = pgTable(
+  'questionnaire_templates',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    name: varchar('name', { length: 200 }).notNull(),
+    versionNumber: integer('version_number').notNull(),
+    status: questionnaireTemplateStatus('status').notNull().default('draft'),
+    publishedAt: occurredAt('published_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    unique('questionnaire_templates_workspace_id_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
+    unique('questionnaire_templates_workspace_name_version_unique').on(
+      table.workspaceId,
+      table.name,
+      table.versionNumber,
+    ),
+    check(
+      'questionnaire_templates_version_number_positive',
+      sql`${table.versionNumber} > 0`,
+    ),
+    check(
+      'questionnaire_templates_version_positive',
+      sql`${table.version} > 0`,
+    ),
+  ],
+);
+
+export const questionnaireQuestions = pgTable(
+  'questionnaire_questions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    templateId: identifier('template_id').notNull(),
+    section: varchar('section', { length: 120 }).notNull(),
+    prompt: text('prompt').notNull(),
+    responseType: questionnaireResponseType('response_type').notNull(),
+    required: boolean('required').notNull().default(false),
+    sortOrder: integer('sort_order').notNull(),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'questionnaire_questions_workspace_template_fk',
+      columns: [table.workspaceId, table.templateId],
+      foreignColumns: [
+        questionnaireTemplates.workspaceId,
+        questionnaireTemplates.id,
+      ],
+    }).onDelete('restrict'),
+    unique('questionnaire_questions_workspace_id_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
+    unique('questionnaire_questions_template_sort_unique').on(
+      table.templateId,
+      table.sortOrder,
+    ),
+    check('questionnaire_questions_sort_positive', sql`${table.sortOrder} > 0`),
+    check(
+      'questionnaire_questions_version_positive',
+      sql`${table.version} > 0`,
+    ),
+  ],
+);
+
+export const questionnaireRuns = pgTable(
+  'questionnaire_runs',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    templateId: identifier('template_id').notNull(),
+    status: questionnaireRunStatus('status').notNull().default('draft'),
+    startedAt: occurredAt('started_at').notNull(),
+    confirmedAt: occurredAt('confirmed_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'questionnaire_runs_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'questionnaire_runs_workspace_template_fk',
+      columns: [table.workspaceId, table.templateId],
+      foreignColumns: [
+        questionnaireTemplates.workspaceId,
+        questionnaireTemplates.id,
+      ],
+    }).onDelete('restrict'),
+    unique('questionnaire_runs_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('questionnaire_runs_workspace_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
+    check('questionnaire_runs_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const questionnaireResponses = pgTable(
+  'questionnaire_responses',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    runId: identifier('run_id').notNull(),
+    questionId: identifier('question_id').notNull(),
+    respondentStakeholderId: identifier('respondent_stakeholder_id'),
+    answer: text('answer').notNull(),
+    status: questionnaireResponseStatus('status').notNull().default('draft'),
+    clarification: text('clarification'),
+    supersedesResponseId: identifier('supersedes_response_id'),
+    respondedAt: occurredAt('responded_at').notNull(),
+    confirmedAt: occurredAt('confirmed_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'questionnaire_responses_workspace_project_run_fk',
+      columns: [table.workspaceId, table.projectId, table.runId],
+      foreignColumns: [
+        questionnaireRuns.workspaceId,
+        questionnaireRuns.projectId,
+        questionnaireRuns.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'questionnaire_responses_workspace_question_fk',
+      columns: [table.workspaceId, table.questionId],
+      foreignColumns: [
+        questionnaireQuestions.workspaceId,
+        questionnaireQuestions.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'questionnaire_responses_workspace_project_respondent_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.respondentStakeholderId,
+      ],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    unique('questionnaire_responses_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('questionnaire_responses_workspace_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
+    check(
+      'questionnaire_responses_version_positive',
+      sql`${table.version} > 0`,
+    ),
+  ],
+);
+
+export const requirements = pgTable(
+  'requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    key: varchar('key', { length: 40 }).notNull(),
+    statement: text('statement').notNull(),
+    rationale: text('rationale').notNull(),
+    sourceResponseId: identifier('source_response_id').notNull(),
+    ownerStakeholderId: identifier('owner_stakeholder_id').notNull(),
+    priority: requirementPriority('priority').notNull(),
+    acceptanceCriteria: text('acceptance_criteria').notNull(),
+    status: requirementStatus('status').notNull().default('draft'),
+    tags: jsonb('tags').$type<readonly string[]>().notNull().default([]),
+    uatCoverageCount: integer('uat_coverage_count').notNull().default(0),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'requirements_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'requirements_workspace_project_source_fk',
+      columns: [table.workspaceId, table.projectId, table.sourceResponseId],
+      foreignColumns: [
+        questionnaireResponses.workspaceId,
+        questionnaireResponses.projectId,
+        questionnaireResponses.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'requirements_workspace_project_owner_fk',
+      columns: [table.workspaceId, table.projectId, table.ownerStakeholderId],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    unique('requirements_workspace_project_key_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.key,
+    ),
+    unique('requirements_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('requirements_workspace_project_idx').on(
+      table.workspaceId,
+      table.projectId,
+    ),
+    check(
+      'requirements_uat_coverage_nonnegative',
+      sql`${table.uatCoverageCount} >= 0`,
+    ),
+    check('requirements_version_positive', sql`${table.version} > 0`),
   ],
 );
 

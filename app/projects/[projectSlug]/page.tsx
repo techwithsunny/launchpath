@@ -379,7 +379,7 @@ export default async function ProjectOverviewPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={['overview', 'activity']}
+          availableItems={['overview', 'discovery', 'activity']}
           basePath="/projects/juniper-metrics"
         />
         <article className="project-page project-overview">

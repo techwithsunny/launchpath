@@ -22,10 +22,14 @@ import {
   auditEvents,
   customers,
   implementationProjects,
+  questionnaireResponses,
+  questionnaireTemplates,
+  requirements,
   seedVersions,
   tasks,
   workspaces,
 } from '../../db/schema';
+import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
 import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
 import {
@@ -33,6 +37,7 @@ import {
   JUNIPER_WORKSPACE_ID,
   juniperMetricsSeed,
 } from '../../fixtures/juniper-metrics';
+import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
 
 const POSTGRES_IMAGE =
   'postgres:18.6-alpine3.24@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb';
@@ -147,6 +152,11 @@ describe.sequential('PostgreSQL foundation', () => {
         'implementation_projects',
         'milestones',
         'project_workstreams',
+        'questionnaire_questions',
+        'questionnaire_responses',
+        'questionnaire_runs',
+        'questionnaire_templates',
+        'requirements',
         'risks',
         'seed_versions',
         'stakeholders',
@@ -436,5 +446,68 @@ describe.sequential('PostgreSQL foundation', () => {
       .where(eq(implementationProjects.id, JUNIPER_PROJECT_ID));
     expect(project?.phase).toBe('validate');
     expect(project?.isCanonicalSeed).toBe(true);
+  });
+
+  it('seeds immutable discovery history and enforces confirmed requirement sources', async () => {
+    const first = await seedJuniperDiscovery(database().db);
+    const second = await seedJuniperDiscovery(database().db);
+
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const storedResponses = await database()
+      .db.select()
+      .from(questionnaireResponses)
+      .where(eq(questionnaireResponses.projectId, JUNIPER_PROJECT_ID));
+    const storedRequirements = await database()
+      .db.select()
+      .from(requirements)
+      .where(eq(requirements.projectId, JUNIPER_PROJECT_ID));
+
+    expect(storedResponses).toHaveLength(juniperDiscoverySeed.responses.length);
+    expect(
+      storedResponses.some((response) => response.status === 'superseded'),
+    ).toBe(true);
+    expect(storedRequirements).toHaveLength(
+      juniperDiscoverySeed.requirements.length,
+    );
+
+    const clarification = storedResponses.find(
+      (response) => response.status === 'clarification-needed',
+    );
+    if (clarification === undefined)
+      throw new Error('Missing clarification seed.');
+
+    await expect(
+      database().db.insert(requirements).values({
+        id: 'requirement_invalid_source',
+        workspaceId: JUNIPER_WORKSPACE_ID,
+        projectId: JUNIPER_PROJECT_ID,
+        key: 'REQ-INVALID',
+        statement: 'This synthetic requirement must be rejected.',
+        rationale: 'Its source has not been confirmed.',
+        sourceResponseId: clarification.id,
+        ownerStakeholderId: juniperMetricsSeed.stakeholders[0].id,
+        priority: 'low',
+        acceptanceCriteria: 'The database rejects this record.',
+        status: 'confirmed',
+      }),
+    ).rejects.toThrow();
+
+    await expect(
+      database()
+        .db.update(questionnaireTemplates)
+        .set({ name: 'Rewritten discovery' })
+        .where(eq(questionnaireTemplates.id, juniperDiscoverySeed.template.id)),
+    ).rejects.toThrow();
+
+    await expect(
+      database()
+        .db.update(questionnaireResponses)
+        .set({ answer: 'Rewritten canonical answer.' })
+        .where(
+          eq(questionnaireResponses.id, storedResponses[0]?.id ?? 'missing'),
+        ),
+    ).rejects.toThrow();
   });
 });

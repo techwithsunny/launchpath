@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-08-22T00:00:00+05:30",
+  "generatedAt": "2026-08-22T23:08:00+05:30",
   "title": "Design System: LaunchPath",
   "extensions": {
     "colorMeta": {
@@ -85,8 +85,8 @@
       "kind": "chip",
       "refersTo": "status-badge",
       "description": "A redundant semantic status: mark, text, and colour.",
-      "html": "<span class=\"ds-status-ready\"><span aria-hidden=\"true\">✓</span>Ready</span>",
-      "css": ".ds-status-ready { display: inline-flex; min-height: 1.65rem; align-items: center; gap: .4rem; padding: .2rem .55rem; border: 1px solid currentColor; border-radius: 99rem; color: #176343; background: #e2eee7; font: 760 .72rem/1.2 'Avenir Next', Arial, sans-serif; } .ds-status-ready > span { display: grid; width: .9rem; height: .9rem; place-items: center; border-radius: 50%; color: white; background: currentColor; font-size: .58rem; }"
+      "html": "<span class=\"ds-status-ready\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"m4 8 2.5 2.5L12 5\" /></svg>Ready</span>",
+      "css": ".ds-status-ready { display: inline-flex; min-height: 1.65rem; align-items: center; gap: .4rem; padding: .2rem .55rem; border: 1px solid currentColor; border-radius: 99rem; color: #176343; background: #e2eee7; font: 760 .72rem/1.2 'Avenir Next', Arial, sans-serif; } .ds-status-ready svg { width: .9rem; height: .9rem; padding: .12rem; border-radius: 50%; color: white; background: currentColor; fill: none; stroke: white; stroke-width: 2.5; }"
     },
     {
       "name": "Ledger Panel",
@@ -136,6 +136,13 @@
       "description": "A chronological evidence spine with accountable context and a redacted change register.",
       "html": "<ol class=\"ds-audit-ledger\"><li><article><time>28 Aug, 16:10</time><h2>UAT case retested</h2><dl><dt>Outcome</dt><dd>fail → pass</dd></dl></article></li></ol>",
       "css": ".ds-audit-ledger { margin: 0; padding: 0; list-style: none; } .ds-audit-ledger li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 1rem; } .ds-audit-ledger article { border-top: 1px solid #929d96; } .ds-audit-ledger dl { padding: 1.5rem; border: 1px solid #c7cdc7; background: #fff; }"
+    },
+    {
+      "name": "Evidence Dossier",
+      "kind": "custom",
+      "description": "A ruled source history paired with linked, owned outcome records and explicit coverage state.",
+      "html": "<section class=\"ds-evidence-dossier\"><article id=\"source\"><strong>Confirmed response</strong><p>Approved synthetic evidence.</p></article><article><strong>REQ-001</strong><p>Testable requirement statement.</p><a href=\"#source\">View source response</a></article></section>",
+      "css": ".ds-evidence-dossier { color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-evidence-dossier article { padding: 1.5rem 0; border-bottom: 1px solid #929d96; } .ds-evidence-dossier p { max-width: 70ch; color: #58635d; } .ds-evidence-dossier a { color: #155e41; font-weight: 680; text-underline-offset: .2em; } .ds-evidence-dossier a:focus-visible { outline: 3px solid #075fc7; outline-offset: 3px; }"
     }
   ],
   "narrative": {
@@ -162,7 +169,8 @@
     "dos": [
       "Lead project pages with phase, next decision, evidence, and blockers.",
       "Use rules and spacing before adding a container.",
-      "Label fictional, read-only, unavailable, and planned states honestly."
+      "Label fictional, read-only, unavailable, and planned states honestly.",
+      "Make traceability links land on the exact source record in the same reading flow."
     ],
     "donts": [
       "Do not turn the shell into a generic card grid or analytics dashboard.",

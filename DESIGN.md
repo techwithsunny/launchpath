@@ -252,6 +252,15 @@ reading order on narrow screens. Correlation IDs may use monospace because they
 are literal identifiers; action labels and narrative remain in the primary type
 system.
 
+### Evidence dossiers
+
+Discovery and other source-led records use a cover facts register followed by
+ruled histories and linked outcome ledgers. Historical and clarification states
+remain in the same logical order as current evidence. Outcome records place the
+statement and acceptance evidence first, then use explicit backlinks to the
+exact source record; coverage gaps use a marked semantic status rather than a
+chart.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal
@@ -280,6 +289,8 @@ drawer on narrow screens. Planned destinations are text, not dead links.
   honestly.
 - **Do** preserve visible focus, reduced-motion behaviour, and status
   redundancy.
+- **Do** make traceability links land on the exact source record in the same
+  reading flow.
 
 ### Don't:
 
