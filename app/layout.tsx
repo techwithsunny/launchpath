@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-integration-readiness-wp-4-1"
+          data-design-contract="launchpath-uat-coverage-wp-4-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Integration readiness is an evidence circuit, not a connectivity checkbox.
+THESIS: UAT is a requirement coverage ledger, not an untraceable pass-rate summary.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: See the critical inventory, identify the missing required check, then inspect deterministic contract scenarios with explicit retry and idempotency evidence.
-FIRST VIEWPORT: A readiness cover exposes one of two critical integrations as blocked before the inventory ledger begins.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-1-no-roll. Signature interaction: every integration pairs its readiness checklist with the contract fixtures that substantiate it.
+STORY: Reconcile the 18-case suite to requirement coverage, read current immutable result totals, then inspect owned cases and expected outcomes.
+FIRST VIEWPORT: The 18-case cover and four-part run strip lead directly to requirement coverage that sums back to the suite.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-2-no-roll. Signature interaction: coverage counts and case records expose the same requirement links in both directions.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

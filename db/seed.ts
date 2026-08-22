@@ -9,6 +9,7 @@ import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperReconciliation } from './seeds/juniper-reconciliation';
 import { seedJuniperScope } from './seeds/juniper-scope';
 import { seedJuniperValidation } from './seeds/juniper-validation';
+import { seedJuniperUat } from './seeds/juniper-uat';
 
 const client = createDatabaseClient(readDatabaseUrl());
 
@@ -52,6 +53,10 @@ try {
   const integrationResult = await seedJuniperIntegrations(client.db);
   console.log(
     `Juniper integration seed ${integrationResult.status} at version ${integrationResult.version}.`,
+  );
+  const uatResult = await seedJuniperUat(client.db);
+  console.log(
+    `Juniper UAT seed ${uatResult.status} at version ${uatResult.version}.`,
   );
 } finally {
   await client.close();

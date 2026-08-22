@@ -1893,6 +1893,165 @@ export const integrationContractTests = pgTable(
   ],
 );
 
+export const uatSuites = pgTable(
+  'uat_suites',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    versionNumber: integer('version_number').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'uat_suites_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('uat_suites_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check('uat_suites_version_positive', sql`${table.versionNumber} > 0`),
+  ],
+);
+
+export const uatCases = pgTable(
+  'uat_cases',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    suiteId: identifier('suite_id').notNull(),
+    title: varchar('title', { length: 220 }).notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    testData: text('test_data').notNull(),
+    steps: jsonb('steps').notNull(),
+    expected: text('expected').notNull(),
+    coverageException: jsonb('coverage_exception'),
+    sortOrder: integer('sort_order').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'uat_cases_scoped_suite_fk',
+      columns: [table.workspaceId, table.projectId, table.suiteId],
+      foreignColumns: [
+        uatSuites.workspaceId,
+        uatSuites.projectId,
+        uatSuites.id,
+      ],
+    }).onDelete('restrict'),
+    unique('uat_cases_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('uat_cases_suite_order_unique').on(table.suiteId, table.sortOrder),
+    check('uat_cases_sort_positive', sql`${table.sortOrder} > 0`),
+  ],
+);
+
+export const uatCaseRequirements = pgTable(
+  'uat_case_requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    caseId: identifier('case_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'uat_case_requirements_scoped_case_fk',
+      columns: [table.workspaceId, table.projectId, table.caseId],
+      foreignColumns: [uatCases.workspaceId, uatCases.projectId, uatCases.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'uat_case_requirements_scoped_requirement_fk',
+      columns: [table.workspaceId, table.projectId, table.requirementId],
+      foreignColumns: [
+        requirements.workspaceId,
+        requirements.projectId,
+        requirements.id,
+      ],
+    }).onDelete('restrict'),
+    unique('uat_case_requirements_unique').on(
+      table.caseId,
+      table.requirementId,
+    ),
+  ],
+);
+
+export const uatRuns = pgTable(
+  'uat_runs',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    suiteId: identifier('suite_id').notNull(),
+    createdAt: occurredAt('created_at').notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'uat_runs_scoped_suite_fk',
+      columns: [table.workspaceId, table.projectId, table.suiteId],
+      foreignColumns: [
+        uatSuites.workspaceId,
+        uatSuites.projectId,
+        uatSuites.id,
+      ],
+    }).onDelete('restrict'),
+    unique('uat_runs_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+  ],
+);
+
+export const uatResultEvents = pgTable(
+  'uat_result_events',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    runId: identifier('run_id').notNull(),
+    caseId: identifier('case_id').notNull(),
+    outcome: varchar('outcome', { length: 20 }).notNull(),
+    priorResultId: identifier('prior_result_id'),
+    recordedAt: occurredAt('recorded_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'uat_results_scoped_run_fk',
+      columns: [table.workspaceId, table.projectId, table.runId],
+      foreignColumns: [uatRuns.workspaceId, uatRuns.projectId, uatRuns.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'uat_results_scoped_case_fk',
+      columns: [table.workspaceId, table.projectId, table.caseId],
+      foreignColumns: [uatCases.workspaceId, uatCases.projectId, uatCases.id],
+    }).onDelete('restrict'),
+    unique('uat_results_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'uat_results_outcome_supported',
+      sql`${table.outcome} IN ('passed','failed','blocked')`,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {
