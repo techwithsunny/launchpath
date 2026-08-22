@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-22T00:00:00+05:30",
+  "title": "Design System: LaunchPath",
+  "extensions": {
+    "colorMeta": {
+      "evergreen": {
+        "role": "primary",
+        "displayName": "Evergreen",
+        "canonical": "#155e41",
+        "tonalRamp": ["#dfece5", "#155e41", "#0d4c33"]
+      },
+      "mineral-canvas": {
+        "role": "neutral",
+        "displayName": "Mineral Canvas",
+        "canonical": "#f3f1ea",
+        "tonalRamp": ["#fbfaf6", "#f3f1ea", "#e9e6dc"]
+      },
+      "ledger-ink": {
+        "role": "neutral",
+        "displayName": "Ledger Ink",
+        "canonical": "#19221e",
+        "tonalRamp": ["#748078", "#58635d", "#19221e"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Operational Display",
+        "purpose": "One plainspoken public promise and major section headings."
+      },
+      "body": {
+        "displayName": "Workhorse Body",
+        "purpose": "Project narrative, records, controls, and tables."
+      }
+    },
+    "shadows": [
+      {
+        "name": "ambient-raised",
+        "value": "0 1px 2px rgb(25 34 30 / 8%), 0 10px 32px rgb(25 34 30 / 7%)",
+        "purpose": "Temporary menus, modal surfaces, and the landing evidence spine only."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-fast",
+        "value": "140ms ease",
+        "purpose": "Hover and focus-adjacent state changes."
+      },
+      {
+        "name": "drawer-orientation",
+        "value": "240ms cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Narrow-screen project navigation entering from the right."
+      }
+    ],
+    "breakpoints": [
+      { "name": "content-shift", "value": "42rem" },
+      { "name": "project-shell", "value": "58rem" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single strongest action in a page region.",
+      "html": "<button class=\"ds-button-primary\">Open project</button>",
+      "css": ".ds-button-primary { min-height: 2.85rem; padding: .7rem 1rem; border: 1px solid transparent; border-radius: .25rem; color: #fff; background: var(--accent, #155e41); font: 680 1rem/1.2 'Red Hat Display Variable', sans-serif; transition: background-color 140ms ease, transform 140ms ease; } .ds-button-primary:hover { background: #0d4c33; transform: translateY(-1px); } .ds-button-primary:focus-visible { outline: 3px solid #075fc7; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A bounded supporting action.",
+      "html": "<button class=\"ds-button-secondary\">Cancel</button>",
+      "css": ".ds-button-secondary { min-height: 2.85rem; padding: .7rem 1rem; border: 1px solid #929d96; border-radius: .25rem; color: #19221e; background: #fbfaf6; font: 680 1rem/1.2 'Red Hat Display Variable', sans-serif; transition: border-color 140ms ease, transform 140ms ease; } .ds-button-secondary:hover { border-color: #19221e; transform: translateY(-1px); } .ds-button-secondary:focus-visible { outline: 3px solid #075fc7; outline-offset: 3px; }"
+    },
+    {
+      "name": "Ready Status",
+      "kind": "chip",
+      "refersTo": "status-badge",
+      "description": "A redundant semantic status: mark, text, and colour.",
+      "html": "<span class=\"ds-status-ready\"><span aria-hidden=\"true\">✓</span>Ready</span>",
+      "css": ".ds-status-ready { display: inline-flex; min-height: 1.65rem; align-items: center; gap: .4rem; padding: .2rem .55rem; border: 1px solid currentColor; border-radius: 99rem; color: #176343; background: #e2eee7; font: 760 .72rem/1.2 'Avenir Next', Arial, sans-serif; } .ds-status-ready > span { display: grid; width: .9rem; height: .9rem; place-items: center; border-radius: 50%; color: white; background: currentColor; font-size: .58rem; }"
+    },
+    {
+      "name": "Ledger Panel",
+      "kind": "card",
+      "description": "A durable grouped record with no ambient elevation.",
+      "html": "<section class=\"ds-panel\"><h2>Decision summary</h2><p>Evidence remains beside the decision.</p></section>",
+      "css": ".ds-panel { padding: 1.5rem; border: 1px solid #c7cdc7; color: #19221e; background: #fbfaf6; font-family: 'Avenir Next', Arial, sans-serif; } .ds-panel h2 { margin: 0; font: 650 1rem/1.2 'Red Hat Display Variable', sans-serif; } .ds-panel p { margin: .5rem 0 0; color: #58635d; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "description": "A calm entry field with explicit keyboard focus.",
+      "html": "<label class=\"ds-field\">Decision owner<input placeholder=\"Customer project lead\"></label>",
+      "css": ".ds-field { display: grid; gap: .5rem; color: #19221e; font: 700 .875rem/1.55 'Avenir Next', Arial, sans-serif; } .ds-field input { min-height: 2.85rem; padding: .7rem .8rem; border: 1px solid #929d96; border-radius: .25rem; color: #19221e; background: #fff; font: 400 1rem/1.55 'Avenir Next', Arial, sans-serif; } .ds-field input:focus-visible { outline: 3px solid #075fc7; outline-offset: 3px; }"
+    },
+    {
+      "name": "Project Navigation Item",
+      "kind": "nav",
+      "description": "Quiet by default; paper-backed when current.",
+      "html": "<nav class=\"ds-project-nav\"><a href=\"#\" aria-current=\"page\">Overview</a><span aria-disabled=\"true\">Discovery <small>Planned</small></span></nav>",
+      "css": ".ds-project-nav { display: grid; gap: .25rem; width: 13.5rem; font: 620 .84rem/1.55 'Avenir Next', Arial, sans-serif; } .ds-project-nav a, .ds-project-nav > span { display: flex; min-height: 2.6rem; align-items: center; justify-content: space-between; padding: .55rem .75rem; border-radius: .25rem; color: #58635d; text-decoration: none; } .ds-project-nav a[aria-current='page'] { color: #19221e; background: #fbfaf6; } .ds-project-nav > span { opacity: .64; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Implementation Ledger",
+    "overview": "A calm implementation room where evidence outranks decoration. Warm mineral fields keep long working sessions quiet; fine rules, compact status marks, and one evergreen action colour make hierarchy explicit.",
+    "keyCharacteristics": [
+      "Narrative before metrics",
+      "Rules and tonal fields before elevation",
+      "Status uses text, a mark, and colour",
+      "Planned states remain visibly planned"
+    ],
+    "rules": [
+      {
+        "name": "The One Accent Rule",
+        "body": "Evergreen is the single product accent; semantic colours communicate state only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Evidence Sits Still Rule",
+        "body": "Durable project records remain flat; elevation belongs to temporary context or the landing demonstration.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Lead project pages with phase, next decision, evidence, and blockers.",
+      "Use rules and spacing before adding a container.",
+      "Label fictional, read-only, unavailable, and planned states honestly."
+    ],
+    "donts": [
+      "Do not turn the shell into a generic card grid or analytics dashboard.",
+      "Do not add vanity charts, fake activity, decorative gradients, or glass surfaces.",
+      "Do not hide readiness gates behind a score."
+    ]
+  }
+}
