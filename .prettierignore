@@ -1,0 +1,10 @@
+.next
+coverage
+node_modules
+next-env.d.ts
+pnpm-lock.yaml
+
+# Preserve the supplied source documents byte-for-byte.
+codex-start-prompt.md
+roadmap.md
+spec.md

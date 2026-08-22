@@ -1,0 +1,759 @@
+# LaunchPath implementation roadmap
+
+**Companion document:** [spec.md](./spec.md)  
+**Delivery model:** Small, testable Codex work packets  
+**Suggested duration:** Eight focused weeks for one builder, adjustable to available time
+
+## 1. How to use this roadmap with Codex
+
+Implement one work packet at a time. A packet should normally become one small
+pull request after the initial scaffold. Do not ask Codex to build the entire
+product in one turn.
+
+For every packet:
+
+1. Read `spec.md` completely and the full current milestone.
+2. Inspect the repository, Git status, open decisions, and existing tests.
+3. Propose a concise file-level plan before editing.
+4. Implement the smallest complete vertical outcome for that packet.
+5. Add tests, seed changes, error states, and relevant documentation with the
+   implementation.
+6. Run the packet's verification commands.
+7. Inspect the diff and preserve unrelated user changes.
+8. Record a material specification change in an ADR.
+9. Stop after the packet and report the next one; do not silently continue.
+
+Reusable prompt:
+
+```text
+Implement work packet <ID> from LaunchPath/roadmap.md.
+
+Read LaunchPath/spec.md and the complete roadmap milestone first. Inspect the
+repository and uncommitted changes, then give me a concise file-level plan.
+Implement only this packet with its tests, synthetic fixtures, error states,
+accessibility requirements, and documentation. Do not add real customer data,
+credentials, live integrations, or paid AI calls. Run the listed verification
+commands, inspect the final diff, and report results, risks, ADR decisions, and
+the exact next packet without starting it.
+```
+
+## 2. Delivery rules
+
+- `main` remains runnable after every packet.
+- Seed data is synthetic and clearly labelled fictional.
+- Canonical demo projects are immutable through public routes.
+- Domain rules are testable without the web framework or external services.
+- Tenant/workspace scope is explicit in every repository query.
+- Meaningful mutations and audit events commit together.
+- Readiness scoring never depends on an LLM.
+- File processing is bounded and test fixtures contain no private data.
+- No live CRM, email, webhook, billing, or identity-system mutation exists in
+  the public beta.
+- Exact dependencies are pinned and updated intentionally.
+- Accessibility and responsive behaviour are acceptance criteria, not polish
+  deferred to the end.
+- AI/RAG work does not begin until the deterministic implementation product is
+  complete and approved.
+
+## 3. Milestone overview
+
+| Milestone | Demonstrable outcome | Target |
+|---|---|---:|
+| M0 | Professional repo, contracts, CI, architecture decisions | Week 1 |
+| M1 | Public seeded project shell and implementation overview | Week 2 |
+| M2 | Discovery-to-scope-to-decision traceability | Week 3 |
+| M3 | CSV mapping, validation, reconciliation, migration preview | Week 4 |
+| M4 | Integration readiness, UAT, defects, retests, sign-off | Week 5 |
+| M5 | Explainable readiness, plan, risks, training, adoption | Week 6 |
+| M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 |
+| M7 | Security, accessibility, observability, deployment, case study | Week 8 |
+| M8 | Optional evaluated RAG implementation copilot | After public beta |
+
+## 4. M0 — Repository and domain foundation
+
+### Objective
+
+Create a GitHub-ready application foundation with explicit boundaries, stable
+contracts, deterministic tests, and no speculative product UI.
+
+### WP-0.1 — Bootstrap the repository
+
+**Build**
+
+- Initialise the existing `LaunchPath` directory as a Git repository.
+- Pin Node.js and pnpm versions after checking current stable releases.
+- Create a strict TypeScript Next.js application.
+- Add formatting, linting, type-checking, unit-test, and production-build
+  commands.
+- Add Vitest and one domain test independent of Next.js.
+- Add GitHub Actions running the same locked root commands.
+- Add `.env.example`, `.gitignore`, editor settings, README, and concise
+  repository-root `AGENTS.md`.
+- Preserve `spec.md`, `roadmap.md`, and `codex-start-prompt.md` as source docs.
+
+**Acceptance criteria**
+
+- Clean install uses the lockfile.
+- Format check, lint, type-check, test, and build pass.
+- CI contains no secrets and uses least-privilege permissions.
+- README describes only what exists today.
+- The first test imports a pure domain module without starting a server.
+
+### WP-0.2 — Architecture and repository hygiene
+
+**Build**
+
+- ADRs for stack, database, authentication boundary, demo-session model,
+  hosting, object storage, audit transactions, and UI system.
+- License decision, `CONTRIBUTING.md`, `SECURITY.md`, code of conduct, issue and
+  pull-request templates.
+- Dependency updates, secret scanning, static analysis, and private
+  vulnerability reporting where the GitHub plan supports them.
+- Documentation layout for product, architecture, operations, and demo data.
+
+**Acceptance criteria**
+
+- Every provider-dependent choice has an interface boundary or documented
+  reason not to.
+- Security reporting does not expose vulnerabilities publicly.
+- Repository metadata uses LaunchPath naming consistently.
+
+### WP-0.3 — Domain contracts and state machines
+
+**Build**
+
+- IDs, timestamps, workspace scope, optimistic versions, typed errors, and
+  audit metadata.
+- Project, response, decision, mapping, integration, UAT, defect, sign-off, and
+  readiness states.
+- Pure transition guards and permission-policy interfaces.
+- Versioned readiness policy schema without the complete calculation yet.
+
+**Acceptance criteria**
+
+- Illegal transitions fail deterministic tests.
+- Approval, pass, closure, and go-live invariants from the spec are covered.
+- Contracts contain no ORM, framework, or provider SDK types.
+
+### WP-0.4 — PostgreSQL schema and repository boundaries
+
+**Build**
+
+- Initial Drizzle schema and migrations for identity, workspace, customer,
+  project, milestone, stakeholder, task, risk, and audit foundations.
+- Repository interfaces requiring `workspaceId`.
+- Transaction helper for mutation plus audit event.
+- Seed-version table and deterministic ID/clock utilities.
+
+**Acceptance criteria**
+
+- Migrations apply from an empty database and rollback strategy is documented.
+- Cross-workspace access tests fail closed.
+- A business mutation and audit event are atomic.
+
+### M0 exit gate
+
+- Clean checkout installs, tests, and builds.
+- CI is green.
+- Domain contracts and core state transitions are stable enough for features.
+- No real external integration or AI dependency exists.
+
+## 5. M1 — Public project shell and first seed
+
+### Objective
+
+Give a visitor a polished, read-only Juniper Metrics project with a clear
+implementation story and honest placeholder states.
+
+### WP-1.1 — Application shell and design foundations
+
+**Build**
+
+- Responsive global and project navigation from the specification.
+- Typography, spacing, colour, elevation, focus, status, and data-table tokens.
+- Accessible page, panel, tab, drawer, dialog, form, table, badge, and empty/error
+  primitives.
+- Public landing page, product explanation, data-safety notice, and **About this
+  build** placeholder.
+
+**Acceptance criteria**
+
+- Keyboard navigation and visible focus work across the shell.
+- Layout works at 360 px, tablet, laptop, 200% zoom, and reduced motion.
+- Status never relies on colour alone.
+
+### WP-1.2 — Project overview vertical slice
+
+**Build**
+
+- Juniper customer, project, stakeholders, workstreams, milestones, tasks,
+  risks, blockers, and activity seed.
+- Overview with current phase, target date, owner, readiness placeholder,
+  blockers, decisions due, customer actions, and milestone timeline.
+- Server-side query boundary and typed view model.
+- Loading, empty, unavailable, and not-found states.
+
+**Acceptance criteria**
+
+- Public visitor can open Juniper with no account.
+- Seed is idempotent and explicitly fictional.
+- Canonical public records cannot be mutated.
+- Overview figures reconcile with detail records.
+
+### WP-1.3 — Audit timeline and record references
+
+**Build**
+
+- Append-only audit storage and human-readable event rendering.
+- Actor, timestamp, reason, entity reference, and correlation ID.
+- Redacted before/after summaries.
+- Links from overview events to record details.
+
+**Acceptance criteria**
+
+- Audit ordering is stable when timestamps match.
+- Hidden fields and secrets cannot appear in event payloads.
+- Public events link only within the public project.
+
+### M1 exit gate
+
+- A reviewer understands Juniper's objective, phase, actors, timeline, and
+  blockers without reading documentation.
+- Public read-only access and audit history are tested end to end.
+
+## 6. M2 — Discovery, scope, and decisions
+
+### Objective
+
+Demonstrate how customer information becomes an approved, testable
+implementation design.
+
+### WP-2.1 — Questionnaire and confirmed requirements
+
+**Build**
+
+- Versioned questionnaire template and Juniper response seed.
+- Response editor for authorised/sandbox users.
+- Response status transitions and clarification workflow.
+- Requirement creation, acceptance criteria, priority, owner, and source link.
+
+**Acceptance criteria**
+
+- A requirement cannot cite a missing or inaccessible source.
+- Superseded responses remain visible in history.
+- Uncovered confirmed requirements are clearly flagged.
+
+### WP-2.2 — Structured process mapping
+
+**Build**
+
+- Process stages, actors, inputs, outputs, systems, pain points, and future-state
+  notes.
+- Current/future comparison for Juniper's lead-to-renewal flow.
+- Requirement links from stages and pain points.
+
+**Acceptance criteria**
+
+- Process map remains usable without drag-and-drop.
+- Screen-reader order matches logical process order.
+- Deleted/reordered steps retain safe audit history.
+
+### WP-2.3 — Scope baseline and change control
+
+**Build**
+
+- Scope item types and baseline publication.
+- Immutable baseline versions.
+- Change request with schedule/risk impact and approval events.
+- Scope coverage view linked to requirements.
+
+**Acceptance criteria**
+
+- Published baselines cannot be edited in place.
+- Change approval creates a new version and audit trail.
+- Every in-scope item has an owner or documented exception.
+
+### WP-2.4 — Configuration decision log
+
+**Build**
+
+- Options, rationale, impacted requirements, owner, due date, status, and
+  append-only approval history.
+- Juniper pipeline, lifecycle, territory, and duplicate-policy decisions.
+- Decision-due indicators on overview.
+
+**Acceptance criteria**
+
+- Approval requires a permitted actor and explicit decision statement.
+- Superseding a decision preserves the prior approval.
+- A reviewer can traverse requirement → scope → decision in one interaction.
+
+### M2 exit gate
+
+- The Juniper demo provides a complete trace from discovery evidence to
+  approved implementation decision.
+- Requirements coverage and overdue decisions are tested and visible.
+
+## 7. M3 — Data migration laboratory
+
+### Objective
+
+Deliver the strongest technical vertical slice: safe, deterministic CSV
+mapping, validation, error resolution, and reconciliation.
+
+### WP-3.1 — Target schemas and synthetic files
+
+**Build**
+
+- Versioned Organisation, Contact, Deal, Location, and User schemas.
+- Synthetic Juniper source CSVs with documented edge cases.
+- Upload adapter, limits, checksum, expiry metadata, and safe filename handling.
+- Local storage adapter and hosted-object-storage interface.
+
+**Acceptance criteria**
+
+- Fixtures contain no real personal data.
+- Invalid type, encoding, size, shape, or limits fail with useful errors.
+- Raw contents never enter logs or audit summaries.
+
+### WP-3.2 — Mapping editor and deterministic transforms
+
+**Build**
+
+- Source-to-target field mapping UI.
+- Transform rules listed in the specification.
+- Mapping-set versions and preview on bounded sample rows.
+- Rule-level validation and examples.
+
+**Acceptance criteria**
+
+- The same input and mapping version produce the same output.
+- Invalid transform composition fails before a run.
+- Every transformed field explains its source and rules.
+
+### WP-3.3 — Validation engine and issue workbench
+
+**Build**
+
+- Required, type, format, enum, uniqueness, reference, relationship, and
+  business-rule validators.
+- Streaming or bounded execution.
+- Aggregated issue counts plus safe row-level preview.
+- Issue filters, severity, disposition, and mapping-rule links.
+
+**Acceptance criteria**
+
+- Large fixtures remain inside documented memory/time limits.
+- Row counts and issue totals are reproducible.
+- Formula-like export values are escaped.
+
+### WP-3.4 — Reconciliation and simulated migration approval
+
+**Build**
+
+- Accepted, rejected, skipped, duplicate, and warning totals.
+- Reconciliation invariant and reasoned exceptions.
+- Preview approval/rejection with immutable evidence.
+- Juniper duplicate-domain blocker and resolved mapping version.
+
+**Acceptance criteria**
+
+- Unbalanced totals cannot be approved.
+- Approval references exact file checksum, target schema, mapping, and validator
+  versions.
+- No code path sends records to an external production system.
+
+### M3 exit gate
+
+- A reviewer can correct Juniper's duplicate issue, rerun validation, reconcile
+  the file, and inspect preserved history.
+- Transformation and validation rules have high-value unit and integration tests.
+
+## 8. M4 — Integrations, UAT, defects, and sign-off
+
+### Objective
+
+Show technical integration planning and evidence-based customer acceptance.
+
+### WP-4.1 — Integration readiness workspace
+
+**Build**
+
+- Integration inventory and checklist fields from the specification.
+- Deterministic mock API/webhook fixtures.
+- Contract tests for happy path, malformed body, timeout, retry, duplicate,
+  rate limit, and signature failure.
+- Test evidence and readiness calculation per integration.
+
+**Acceptance criteria**
+
+- No credential value can be submitted or stored.
+- Required failing check prevents Ready status.
+- Retry and idempotency expectations are visible and tested.
+
+### WP-4.2 — UAT suites and requirement coverage
+
+**Build**
+
+- UAT suites, cases, steps, expected results, owners, test data, and requirement
+  links.
+- Juniper's 18-case seed and coverage matrix.
+- Run creation and immutable result events.
+
+**Acceptance criteria**
+
+- Case without requirement link requires an explicit exception.
+- A rerun creates a new result rather than overwriting failure evidence.
+- Coverage figures reconcile with confirmed requirements.
+
+### WP-4.3 — Defects, retests, and exceptions
+
+**Build**
+
+- Defect severity, evidence, owner, fix target, resolution, and retest.
+- Juniper role-permission failure and successful retest story.
+- Approved known-issue exception flow.
+
+**Acceptance criteria**
+
+- Closed defect requires passing retest or approved exception.
+- An open S1 is exposed as a hard future readiness gate.
+- Evidence links are accessible and workspace scoped.
+
+### WP-4.4 — Sign-off
+
+**Build**
+
+- Configurable required signers.
+- Explicit sign-off statement, known issues, policy version, timestamp, and role.
+- Rejection and superseding sign-off behaviour.
+
+**Acceptance criteria**
+
+- No sign-off can be inferred from a passed test or elapsed date.
+- A material post-sign-off scope change invalidates affected sign-off according
+  to documented policy.
+
+### M4 exit gate
+
+- Juniper demonstrates integration checks and a complete requirement → UAT →
+  defect → retest → sign-off path.
+
+## 9. M5 — Readiness and implementation operations
+
+### Objective
+
+Turn evidence into an explainable go-live recommendation and adoption plan.
+
+### WP-5.1 — Versioned readiness engine
+
+**Build**
+
+- Pure calculation module for dimensions, points, not-applicable reasons, gates,
+  caps, labels, and explanations.
+- Stored immutable calculation inputs and result.
+- UI that expands every dimension and supporting record.
+
+**Acceptance criteria**
+
+- Boundary, cap, denominator, missing-evidence, and conflicting-gate tests pass.
+- The UI never shows an uncapped score as the final score.
+- Recalculation identifies which changed records changed the result.
+
+### WP-5.2 — Milestones, tasks, dependencies, risks, and blockers
+
+**Build**
+
+- Timeline with target, forecast, actual, dependency, and owner.
+- Workstream task views.
+- Risk probability, impact, trigger, mitigation, contingency, review, and owner.
+- Overview rollups for overdue customer action and unowned critical risk.
+
+**Acceptance criteria**
+
+- Timeline status is derived from real records.
+- Circular task dependencies are rejected.
+- Critical unowned risk activates the correct gate.
+
+### WP-5.3 — Training and adoption
+
+**Build**
+
+- Training assets, sessions, cohorts, attendance, completion, and feedback.
+- Adoption definitions, baseline, target, owner, cadence, and measurements.
+- Juniper cohorts and post-go-live sample trend.
+
+**Acceptance criteria**
+
+- Training completion and adoption are visually and mathematically distinct.
+- Metrics show source and caveat.
+- Requirement-to-training coverage is visible.
+
+### WP-5.4 — Go-live record and handover export
+
+**Build**
+
+- Go/no-go recommendation, conditions, decision, actual go-live, and rollback
+  reference.
+- Printable implementation brief and safe CSV exports.
+- Before/after Juniper readiness story.
+
+**Acceptance criteria**
+
+- Passing target date does not create a go-live record.
+- Export matches stored versions and readiness explanation.
+- Demo exports carry a prominent fictional-data label.
+
+### M5 exit gate
+
+- Juniper moves from blocked to ready through evidence, not manual score editing.
+- A complete handover brief can be generated and verified.
+
+## 10. M6 — Second seed, sandbox, and portfolio narrative
+
+### Objective
+
+Make LaunchPath genuinely useful as a public portfolio experience.
+
+### WP-6.1 — Northstar Freight complex seed
+
+**Build**
+
+- Complete internally consistent records from discovery through readiness.
+- 47,000-row results represented through synthetic summaries and bounded fixture
+  files suitable for the repository.
+- Missing IDs, webhook failure, open S1, incomplete sign-off, and low training
+  completion story.
+
+**Acceptance criteria**
+
+- Raw weighted score, caps, final score, and displayed label reconcile.
+- Every visible number is backed by seeded records.
+- The project remains clearly fictional.
+
+### WP-6.2 — Anonymous disposable sandbox
+
+**Build**
+
+- Clone either seed into isolated expiring demo session.
+- Safe mutations across selected mappings, UAT results, risks, and readiness.
+- Session banner, expiry, reset, delete, and rate limiting.
+- Cleanup job with idempotent expiry.
+
+**Acceptance criteria**
+
+- Canonical seeds never change.
+- Sessions cannot access one another.
+- Expired session data and uploaded files are deleted and verified.
+
+### WP-6.3 — Guided implementation tour
+
+**Build**
+
+- Optional five-minute route through one traceability story and one blocker.
+- Progress, skip, resume, keyboard support, and reduced-motion behaviour.
+- Contextual explanation of the product decision, not a tooltip avalanche.
+
+**Acceptance criteria**
+
+- Tour never traps focus or blocks normal navigation.
+- The product remains understandable without taking the tour.
+
+### WP-6.4 — Portfolio case-study surface
+
+**Build**
+
+- **About this build** with architecture, trade-offs, testing, privacy,
+  limitations, roadmap, GitHub, and deployment commit.
+- Screenshots or short recorded walkthrough generated from the real application.
+- README demo script for interviews.
+
+**Acceptance criteria**
+
+- No feature claim exceeds shipped behaviour.
+- Architecture links to ADRs and tests.
+- Reviewer can find the GitHub repository and live demo immediately.
+
+### M6 exit gate
+
+- A recruiter can explore both a successful and an at-risk implementation with
+  no account.
+- A technical reviewer can safely change a sandbox and see traceable effects.
+
+## 11. M7 — Public-beta hardening and release
+
+### Objective
+
+Ship a dependable, accessible, observable public deployment backed by a
+professional GitHub repository.
+
+### WP-7.1 — Security and privacy hardening
+
+**Build**
+
+- Threat model for public demo, sandbox, uploads, exports, authentication, and
+  tenant isolation.
+- Upload content validation, rate limits, CSRF/session protections, redaction,
+  expiry alerts, and secure headers.
+- Dependency, secret, static-analysis, and license checks.
+- Abuse and incident runbooks.
+
+**Acceptance criteria**
+
+- Workspace-isolation suite passes.
+- Upload abuse and formula-injection cases are covered.
+- No secret or real personal data exists in history or fixtures.
+
+### WP-7.2 — Accessibility, responsive, and performance pass
+
+**Build**
+
+- Automated and manual WCAG-oriented checks on primary flows.
+- Screen-reader labels, semantic tables, focus restoration, error summaries,
+  reduced motion, high zoom, touch targets, and narrow-layout improvements.
+- Bundle, query, image, caching, and large-table profiling.
+
+**Acceptance criteria**
+
+- Primary flows work keyboard-only.
+- No serious automated accessibility violation remains.
+- Agreed performance budgets pass on seeded projects.
+
+### WP-7.3 — Observability and operations
+
+**Build**
+
+- Structured logging, metrics, traces, health checks, error reporting, and
+  correlation IDs.
+- Migration, seed, backup, restore, sandbox cleanup, and rollback runbooks.
+- Synthetic uptime journey for landing → project → readiness.
+
+**Acceptance criteria**
+
+- Operators can distinguish app, DB, storage, and worker failures.
+- Restore and cleanup are exercised in a non-production environment.
+- Logs remain useful without sensitive record content.
+
+### WP-7.4 — Deployment and public release
+
+**Build**
+
+- Production infrastructure selected in ADR.
+- Preview deployments for pull requests and protected production deployment.
+- Domain, metadata, icons, social preview, robots and sitemap decisions.
+- Release notes, tagged version, demo validation checklist, and case study.
+
+**Acceptance criteria**
+
+- Production maps to a green commit.
+- Fresh visitor can explore both seeds without authentication.
+- Critical smoke tests pass against production.
+- README clean-start commands and deployment architecture are accurate.
+
+### M7 exit gate
+
+- Public portfolio beta satisfies the definition of complete in `spec.md`.
+- Repository and deployment can be presented confidently in an interview.
+
+## 12. M8 — Optional proper RAG implementation copilot
+
+### Objective
+
+Add evaluated, permission-aware retrieval only after the core product is
+complete. This milestone is optional and must be explicitly approved.
+
+### WP-8.1 — Corpus, permissions, and ingestion
+
+**Build**
+
+- Approved entity/document corpus and canonical text representation.
+- Versioned chunks with workspace, project, entity, timestamp, and access
+  metadata.
+- Idempotent ingestion, deletion, and reindexing.
+- Synthetic prompt-injection documents.
+
+**Acceptance criteria**
+
+- Cross-workspace retrieval returns zero results.
+- Deleted/superseded evidence does not appear in active answers.
+- Chunk lineage resolves to the original LaunchPath record.
+
+### WP-8.2 — Hybrid retrieval, reranking, and citations
+
+**Build**
+
+- Keyword and vector retrieval behind provider-neutral interfaces.
+- Permission filters applied before candidate context reaches the model.
+- Reranking, context budget, deduplication, and conflict detection.
+- Record-level citations and deep links.
+
+**Acceptance criteria**
+
+- Every factual answer sentence is supported or clearly labelled as an
+  inference.
+- Missing/conflicting evidence produces abstention or a qualified answer.
+- Retrieval traces expose record IDs and scores without sensitive text logs.
+
+### WP-8.3 — Evaluation and read-only UX
+
+**Build**
+
+- Synthetic gold questions for both seed projects.
+- Recall@k, irrelevant-context rate, citation precision, groundedness,
+  abstention, injection resistance, latency, and cost evaluation.
+- Read-only copilot UI with sources and feedback.
+
+**Acceptance criteria**
+
+- Evaluation thresholds are documented and enforced in CI for deterministic
+  retrieval fixtures.
+- Copilot cannot mutate projects, approvals, UAT, or readiness.
+- Cost and latency are visible and bounded.
+
+### M8 exit gate
+
+- The feature qualifies as RAG: retrieval, grounding, citations, permissions,
+  and evaluation are all implemented—not just a prompt over database text.
+
+## 13. Verification command baseline
+
+The exact commands are established in WP-0.1 and kept stable. The intended
+root suite is:
+
+```bash
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm test:integration
+pnpm test:e2e
+pnpm build
+```
+
+Packets that do not require a database or browser may run the relevant subset
+during iteration, but each milestone exit runs the complete suite.
+
+## 14. Suggested issue labels
+
+- `work-packet`
+- `domain`
+- `database`
+- `frontend`
+- `accessibility`
+- `security`
+- `migration`
+- `uat`
+- `readiness`
+- `demo-data`
+- `observability`
+- `documentation`
+- `adr-needed`
+- `rag-optional`
+
+## 15. Recommended build order discipline
+
+The most important portfolio proof appears in M2–M5. Do not spend the early
+weeks on an AI assistant, animation showcase, complex permissions UI, real CRM
+connectors, or a visual process-map canvas. A polished deterministic migration
+and UAT-to-readiness story is more credible for implementation and solutions
+roles than a broad collection of unfinished features.

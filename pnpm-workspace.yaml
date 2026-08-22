@@ -1,0 +1,5 @@
+allowBuilds:
+  unrs-resolver: false
+engineStrict: true
+saveExact: true
+verifyDepsBeforeRun: false

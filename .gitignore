@@ -1,0 +1,26 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+next-env.d.ts
+out/
+
+# Test output
+coverage/
+
+# Environment files (the example is intentionally tracked)
+.env*
+!.env.example
+
+# Logs
+*.log
+pnpm-debug.log*
+
+# Editor and operating-system files
+.DS_Store
+*.swp
+
+# TypeScript
+*.tsbuildinfo
