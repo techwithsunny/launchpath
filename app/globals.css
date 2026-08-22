@@ -3558,6 +3558,76 @@ svg {
   margin: 0;
 }
 
+.integration-ledger {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.integration-ledger > li > article {
+  border-block: 2px solid var(--ink);
+}
+
+.integration-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+  padding-block: var(--space-4);
+}
+
+.integration-ledger header span,
+.integration-ledger h4,
+.check-ledger span,
+.contract-ledger > li > span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.integration-ledger h3 {
+  margin: var(--space-2) 0;
+}
+
+.integration-columns {
+  display: grid;
+  gap: var(--space-5);
+  padding-bottom: var(--space-5);
+}
+
+.check-ledger,
+.contract-ledger {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.check-ledger li,
+.contract-ledger li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.check-ledger li:not([data-passed]) {
+  background: var(--canvas-muted);
+}
+
+.check-ledger small,
+.contract-ledger small {
+  grid-column: 1 / -1;
+  color: var(--ink-muted);
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -4081,6 +4151,10 @@ svg {
   }
 
   .approval-record dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .integration-columns {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

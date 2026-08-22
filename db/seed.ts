@@ -3,6 +3,7 @@ import { seedJuniperDiscovery } from './seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from './seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from './seeds/juniper-data-migration';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
+import { seedJuniperIntegrations } from './seeds/juniper-integrations';
 import { seedJuniperMappings } from './seeds/juniper-mappings';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperReconciliation } from './seeds/juniper-reconciliation';
@@ -47,6 +48,10 @@ try {
   const reconciliationResult = await seedJuniperReconciliation(client.db);
   console.log(
     `Juniper reconciliation seed ${reconciliationResult.status} at version ${reconciliationResult.version}.`,
+  );
+  const integrationResult = await seedJuniperIntegrations(client.db);
+  console.log(
+    `Juniper integration seed ${integrationResult.status} at version ${integrationResult.version}.`,
   );
 } finally {
   await client.close();
