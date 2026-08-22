@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-project-cover-wp-1-2"
+          data-design-contract="launchpath-audit-ledger-wp-1-3"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A project overview is a cover sheet for action and evidence, not a dashboard of disconnected metrics.
+THESIS: Audit history is a readable evidence chronology, not a database log or an analytics feed.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Grasp Juniper's objective and trajectory, confront the active blocker, then review decisions, customer actions, milestones, and recent evidence.
-FIRST VIEWPORT: Project identity and objective share a ruled register with phase, target, owner, and an honest readiness placeholder; the blocker and action queues follow immediately.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-1-2-no-roll. Signature interaction: project navigation becomes a focused drawer on narrow screens.
+STORY: Establish that history is immutable and synthetic, then read each change through actor, reason, record reference, redacted delta, and correlation.
+FIRST VIEWPORT: Juniper's activity title and append-only promise lead directly into the newest evidence record with its accountable actor and before/after change.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-1-3-no-roll. Signature interaction: each event expands horizontally into a ruled change register at wide widths and folds into one readable sequence on narrow screens.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

@@ -405,6 +405,7 @@ export const auditEvents = pgTable(
     workspaceId: identifier('workspace_id')
       .notNull()
       .references(() => workspaces.id, { onDelete: 'restrict' }),
+    projectId: identifier('project_id').notNull(),
     actorId: identifier('actor_id').notNull(),
     actorKind: varchar('actor_kind', { length: 40 }).notNull(),
     occurredAt: occurredAt('occurred_at').notNull(),
@@ -419,8 +420,17 @@ export const auditEvents = pgTable(
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
   (table) => [
-    index('audit_events_workspace_order_idx').on(
+    foreignKey({
+      name: 'audit_events_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('restrict'),
+    index('audit_events_workspace_project_order_idx').on(
       table.workspaceId,
+      table.projectId,
       table.occurredAt,
       table.id,
     ),
@@ -432,6 +442,14 @@ export const auditEvents = pgTable(
     check(
       'audit_events_action_not_empty',
       sql`length(trim(${table.action})) > 0`,
+    ),
+    check(
+      'audit_events_before_summary_redacted',
+      sql`audit_summary_is_redacted(${table.beforeSummary})`,
+    ),
+    check(
+      'audit_events_after_summary_redacted',
+      sql`audit_summary_is_redacted(${table.afterSummary})`,
     ),
   ],
 );

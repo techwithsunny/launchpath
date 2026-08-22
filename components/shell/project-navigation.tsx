@@ -18,18 +18,23 @@ const projectItems = [
   ['activity', 'Activity'],
 ] as const;
 
+export type ProjectNavigationItem = (typeof projectItems)[number][0];
+
 export function ProjectNavigation({
   basePath,
   current = 'overview',
-  planned = false,
+  availableItems = ['overview'],
 }: Readonly<{
   basePath: string;
-  current?: (typeof projectItems)[number][0];
-  planned?: boolean;
+  current?: ProjectNavigationItem;
+  availableItems?: readonly ProjectNavigationItem[];
 }>) {
   const [open, setOpen] = useState(false);
   const navigationId = useId();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const available = new Set(availableItems);
+  const currentLabel =
+    projectItems.find(([slug]) => slug === current)?.[1] ?? 'Project';
 
   function openNavigation() {
     setOpen(true);
@@ -44,7 +49,7 @@ export function ProjectNavigation({
   const links = (
     <>
       {projectItems.map(([slug, label]) => {
-        const unavailable = planned && slug !== 'overview';
+        const unavailable = !available.has(slug);
         return unavailable ? (
           <span
             aria-disabled="true"
@@ -79,7 +84,7 @@ export function ProjectNavigation({
       >
         <span>
           <small>Project menu</small>
-          Overview
+          {currentLabel}
         </span>
         <Icon className="project-nav-trigger__icon" name="menu" />
       </button>

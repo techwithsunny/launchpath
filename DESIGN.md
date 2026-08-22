@@ -243,6 +243,15 @@ active blocker follows immediately so risk is never hidden below summary
 metrics. Milestones form a horizontal ledger from 68rem upward and a linear
 record below it; state remains redundant through label, mark, and colour.
 
+### Audit ledgers
+
+Audit history uses one chronological spine with numbered positions because the
+sequence itself is evidence. Each event places accountable context beside a
+white before/after register at wide widths and folds into the same semantic
+reading order on narrow screens. Correlation IDs may use monospace because they
+are literal identifiers; action labels and narrative remain in the primary type
+system.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal
