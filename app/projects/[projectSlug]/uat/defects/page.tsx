@@ -148,6 +148,11 @@ export default async function DefectsPage({
               ))}
             </ol>
           </section>
+          <p className="uat-next-link">
+            <Link href={`/projects/${projectSlug}/uat/sign-off`}>
+              Review formal sign-off →
+            </Link>
+          </p>
         </article>
       </main>
       <SiteFooter />
