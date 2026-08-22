@@ -16,6 +16,16 @@ const allowedLicenses = new Set([
   'LGPL-3.0-or-later',
   'MIT',
   'MPL-2.0',
+  'Unlicense',
+]);
+
+// These exact packages include the MIT text in a bundled LICENSE file but omit
+// the SPDX field from package.json. Keep exceptions version-specific so updates
+// require a fresh review.
+const reviewedLicenseExceptions = new Map([
+  ['buildcheck@0.0.7', 'MIT'],
+  ['cpu-features@0.0.10', 'MIT'],
+  ['ssh2@1.17.0', 'MIT'],
 ]);
 
 const packageManifests = [];
@@ -53,7 +63,10 @@ for (const manifestPath of packageManifests) {
   }
 
   const identity = `${manifest.name}@${manifest.version}`;
-  packagesByIdentity.set(identity, manifest.license);
+  packagesByIdentity.set(
+    identity,
+    manifest.license ?? reviewedLicenseExceptions.get(identity),
+  );
 }
 
 const violations = [...packagesByIdentity]

@@ -1,0 +1,282 @@
+import {
+  PostgreSqlContainer,
+  type StartedPostgreSqlContainer,
+} from '@testcontainers/postgresql';
+import { eq } from 'drizzle-orm';
+import { migrate } from 'drizzle-orm/postgres-js/migrator';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  correlationId,
+  entityId,
+  isoTimestamp,
+  optimisticVersion,
+  principalId,
+  workspaceId,
+} from '../../domain/contracts';
+import { deterministicId } from '../../domain/determinism';
+import { createDatabaseClient, type DatabaseClient } from '../../db/client';
+import { PostgresProjectRepository } from '../../db/repositories/project-repository';
+import {
+  auditEvents,
+  customers,
+  implementationProjects,
+  workspaces,
+} from '../../db/schema';
+import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
+
+const POSTGRES_IMAGE =
+  'postgres:18.6-alpine3.24@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb';
+const workspaceAlphaId = deterministicId<'workspace'>(
+  'workspace',
+  'Fictional Alpha',
+);
+const workspaceBetaId = deterministicId<'workspace'>(
+  'workspace',
+  'Fictional Beta',
+);
+const customerAlphaId = deterministicId<'customer'>(
+  'customer',
+  'Fictional Alpha',
+);
+const customerBetaId = deterministicId<'customer'>(
+  'customer',
+  'Fictional Beta',
+);
+const projectAlphaId = deterministicId<'implementation-project'>(
+  'project',
+  'Fictional Alpha rollout',
+);
+const projectBetaId = deterministicId<'implementation-project'>(
+  'project',
+  'Fictional Beta rollout',
+);
+
+describe.sequential('PostgreSQL foundation', () => {
+  let container: StartedPostgreSqlContainer | undefined;
+  let client: DatabaseClient | undefined;
+
+  beforeAll(async () => {
+    container = await new PostgreSqlContainer(POSTGRES_IMAGE)
+      .withDatabase('launchpath_test')
+      .withUsername('launchpath_test')
+      .withPassword('synthetic_test_only')
+      .start();
+    client = createDatabaseClient(container.getConnectionUri());
+
+    await migrate(client.db, { migrationsFolder: 'db/migrations' });
+
+    await client.db.insert(workspaces).values([
+      {
+        id: workspaceAlphaId,
+        slug: 'fictional-alpha',
+        name: 'Fictional Alpha Workspace',
+      },
+      {
+        id: workspaceBetaId,
+        slug: 'fictional-beta',
+        name: 'Fictional Beta Workspace',
+      },
+    ]);
+    await client.db.insert(customers).values([
+      {
+        id: customerAlphaId,
+        workspaceId: workspaceAlphaId,
+        name: 'Fictional Alpha Company',
+        isFictional: true,
+      },
+      {
+        id: customerBetaId,
+        workspaceId: workspaceBetaId,
+        name: 'Fictional Beta Company',
+        isFictional: true,
+      },
+    ]);
+    await client.db.insert(implementationProjects).values([
+      {
+        id: projectAlphaId,
+        workspaceId: workspaceAlphaId,
+        customerId: customerAlphaId,
+        name: 'Fictional Alpha Rollout',
+        objective: 'Verify workspace isolation using synthetic records.',
+      },
+      {
+        id: projectBetaId,
+        workspaceId: workspaceBetaId,
+        customerId: customerBetaId,
+        name: 'Fictional Beta Rollout',
+        objective: 'Verify fail-closed repository queries.',
+      },
+    ]);
+  });
+
+  afterAll(async () => {
+    await client?.close();
+    await container?.stop();
+  });
+
+  function database(): DatabaseClient {
+    if (client === undefined) {
+      throw new Error('PostgreSQL test client was not started.');
+    }
+
+    return client;
+  }
+
+  it('applies the initial migration to an empty PostgreSQL database', async () => {
+    const rows = await database().sql<{ table_name: string }[]>`
+      select table_name
+      from information_schema.tables
+      where table_schema = 'public'
+      order by table_name
+    `;
+
+    expect(rows.map(({ table_name }) => table_name)).toEqual(
+      expect.arrayContaining([
+        'audit_events',
+        'customers',
+        'implementation_projects',
+        'milestones',
+        'project_workstreams',
+        'risks',
+        'seed_versions',
+        'stakeholders',
+        'tasks',
+        'users',
+        'workspace_memberships',
+        'workspaces',
+      ]),
+    );
+  });
+
+  it('fails cross-workspace repository reads and writes closed', async () => {
+    const repository = new PostgresProjectRepository(database().db);
+    const alphaScope = { workspaceId: workspaceId(workspaceAlphaId) };
+
+    await expect(
+      repository.findById(alphaScope, projectBetaId),
+    ).resolves.toBeNull();
+
+    const update = await repository.updatePhase({
+      ...alphaScope,
+      projectId: projectBetaId,
+      expectedVersion: optimisticVersion(1),
+      phase: 'discovery',
+      updatedAt: isoTimestamp('2026-08-22T12:30:00.000Z'),
+    });
+
+    expect(update.ok).toBe(false);
+    if (!update.ok) {
+      expect(update.error.code).toBe('forbidden');
+    }
+  });
+
+  it('rejects a cross-workspace customer reference at the database boundary', async () => {
+    await expect(
+      database()
+        .db.insert(implementationProjects)
+        .values({
+          id: entityId<'implementation-project'>('project_invalid_scope'),
+          workspaceId: workspaceAlphaId,
+          customerId: customerBetaId,
+          name: 'Invalid synthetic cross-workspace project',
+          objective: 'This insert must be rejected.',
+        }),
+    ).rejects.toThrow();
+  });
+
+  it('commits a project mutation and its audit event atomically', async () => {
+    const occurredAt = isoTimestamp('2026-08-22T13:00:00.000Z');
+    const eventId = entityId<'audit-event'>('audit_project_phase_1');
+    const repository = new PostgresProjectRepository(database().db);
+    const scope = { workspaceId: workspaceId(workspaceAlphaId) };
+    const event = {
+      id: eventId,
+      actor: {
+        kind: 'system' as const,
+        principalId: principalId('principal_integration_test'),
+      },
+      occurredAt,
+      correlationId: correlationId('corr_project_phase_1'),
+      source: 'application' as const,
+      action: 'project.phase.changed',
+      entityType: 'implementation-project' as const,
+      entityId: projectAlphaId,
+      reason: 'Synthetic transaction verification.',
+      before: { phase: 'draft' },
+      after: { phase: 'discovery' },
+    };
+
+    const updated = await withAuditedTransaction({
+      database: database().db,
+      ...scope,
+      event,
+      mutate: async ({ projects }) => {
+        const result = await projects.updatePhase({
+          ...scope,
+          projectId: projectAlphaId,
+          expectedVersion: optimisticVersion(1),
+          phase: 'discovery',
+          updatedAt: occurredAt,
+        });
+
+        if (!result.ok) {
+          throw new Error(result.error.message);
+        }
+
+        return result.value;
+      },
+    });
+
+    expect(updated.phase).toBe('discovery');
+    expect(updated.version).toBe(2);
+
+    const storedEvents = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.id, eventId));
+    expect(storedEvents).toHaveLength(1);
+
+    await expect(
+      withAuditedTransaction({
+        database: database().db,
+        ...scope,
+        event,
+        mutate: async ({ projects }) => {
+          const result = await projects.updatePhase({
+            ...scope,
+            projectId: projectAlphaId,
+            expectedVersion: optimisticVersion(2),
+            phase: 'design',
+            updatedAt: isoTimestamp('2026-08-22T13:15:00.000Z'),
+          });
+
+          if (!result.ok) {
+            throw new Error(result.error.message);
+          }
+
+          return result.value;
+        },
+      }),
+    ).rejects.toThrow();
+
+    const rolledBack = await repository.findById(scope, projectAlphaId);
+    expect(rolledBack?.phase).toBe('discovery');
+    expect(rolledBack?.version).toBe(2);
+  });
+
+  it('prevents updates to append-only audit events', async () => {
+    await expect(
+      database()
+        .db.update(auditEvents)
+        .set({ action: 'audit.rewritten' })
+        .where(eq(auditEvents.id, 'audit_project_phase_1')),
+    ).rejects.toThrow();
+
+    const [stored] = await database()
+      .db.select({ action: auditEvents.action })
+      .from(auditEvents)
+      .where(eq(auditEvents.id, 'audit_project_phase_1'));
+    expect(stored?.action).toBe('project.phase.changed');
+  });
+});
