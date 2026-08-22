@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-validation-workbench-wp-3-3"
+          data-design-contract="launchpath-reconciliation-approval-wp-3-4"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Validation is a reproducible issue register, not a one-time error dump.
+THESIS: Preview approval is a balanced evidence seal, not a button detached from row outcomes.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Read the bounded execution facts, reconcile severity totals, then inspect safe row previews with dispositions and their rule links.
-FIRST VIEWPORT: A validation-run cover and four-part severity strip establish the reproducible counts before the issue ledger begins.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-3-3-no-roll. Signature interaction: each issue ties a safe preview and disposition back to its deterministic validator and mapping version.
+STORY: Balance every input row, inspect the exact versioned evidence and resolved duplicate-domain blocker, then read the immutable simulated decision.
+FIRST VIEWPORT: A preview cover and five-part outcome strip make the reconciliation invariant visible before approval evidence.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-3-4-no-roll. Signature interaction: the approval seal remains visibly dependent on exact totals, versions, and reasoned exceptions.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}
