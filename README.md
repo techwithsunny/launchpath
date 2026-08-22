@@ -5,16 +5,18 @@ discovery, scope, configuration decisions, migration validation, integration
 readiness, UAT, defects, sign-off, training, adoption, risks, and go-live
 readiness.
 
-This repository currently contains the **WP-0.4 foundation**: a strict
-TypeScript Next.js application, pure domain policies with deterministic tests,
-pinned dependencies, matching local and GitHub Actions quality checks,
+This repository currently contains the **WP-1.1 application shell** on top of a
+strict TypeScript Next.js application, pure domain policies with deterministic
+tests, pinned dependencies, matching local and GitHub Actions quality checks,
 architectural decision records, and repository community and security policies.
 It also defines provider-independent domain contracts, evidence-controlled state
 machines, permission-policy interfaces, and the versioned readiness-policy
 schema. PostgreSQL migrations, tenant-scoped repositories, deterministic seed
 utilities, and atomic audit transactions are implemented and integration-tested.
-Product workflows, authentication, seed projects, uploads, integrations, and
-deployment are planned and are not implemented yet.
+The public landing page, responsive global and project navigation, data-safety
+notice, build record, design tokens, and accessible shared interface primitives
+are implemented. Product workflows, authentication, seed projects, uploads,
+integrations, and deployment are planned and are not implemented yet.
 
 ## Requirements
 
@@ -57,8 +59,9 @@ pnpm verify
 ## Current structure
 
 ```text
-app/                 Minimal App Router surface
+app/                 Public pages and App Router composition
 adr/                 Accepted architectural decisions
+components/          Shared shell and accessible interface primitives
 db/                  Drizzle schema, migrations, and PostgreSQL adapters
 domain/              Pure contracts, policies, transitions, and calculations
 docs/                Product, architecture, operations, and demo-data guides
@@ -73,7 +76,7 @@ original repository kickoff instructions.
 
 ## Data safety
 
-WP-0.4 contains no real customer records, seeded companies, uploads, live
+WP-1.1 contains no real customer records, seeded companies, uploads, live
 credentials, authentication, integrations, analytics, model APIs, or cloud
 services. Database tests use visibly fictional records and disposable local
 credentials. Future demo data must remain visibly fictional and synthetic.
@@ -86,5 +89,6 @@ decisions and their status are indexed in [adr/README.md](adr/README.md).
 
 ## Next packet
 
-WP-1.1 covers the application shell and design foundations. It has not been
-started.
+WP-1.2 adds the fictional Juniper Metrics seed and its read-only project
+overview. Until that packet lands, the project workspace intentionally shows an
+honest empty state.
