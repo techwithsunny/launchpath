@@ -1,0 +1,28 @@
+name: Demo-data issue
+description:
+  Report fictional-data inconsistency, ambiguity, or accidental sensitivity.
+title: '[Demo data]: '
+labels: [demo-data]
+body:
+  - type: textarea
+    id: record
+    attributes:
+      label: Affected fictional record
+      description:
+        Identify the fixture or visible record without copying unrelated data.
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: Issue
+      description: Explain the inconsistency, ambiguity, or safety concern.
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data safety
+      options:
+        - label: This report contains no real customer or personal data.
+          required: true

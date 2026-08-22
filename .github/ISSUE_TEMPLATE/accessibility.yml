@@ -1,0 +1,33 @@
+name: Accessibility issue
+description:
+  Report a barrier affecting keyboard, screen-reader, zoom, motion, or contrast
+  use.
+title: '[Accessibility]: '
+labels: [accessibility]
+body:
+  - type: textarea
+    id: barrier
+    attributes:
+      label: Barrier
+      description:
+        Describe the task, assistive technology or setting, and observed result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser and assistive technology
+      placeholder: Safari 20, VoiceOver
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Data safety
+      options:
+        - label: This report contains only synthetic data and no secrets.
+          required: true

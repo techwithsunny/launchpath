@@ -18,5 +18,14 @@ export default defineConfig([
       ...nextPlugin.configs['core-web-vitals'].rules,
     },
   },
+  {
+    files: ['scripts/**/*.mjs'],
+    languageOptions: {
+      globals: {
+        console: 'readonly',
+        process: 'readonly',
+      },
+    },
+  },
   globalIgnores(['.next/**', '.pnpm-store/**', 'coverage/**', 'next-env.d.ts']),
 ]);

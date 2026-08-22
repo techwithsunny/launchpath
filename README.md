@@ -5,11 +5,12 @@ discovery, scope, configuration decisions, migration validation, integration
 readiness, UAT, defects, sign-off, training, adoption, risks, and go-live
 readiness.
 
-This repository currently contains **WP-0.1 only**: a strict TypeScript Next.js
-foundation, one pure domain policy with a deterministic unit test, pinned
-dependencies, and matching local and GitHub Actions quality checks. Product
-workflows, persistence, authentication, seed projects, uploads, integrations,
-and deployment are planned and are not implemented yet.
+This repository currently contains the **WP-0.2 foundation**: a strict
+TypeScript Next.js application, one pure domain policy with a deterministic unit
+test, pinned dependencies, matching local and GitHub Actions quality checks,
+architectural decision records, and repository community and security policies.
+Product workflows, persistence, authentication, seed projects, uploads,
+integrations, and deployment are planned and are not implemented yet.
 
 ## Requirements
 
@@ -48,7 +49,9 @@ pnpm verify
 
 ```text
 app/                 Minimal App Router surface
+adr/                 Accepted architectural decisions
 domain/              Pure framework-independent policies
+docs/                Product, architecture, operations, and demo-data guides
 tests/unit/          Deterministic Vitest unit tests
 .github/workflows/   Locked CI verification
 ```
@@ -59,11 +62,16 @@ original repository kickoff instructions.
 
 ## Data safety
 
-WP-0.1 contains no customer records, seeded companies, uploads, credentials,
+WP-0.2 contains no customer records, seeded companies, uploads, credentials,
 database, authentication, live integrations, analytics, model APIs, or cloud
 services. Future demo data must be visibly fictional and synthetic.
 
+## Contributing and security
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and
+[SECURITY.md](SECURITY.md) for private vulnerability reporting. Architecture
+decisions and their status are indexed in [adr/README.md](adr/README.md).
+
 ## Next packet
 
-WP-0.2 covers architecture decisions and repository hygiene. It has not been
-started.
+WP-0.3 covers domain contracts and state machines. It has not been started.
