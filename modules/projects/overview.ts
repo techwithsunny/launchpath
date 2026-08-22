@@ -1,11 +1,27 @@
 import type { JuniperMetricsSeed } from '../../fixtures/juniper-metrics';
+import { resolvePublicEntityReference } from './public-records';
 
-type ProjectSource = Omit<
+export type ProjectActivitySourceRecord = Readonly<{
+  id: string;
+  actorId: string;
+  actorKind: 'anonymous-demo' | 'authenticated-member' | 'system';
+  occurredAt: string;
+  action: string;
+  entityType: string;
+  entityId: string;
+  reason: string;
+  correlationId: string;
+  source: 'application' | 'migration' | 'scheduled-job' | 'seed';
+  beforeSummary?: unknown;
+  afterSummary?: unknown;
+}>;
+
+export type ProjectSource = Omit<
   JuniperMetricsSeed,
   'activity' | 'milestones' | 'risks' | 'stakeholders' | 'tasks' | 'workstreams'
 > &
   Readonly<{
-    activity: ReadonlyArray<JuniperMetricsSeed['activity'][number]>;
+    activity: readonly ProjectActivitySourceRecord[];
     milestones: ReadonlyArray<JuniperMetricsSeed['milestones'][number]>;
     risks: ReadonlyArray<JuniperMetricsSeed['risks'][number]>;
     stakeholders: ReadonlyArray<JuniperMetricsSeed['stakeholders'][number]>;
@@ -87,6 +103,7 @@ export type ProjectOverview = Readonly<{
       occurredAt: string;
       actor: string;
       reason: string;
+      href: string;
     }>
   >;
   readiness: Readonly<{
@@ -212,6 +229,10 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
         occurredAt: event.occurredAt,
         actor: ownerName(event.actorId),
         reason: event.reason,
+        href:
+          resolvePublicEntityReference(source, event.entityType, event.entityId)
+            .href ??
+          `/projects/${source.project.slug}/activity#event-${event.correlationId}`,
       })),
     readiness: {
       state: 'planned',

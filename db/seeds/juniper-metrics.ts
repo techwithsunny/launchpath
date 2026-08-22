@@ -155,6 +155,7 @@ export async function seedJuniperMetrics(
         juniperMetricsSeed.activity.map((record) => ({
           ...record,
           workspaceId: workspace.id,
+          projectId: project.id,
           occurredAt: new Date(record.occurredAt),
           createdAt: appliedAt,
         })),

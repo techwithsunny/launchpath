@@ -90,6 +90,7 @@ export type AuditSource =
 
 export type AuditMetadata = WorkspaceScope &
   Readonly<{
+    projectId: EntityId<'implementation-project'>;
     actor: AuditActor;
     occurredAt: IsoTimestamp;
     correlationId: CorrelationId;

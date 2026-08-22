@@ -325,7 +325,9 @@ function OverviewContent({
         <section className="overview-record" aria-labelledby="activity-title">
           <header>
             <h2 id="activity-title">Recent evidence</h2>
-            <span>Full timeline in WP-1.3</span>
+            <Link href={`/projects/${overview.slug}/activity`}>
+              Full timeline
+            </Link>
           </header>
           <ol className="activity-preview">
             {overview.recentActivity.map((event) => (
@@ -333,7 +335,11 @@ function OverviewContent({
                 <time dateTime={event.occurredAt}>
                   {dateTimeFormatter.format(new Date(event.occurredAt))}
                 </time>
-                <strong>{event.action.split('.').join(' ')}</strong>
+                <strong>
+                  <Link href={event.href}>
+                    {event.action.split('.').join(' ')}
+                  </Link>
+                </strong>
                 <span>
                   {event.actor} · {event.reason}
                 </span>
@@ -372,7 +378,10 @@ export default async function ProjectOverviewPage({
     <div className="site-frame">
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
-        <ProjectNavigation basePath="/projects/juniper-metrics" planned />
+        <ProjectNavigation
+          availableItems={['overview', 'activity']}
+          basePath="/projects/juniper-metrics"
+        />
         <article className="project-page project-overview">
           <OverviewContent overview={result.overview} />
         </article>

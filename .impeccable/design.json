@@ -129,6 +129,13 @@
       "description": "A ruled milestone ledger that becomes a linear record on narrow screens.",
       "html": "<ol class=\"ds-milestone-line\"><li><time>24 Aug</time><strong>Migration verified</strong></li></ol>",
       "css": ".ds-milestone-line { display: grid; gap: 1rem; padding: 0; list-style: none; } @media (min-width: 68rem) { .ds-milestone-line { grid-auto-flow: column; grid-auto-columns: 1fr; } }"
+    },
+    {
+      "name": "Audit Ledger",
+      "kind": "timeline",
+      "description": "A chronological evidence spine with accountable context and a redacted change register.",
+      "html": "<ol class=\"ds-audit-ledger\"><li><article><time>28 Aug, 16:10</time><h2>UAT case retested</h2><dl><dt>Outcome</dt><dd>fail → pass</dd></dl></article></li></ol>",
+      "css": ".ds-audit-ledger { margin: 0; padding: 0; list-style: none; } .ds-audit-ledger li { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: 1rem; } .ds-audit-ledger article { border-top: 1px solid #929d96; } .ds-audit-ledger dl { padding: 1.5rem; border: 1px solid #c7cdc7; background: #fff; }"
     }
   ],
   "narrative": {

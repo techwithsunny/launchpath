@@ -15,6 +15,13 @@
       "when": 1787413474769,
       "tag": "0001_project-overview",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1787414653195,
+      "tag": "0002_audit_timeline",
+      "breakpoints": true
     }
   ]
 }

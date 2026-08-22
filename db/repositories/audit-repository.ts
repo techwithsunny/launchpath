@@ -1,4 +1,5 @@
 import type { AuditEventInput, EntityId } from '../../domain/contracts';
+import { redactAuditSummary } from '../../domain/audit-redaction';
 import type { AuditRepository } from '../../modules/audit/repository';
 import type { LaunchPathDatabase } from '../client';
 import { auditEvents } from '../schema';
@@ -14,6 +15,7 @@ export class PostgresAuditRepository implements AuditRepository {
     await this.database.insert(auditEvents).values({
       id: event.id,
       workspaceId: event.workspaceId,
+      projectId: event.projectId,
       actorId: event.actor.principalId,
       actorKind: event.actor.kind,
       occurredAt: new Date(event.occurredAt),
@@ -23,8 +25,8 @@ export class PostgresAuditRepository implements AuditRepository {
       reason: event.reason,
       correlationId: event.correlationId,
       source: event.source,
-      beforeSummary: event.before,
-      afterSummary: event.after,
+      beforeSummary: redactAuditSummary(event.before),
+      afterSummary: redactAuditSummary(event.after),
     });
   }
 }

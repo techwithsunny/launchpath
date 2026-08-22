@@ -17,6 +17,7 @@ import {
 import { deterministicId } from '../../domain/determinism';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
+import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import {
   auditEvents,
   customers,
@@ -200,6 +201,7 @@ describe.sequential('PostgreSQL foundation', () => {
     const scope = { workspaceId: workspaceId(workspaceAlphaId) };
     const event = {
       id: eventId,
+      projectId: projectAlphaId,
       actor: {
         kind: 'system' as const,
         principalId: principalId('principal_integration_test'),
@@ -286,6 +288,94 @@ describe.sequential('PostgreSQL foundation', () => {
       .from(auditEvents)
       .where(eq(auditEvents.id, 'audit_project_phase_1'));
     expect(stored?.action).toBe('project.phase.changed');
+  });
+
+  it('scopes project audit reads and orders matching timestamps deterministically', async () => {
+    await database()
+      .db.insert(auditEvents)
+      .values({
+        id: 'audit_project_phase_0',
+        workspaceId: workspaceAlphaId,
+        projectId: projectAlphaId,
+        actorId: 'principal_integration_test',
+        actorKind: 'system',
+        occurredAt: new Date('2026-08-22T13:00:00.000Z'),
+        action: 'project.phase.reviewed',
+        entityType: 'implementation-project',
+        entityId: projectAlphaId,
+        reason: 'Synthetic stable-order verification.',
+        correlationId: 'corr_project_phase_0',
+        source: 'application',
+        beforeSummary: { phase: 'discovery' },
+        afterSummary: { phase: 'discovery' },
+      });
+
+    const repository = new PostgresProjectAuditRepository(database().db);
+    const events = await repository.listForProject(
+      { workspaceId: workspaceId(workspaceAlphaId) },
+      projectAlphaId,
+    );
+
+    expect(events.map((event) => event.id)).toEqual([
+      'audit_project_phase_0',
+      'audit_project_phase_1',
+    ]);
+    await expect(
+      repository.listForProject(
+        { workspaceId: workspaceId(workspaceAlphaId) },
+        projectBetaId,
+      ),
+    ).resolves.toEqual([]);
+  });
+
+  it('rejects hidden fields and nested values at the audit storage boundary', async () => {
+    const common = {
+      workspaceId: workspaceAlphaId,
+      projectId: projectAlphaId,
+      actorId: 'principal_integration_test',
+      actorKind: 'system',
+      occurredAt: new Date('2026-08-22T14:00:00.000Z'),
+      action: 'project.audit.rejected',
+      entityType: 'implementation-project',
+      entityId: projectAlphaId,
+      reason: 'Synthetic redaction-boundary verification.',
+      source: 'application',
+    };
+
+    await expect(
+      database()
+        .db.insert(auditEvents)
+        .values({
+          ...common,
+          id: 'audit_hidden_field_rejected',
+          correlationId: 'corr_hidden_field_rejected',
+          beforeSummary: { password: 'synthetic-do-not-store' },
+        }),
+    ).rejects.toThrow();
+
+    await expect(
+      database()
+        .db.insert(auditEvents)
+        .values({
+          ...common,
+          id: 'audit_nested_value_rejected',
+          correlationId: 'corr_nested_value_rejected',
+          beforeSummary: {
+            status: { rawRow: 'synthetic-do-not-store' },
+          } as never,
+        }),
+    ).rejects.toThrow();
+
+    await expect(
+      database()
+        .db.insert(auditEvents)
+        .values({
+          ...common,
+          id: 'audit_secret_value_rejected',
+          correlationId: 'corr_secret_value_rejected',
+          beforeSummary: { status: 'token=synthetic-do-not-store' },
+        }),
+    ).rejects.toThrow();
   });
 
   it('applies the fictional Juniper Metrics seed idempotently', async () => {

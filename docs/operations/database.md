@@ -23,6 +23,12 @@ single transaction. It is idempotent and verifies its recorded seed version and
 checksum on every subsequent run. Database triggers make the canonical project,
 workstreams, stakeholders, milestones, tasks, and risks read-only.
 
+Audit events require both workspace and project scope. The project-scoped index
+orders by timestamp and then stable event identifier. An append-only trigger
+rejects updates and deletes, while database checks accept only the documented
+public summary fields with scalar or scalar-array values. The application
+repository applies the same redaction policy before insertion.
+
 ## Migrations
 
 Generate an intentional migration after changing `db/schema.ts`:
