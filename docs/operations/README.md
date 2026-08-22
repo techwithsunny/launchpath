@@ -15,5 +15,9 @@ repository visibility and the GitHub plan support it; ESLint and TypeScript
 provide static analysis while the repository is private.
 
 Security reports follow `SECURITY.md`. Secrets and real customer data must not
-be committed. Deployment, migrations, backups, restoration, object expiry, and
-incident procedures remain planned for their roadmap packets.
+be committed. Hosted deployment, production backup and restoration, object
+expiry, and incident procedures remain planned for their roadmap packets.
+
+The current PostgreSQL development, migration, test, and rollback procedure is
+documented in [database.md](database.md). Hosted database operations, production
+backups, and restoration remain planned.

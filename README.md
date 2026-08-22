@@ -5,19 +5,22 @@ discovery, scope, configuration decisions, migration validation, integration
 readiness, UAT, defects, sign-off, training, adoption, risks, and go-live
 readiness.
 
-This repository currently contains the **WP-0.3 foundation**: a strict
+This repository currently contains the **WP-0.4 foundation**: a strict
 TypeScript Next.js application, pure domain policies with deterministic tests,
 pinned dependencies, matching local and GitHub Actions quality checks,
 architectural decision records, and repository community and security policies.
 It also defines provider-independent domain contracts, evidence-controlled state
 machines, permission-policy interfaces, and the versioned readiness-policy
-schema. Product workflows, persistence, authentication, seed projects, uploads,
-integrations, and deployment are planned and are not implemented yet.
+schema. PostgreSQL migrations, tenant-scoped repositories, deterministic seed
+utilities, and atomic audit transactions are implemented and integration-tested.
+Product workflows, authentication, seed projects, uploads, integrations, and
+deployment are planned and are not implemented yet.
 
 ## Requirements
 
 - Node.js `24.19.0`
 - pnpm `11.22.0`
+- Docker Desktop or a compatible Docker engine for database integration tests
 
 The exact versions are recorded in `.nvmrc`, `.node-version`, and
 `package.json`.
@@ -30,6 +33,10 @@ pnpm dev
 ```
 
 Open `http://localhost:3000` after the development server starts.
+
+The application does not query the database yet. To inspect or apply the current
+schema locally, follow
+[docs/operations/database.md](docs/operations/database.md).
 
 ## Verification
 
@@ -52,9 +59,11 @@ pnpm verify
 ```text
 app/                 Minimal App Router surface
 adr/                 Accepted architectural decisions
+db/                  Drizzle schema, migrations, and PostgreSQL adapters
 domain/              Pure contracts, policies, transitions, and calculations
 docs/                Product, architecture, operations, and demo-data guides
-tests/unit/          Deterministic Vitest unit tests
+modules/             Provider-independent application repository contracts
+tests/               Deterministic unit and PostgreSQL integration tests
 .github/workflows/   Locked CI verification
 ```
 
@@ -64,9 +73,10 @@ original repository kickoff instructions.
 
 ## Data safety
 
-WP-0.3 contains no customer records, seeded companies, uploads, credentials,
-database, authentication, live integrations, analytics, model APIs, or cloud
-services. Future demo data must be visibly fictional and synthetic.
+WP-0.4 contains no real customer records, seeded companies, uploads, live
+credentials, authentication, integrations, analytics, model APIs, or cloud
+services. Database tests use visibly fictional records and disposable local
+credentials. Future demo data must remain visibly fictional and synthetic.
 
 ## Contributing and security
 
@@ -76,5 +86,5 @@ decisions and their status are indexed in [adr/README.md](adr/README.md).
 
 ## Next packet
 
-WP-0.4 covers the PostgreSQL schema and repository boundaries. It has not been
+WP-1.1 covers the application shell and design foundations. It has not been
 started.

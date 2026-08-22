@@ -21,6 +21,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "db:down": "docker compose down",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx db/migrate.ts",
+    "db:up": "docker compose up --detach db",
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -32,19 +36,25 @@
     "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
+    "drizzle-orm": "0.45.2",
     "next": "16.3.2",
+    "postgres": "3.4.9",
     "react": "19.2.8",
-    "react-dom": "19.2.8"
+    "react-dom": "19.2.8",
+    "zod": "4.4.3"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.3.2",
+    "@testcontainers/postgresql": "12.1.0",
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
+    "drizzle-kit": "0.31.10",
     "eslint": "10.9.0",
     "eslint-plugin-react-hooks": "7.1.1",
     "prettier": "3.9.6",
+    "tsx": "4.23.12",
     "typescript": "6.0.3",
     "typescript-eslint": "8.67.0",
     "vitest": "4.1.11"

@@ -1,0 +1,44 @@
+# Database operations
+
+WP-0.4 uses PostgreSQL 18.6, Drizzle ORM, SQL migrations, and Postgres.js. The
+local and integration-test image is pinned to the official PostgreSQL
+18.6/Alpine 3.24 multi-architecture digest.
+
+## Local database
+
+Docker Desktop or another compatible Docker engine is required.
+
+```bash
+pnpm db:up
+DATABASE_URL=postgresql://launchpath:launchpath_local_only@localhost:54329/launchpath pnpm db:migrate
+pnpm db:down
+```
+
+The credentials are visibly local-only. Do not reuse them outside development.
+`db:down` stops the service without deleting its named volume.
+
+## Migrations
+
+Generate an intentional migration after changing `db/schema.ts`:
+
+```bash
+pnpm db:generate --name concise_change_name
+```
+
+Review the SQL and Drizzle snapshot before committing. Integration tests start
+an empty PostgreSQL container and apply every committed migration in order.
+
+## Rollback strategy
+
+Committed migrations are forward-only. Before deployment, take a verified backup
+and test the migration against a restored copy. If a release must be reversed:
+
+1. roll back application code only when it remains compatible with the migrated
+   schema;
+2. otherwise write and test a compensating forward migration;
+3. restore the pre-migration backup only for destructive or unrecoverable data
+   faults, following an explicit incident decision.
+
+For disposable local or test databases, recreating the empty database and
+reapplying migrations is the supported reset. Production migration and restore
+runbooks remain planned for the deployment packet.
