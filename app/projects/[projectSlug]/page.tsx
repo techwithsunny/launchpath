@@ -72,15 +72,17 @@ function ActionList({
   title,
   count,
   tasks,
+  headingHref,
 }: Readonly<{
   title: string;
   count: number;
   tasks: readonly OverviewTask[];
+  headingHref?: string;
 }>) {
   return (
     <section className="action-register">
       <header>
-        <h2>{title}</h2>
+        <h2>{headingHref ? <Link href={headingHref}>{title}</Link> : title}</h2>
         <span>{count}</span>
       </header>
       {tasks.length === 0 ? (
@@ -204,6 +206,7 @@ function OverviewContent({
       <div className="overview-action-grid">
         <ActionList
           count={overview.summary.decisionCount}
+          headingHref={`/projects/${overview.slug}/scope-decisions/decisions`}
           tasks={overview.decisionsDue}
           title="Decisions due"
         />

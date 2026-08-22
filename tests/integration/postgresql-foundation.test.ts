@@ -22,6 +22,8 @@ import {
   approvalEvents,
   auditEvents,
   changeRequests,
+  configurationDecisionOptions,
+  configurationDecisions,
   customers,
   implementationProjects,
   processStepRevisions,
@@ -36,6 +38,7 @@ import {
   workspaces,
 } from '../../db/schema';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
+import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
 import { seedJuniperProcessMap } from '../../db/seeds/juniper-process-map';
 import { seedJuniperScope } from '../../db/seeds/juniper-scope';
@@ -46,6 +49,7 @@ import {
   juniperMetricsSeed,
 } from '../../fixtures/juniper-metrics';
 import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
+import { juniperConfigurationDecisionsSeed } from '../../fixtures/juniper-configuration-decisions';
 import { juniperProcessMapSeed } from '../../fixtures/juniper-process-map';
 import { juniperScopeSeed } from '../../fixtures/juniper-scope';
 
@@ -160,6 +164,9 @@ describe.sequential('PostgreSQL foundation', () => {
         'audit_events',
         'approval_events',
         'change_requests',
+        'configuration_decision_options',
+        'configuration_decision_requirements',
+        'configuration_decisions',
         'customers',
         'implementation_projects',
         'milestones',
@@ -638,6 +645,51 @@ describe.sequential('PostgreSQL foundation', () => {
         .db.update(approvalEvents)
         .set({ statement: 'Attempted approval rewrite.' })
         .where(eq(approvalEvents.id, approvals[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+  });
+
+  it('seeds configuration options and append-only decision approvals', async () => {
+    const first = await seedJuniperConfigurationDecisions(database().db);
+    const second = await seedJuniperConfigurationDecisions(database().db);
+
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const decisions = await database()
+      .db.select()
+      .from(configurationDecisions)
+      .where(eq(configurationDecisions.projectId, JUNIPER_PROJECT_ID));
+    const options = await database()
+      .db.select()
+      .from(configurationDecisionOptions)
+      .where(eq(configurationDecisionOptions.projectId, JUNIPER_PROJECT_ID));
+
+    expect(decisions).toHaveLength(
+      juniperConfigurationDecisionsSeed.decisions.length,
+    );
+    expect(options).toHaveLength(
+      juniperConfigurationDecisionsSeed.decisions.reduce(
+        (total, decision) => total + decision.options.length,
+        0,
+      ),
+    );
+    expect(
+      decisions.filter((decision) => decision.status === 'approved'),
+    ).toHaveLength(2);
+
+    await expect(
+      database()
+        .db.update(configurationDecisions)
+        .set({ rationale: 'Attempted canonical rewrite.' })
+        .where(eq(configurationDecisions.id, decisions[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+    await expect(
+      database()
+        .db.update(configurationDecisionOptions)
+        .set({ selected: false })
+        .where(
+          eq(configurationDecisionOptions.id, options[0]?.id ?? 'missing'),
+        ),
     ).rejects.toThrow();
   });
 });

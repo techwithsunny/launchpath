@@ -174,6 +174,11 @@ export const approvalOutcome = pgEnum('approval_outcome', [
   'rejected',
 ]);
 
+export const configurationDecisionStatus = pgEnum(
+  'configuration_decision_status',
+  ['proposed', 'needs-information', 'approved', 'rejected', 'superseded'],
+);
+
 export const users = pgTable(
   'users',
   {
@@ -1150,6 +1155,149 @@ export const approvalEvents = pgTable(
     check(
       'approval_events_statement_not_empty',
       sql`length(trim(${table.statement})) > 0`,
+    ),
+  ],
+);
+
+export const configurationDecisions = pgTable(
+  'configuration_decisions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    key: varchar('key', { length: 40 }).notNull(),
+    title: varchar('title', { length: 200 }).notNull(),
+    rationale: text('rationale').notNull(),
+    selectedOption: varchar('selected_option', { length: 200 }),
+    ownerStakeholderId: identifier('owner_stakeholder_id').notNull(),
+    dueDate: date('due_date').notNull(),
+    status: configurationDecisionStatus('status').notNull().default('proposed'),
+    supersededByDecisionId: identifier('superseded_by_decision_id'),
+    decidedAt: occurredAt('decided_at'),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'configuration_decisions_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'configuration_decisions_workspace_project_owner_fk',
+      columns: [table.workspaceId, table.projectId, table.ownerStakeholderId],
+      foreignColumns: [
+        stakeholders.workspaceId,
+        stakeholders.projectId,
+        stakeholders.id,
+      ],
+    }).onDelete('restrict'),
+    unique('configuration_decisions_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('configuration_decisions_project_key_unique').on(
+      table.projectId,
+      table.key,
+    ),
+    index('configuration_decisions_project_status_due_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.status,
+      table.dueDate,
+    ),
+    check(
+      'configuration_decisions_approved_complete',
+      sql`${table.status} <> 'approved' OR (${table.selectedOption} IS NOT NULL AND length(trim(${table.selectedOption})) > 0 AND ${table.decidedAt} IS NOT NULL)`,
+    ),
+    check(
+      'configuration_decisions_superseded_has_replacement',
+      sql`${table.status} <> 'superseded' OR ${table.supersededByDecisionId} IS NOT NULL`,
+    ),
+    check(
+      'configuration_decisions_version_positive',
+      sql`${table.version} > 0`,
+    ),
+  ],
+);
+
+export const configurationDecisionOptions = pgTable(
+  'configuration_decision_options',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    decisionId: identifier('decision_id').notNull(),
+    label: varchar('label', { length: 200 }).notNull(),
+    description: text('description').notNull(),
+    selected: boolean('selected').notNull().default(false),
+    sortOrder: integer('sort_order').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'configuration_decision_options_workspace_project_decision_fk',
+      columns: [table.workspaceId, table.projectId, table.decisionId],
+      foreignColumns: [
+        configurationDecisions.workspaceId,
+        configurationDecisions.projectId,
+        configurationDecisions.id,
+      ],
+    }).onDelete('restrict'),
+    unique('configuration_decision_options_decision_label_unique').on(
+      table.decisionId,
+      table.label,
+    ),
+    unique('configuration_decision_options_decision_order_unique').on(
+      table.decisionId,
+      table.sortOrder,
+    ),
+    check(
+      'configuration_decision_options_sort_positive',
+      sql`${table.sortOrder} > 0`,
+    ),
+  ],
+);
+
+export const configurationDecisionRequirements = pgTable(
+  'configuration_decision_requirements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    decisionId: identifier('decision_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'configuration_decision_requirements_workspace_project_decision_fk',
+      columns: [table.workspaceId, table.projectId, table.decisionId],
+      foreignColumns: [
+        configurationDecisions.workspaceId,
+        configurationDecisions.projectId,
+        configurationDecisions.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'configuration_decision_requirements_workspace_project_requirement_fk',
+      columns: [table.workspaceId, table.projectId, table.requirementId],
+      foreignColumns: [
+        requirements.workspaceId,
+        requirements.projectId,
+        requirements.id,
+      ],
+    }).onDelete('restrict'),
+    unique('configuration_decision_requirements_unique').on(
+      table.decisionId,
+      table.requirementId,
+    ),
+    index('configuration_decision_requirements_project_idx').on(
+      table.workspaceId,
+      table.projectId,
     ),
   ],
 );

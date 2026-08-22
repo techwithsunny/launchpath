@@ -278,6 +278,15 @@ version bridge (source → resulting baseline) beside schedule, effort, risk,
 owner, and signed approval evidence. Previous versions remain visible history;
 published records never adopt editable or elevated treatment.
 
+### Configuration decision registers
+
+Decision records keep all options beside the selected path, rationale, owner,
+due date, and current state. A ruled trace row connects requirements to scope to
+the decision, with each source available as an exact link. Approved records end
+with the append-only approval statement and actor; open records explicitly say
+that approval history has not begun. Selected options may use the ready tonal
+field, but the full record remains flat.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal

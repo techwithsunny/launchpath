@@ -43,6 +43,13 @@
       "when": 1787420771971,
       "tag": "0005_scope_change_control",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1787421433108,
+      "tag": "0006_configuration_decisions",
+      "breakpoints": true
     }
   ]
 }

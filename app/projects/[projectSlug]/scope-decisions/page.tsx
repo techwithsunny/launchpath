@@ -75,7 +75,7 @@ function ScopeContent({ workspace }: Readonly<{ workspace: ScopeWorkspace }>) {
         <Link aria-current="page" href="./scope-decisions">
           Scope & change control
         </Link>
-        <span aria-disabled="true">Decision log · planned</span>
+        <Link href="./scope-decisions/decisions">Decision log</Link>
       </nav>
 
       <section className="scope-summary" aria-label="Scope coverage summary">
@@ -106,7 +106,7 @@ function ScopeContent({ workspace }: Readonly<{ workspace: ScopeWorkspace }>) {
         </header>
         <ol className="scope-ledger">
           {workspace.items.map((item) => (
-            <li key={item.id}>
+            <li id={`scope-item-${item.key.toLowerCase()}`} key={item.id}>
               <article>
                 <header>
                   <div>

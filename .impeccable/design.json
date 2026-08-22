@@ -157,6 +157,13 @@
       "description": "An immutable scope ledger with ownership, requirement coverage, retained versions, and approved change evidence.",
       "html": "<section class=\"ds-scope-book\"><header><strong>Baseline v2</strong><span>Published</span></header><article><strong>SCP-001</strong><p>Owned delivery boundary.</p><a href=\"#requirement\">REQ-001</a></article><footer>Baseline v1 → <strong>Baseline v2</strong></footer></section>",
       "css": ".ds-scope-book { color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-scope-book header, .ds-scope-book article, .ds-scope-book footer { padding: 1.5rem 0; border-bottom: 1px solid #929d96; } .ds-scope-book article p { color: #58635d; } .ds-scope-book a, .ds-scope-book footer strong { color: #155e41; font-weight: 700; }"
+    },
+    {
+      "name": "Configuration Decision Register",
+      "kind": "custom",
+      "description": "A decision record that preserves options, rationale, traceability, due ownership, and append-only approval evidence.",
+      "html": "<article class=\"ds-decision-register\"><header><strong>DEC-001 Pipeline</strong><span>Approved</span></header><p>Rationale remains beside the selected option.</p><nav>REQ-001 → SCP-001 → DEC-001</nav><blockquote>Explicit approval statement</blockquote></article>",
+      "css": ".ds-decision-register { padding: 1.5rem 0; border-bottom: 1px solid #929d96; color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-decision-register header { display: flex; justify-content: space-between; gap: 1rem; } .ds-decision-register p { color: #58635d; } .ds-decision-register nav { padding: 1rem; border-block: 1px solid #929d96; color: #155e41; } .ds-decision-register blockquote { margin: 1rem 0 0; padding: 1rem; border: 1px solid #176343; background: #e2eee7; }"
     }
   ],
   "narrative": {
