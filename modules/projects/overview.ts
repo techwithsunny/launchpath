@@ -1,5 +1,6 @@
 import type { JuniperMetricsSeed } from '../../fixtures/juniper-metrics';
 import { juniperCurrentReadiness } from '../../fixtures/juniper-readiness';
+import { criticalRiskGate } from '../../domain/delivery-plan';
 import { resolvePublicEntityReference } from './public-records';
 
 export type ProjectActivitySourceRecord = Readonly<{
@@ -53,6 +54,8 @@ export type ProjectOverview = Readonly<{
     blockerCount: number;
     decisionCount: number;
     customerActionCount: number;
+    overdueCustomerActionCount: number;
+    unownedCriticalRiskCount: number;
     completedMilestoneCount: number;
     milestoneCount: number;
   }>;
@@ -166,6 +169,19 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
   const customerActions = source.tasks
     .filter((task) => task.kind === 'customer-action' && active(task.status))
     .map(toTask);
+  const overviewAsOf = '2026-09-02';
+  const overdueCustomerActionCount = source.tasks.filter(
+    (task) =>
+      task.kind === 'customer-action' &&
+      active(task.status) &&
+      Boolean(task.dueDate && task.dueDate < overviewAsOf),
+  ).length;
+  const unownedCriticalRiskCount = criticalRiskGate(
+    source.risks.map((risk) => ({
+      ...risk,
+      ownerId: risk.ownerStakeholderId,
+    })),
+  ).risks.length;
   const projectOwner = people.get(source.project.ownerStakeholderId);
 
   if (projectOwner === undefined) {
@@ -186,6 +202,8 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
       blockerCount: blockers.length,
       decisionCount: decisionsDue.length,
       customerActionCount: customerActions.length,
+      overdueCustomerActionCount,
+      unownedCriticalRiskCount,
       completedMilestoneCount: source.milestones.filter(
         (milestone) => milestone.status === 'complete',
       ).length,

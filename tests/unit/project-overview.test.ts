@@ -11,6 +11,8 @@ describe('Juniper Metrics project overview', () => {
       blockerCount: overview.blockers.length,
       decisionCount: overview.decisionsDue.length,
       customerActionCount: overview.customerActions.length,
+      overdueCustomerActionCount: 1,
+      unownedCriticalRiskCount: 0,
       completedMilestoneCount: overview.milestones.filter(
         (milestone) => milestone.status === 'complete',
       ).length,
@@ -20,6 +22,8 @@ describe('Juniper Metrics project overview', () => {
       blockerCount: 1,
       decisionCount: 2,
       customerActionCount: 2,
+      overdueCustomerActionCount: 1,
+      unownedCriticalRiskCount: 0,
       completedMilestoneCount: 3,
       milestoneCount: 6,
     });

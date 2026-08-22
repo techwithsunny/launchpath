@@ -4071,6 +4071,176 @@ svg {
   background: var(--evergreen);
 }
 
+.plan-timeline {
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-timeline > li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: var(--space-3);
+  padding-bottom: var(--space-5);
+}
+
+.plan-timeline__index {
+  display: grid;
+  position: relative;
+  z-index: 0;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid var(--ink);
+  background: var(--paper);
+  font-size: 0.75rem;
+  font-weight: 750;
+}
+
+.plan-timeline > li:not(:last-child) .plan-timeline__index::after {
+  position: absolute;
+  z-index: -1;
+  top: 2.5rem;
+  bottom: calc(-1 * var(--space-5));
+  left: 50%;
+  width: 1px;
+  background: var(--line-strong);
+  content: '';
+}
+
+.plan-timeline article {
+  padding: 0 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.plan-timeline article > header,
+.plan-risk-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.plan-timeline h3,
+.plan-risk-ledger h3 {
+  margin: 0;
+}
+
+.plan-timeline dl,
+.plan-risk-ledger dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.plan-timeline dt,
+.plan-risk-ledger dt,
+.plan-risk-ledger header span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.plan-timeline dd,
+.plan-risk-ledger dd {
+  margin: var(--space-1) 0 0;
+}
+
+.plan-timeline article > p {
+  margin: 0;
+  color: var(--ink-muted);
+}
+
+.workstream-task-grid {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.workstream-task-grid section {
+  border-top: 2px solid var(--ink);
+}
+
+.workstream-task-grid h3 {
+  margin: 0;
+  padding: var(--space-3);
+}
+
+.workstream-task-grid ol {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.workstream-task-grid li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.workstream-task-grid li > span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.workstream-task-grid li > span:last-child {
+  justify-items: end;
+}
+
+.workstream-task-grid small {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
+.plan-risk-ledger {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-risk-ledger article {
+  padding: var(--space-4);
+  border-block: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.overview-operating-rollups {
+  display: grid;
+  gap: 1px;
+  margin-top: var(--space-5);
+  padding: 1px;
+  background: var(--line);
+}
+
+.overview-operating-rollups p,
+.overview-operating-rollups a {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.overview-operating-rollups p {
+  display: flex;
+  justify-content: space-between;
+}
+
+.overview-operating-rollups span {
+  color: var(--ink-muted);
+}
+
+.overview-operating-rollups a {
+  font-weight: 750;
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -4645,6 +4815,30 @@ svg {
 
   .readiness-proof {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .plan-timeline dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .workstream-task-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-risk-ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-risk-ledger dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .plan-risk-ledger dl > div:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .overview-operating-rollups {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
   }
 }
 
