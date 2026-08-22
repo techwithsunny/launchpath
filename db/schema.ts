@@ -2052,6 +2052,98 @@ export const uatResultEvents = pgTable(
   ],
 );
 
+export const defects = pgTable(
+  'defects',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    title: varchar('title', { length: 240 }).notNull(),
+    severity: varchar('severity', { length: 2 }).notNull(),
+    state: varchar('state', { length: 40 }).notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    fixTarget: varchar('fix_target', { length: 180 }).notNull(),
+    evidence: text('evidence').notNull(),
+    resolution: text('resolution'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'defects_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('defects_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'defects_severity_supported',
+      sql`${table.severity} IN ('S1','S2','S3','S4')`,
+    ),
+    check(
+      'defects_state_supported',
+      sql`${table.state} IN ('open','fixed-awaiting-retest','closed','accepted-known-issue')`,
+    ),
+  ],
+);
+
+export const defectRetestEvents = pgTable(
+  'defect_retest_events',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    defectId: identifier('defect_id').notNull(),
+    outcome: varchar('outcome', { length: 12 }).notNull(),
+    evidence: text('evidence').notNull(),
+    recordedAt: occurredAt('recorded_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'defect_retests_scoped_defect_fk',
+      columns: [table.workspaceId, table.projectId, table.defectId],
+      foreignColumns: [defects.workspaceId, defects.projectId, defects.id],
+    }).onDelete('restrict'),
+    unique('defect_retests_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'defect_retests_outcome_supported',
+      sql`${table.outcome} IN ('passed','failed')`,
+    ),
+  ],
+);
+
+export const knownIssueExceptions = pgTable(
+  'known_issue_exceptions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    defectId: identifier('defect_id').notNull(),
+    reason: text('reason').notNull(),
+    approvedByRole: varchar('approved_by_role', { length: 80 }).notNull(),
+    approvedAt: occurredAt('approved_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'known_issue_exceptions_scoped_defect_fk',
+      columns: [table.workspaceId, table.projectId, table.defectId],
+      foreignColumns: [defects.workspaceId, defects.projectId, defects.id],
+    }).onDelete('restrict'),
+    unique('known_issue_exceptions_defect_unique').on(table.defectId),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {

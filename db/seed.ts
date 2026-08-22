@@ -1,5 +1,6 @@
 import { createDatabaseClient, readDatabaseUrl } from './client';
 import { seedJuniperDiscovery } from './seeds/juniper-discovery';
+import { seedJuniperDefects } from './seeds/juniper-defects';
 import { seedJuniperConfigurationDecisions } from './seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from './seeds/juniper-data-migration';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
@@ -57,6 +58,10 @@ try {
   const uatResult = await seedJuniperUat(client.db);
   console.log(
     `Juniper UAT seed ${uatResult.status} at version ${uatResult.version}.`,
+  );
+  const defectResult = await seedJuniperDefects(client.db);
+  console.log(
+    `Juniper defect seed ${defectResult.status} at version ${defectResult.version}.`,
   );
 } finally {
   await client.close();
