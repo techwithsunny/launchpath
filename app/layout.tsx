@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-data-migration-catalogue-wp-3-1"
+          data-design-contract="launchpath-mapping-editor-wp-3-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Scope is an immutable baseline book, not a mutable checklist whose history disappears.
+THESIS: Mapping is an inspectable field ledger, not an opaque transformation pipeline.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Establish the published version and immutability contract, inspect owned scope and requirement coverage, then read the approval that bridged prior and current baselines.
-FIRST VIEWPORT: The scope baseline title and immutable v2 facts register lead into the scope/decision switcher and coverage strip.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-2-3-no-roll. Signature interaction: each approved change visibly bridges two retained baseline versions.
+STORY: Select a versioned mapping set, inspect every source-to-target rule, and compare a bounded synthetic preview before any run.
+FIRST VIEWPORT: The migration catalogue title and safety facts lead into a ruled mapping-set register with one expanded source-to-target explanation.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-3-2-no-roll. Signature interaction: every target field exposes its source and deterministic transform beside the preview.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

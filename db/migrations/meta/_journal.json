@@ -57,6 +57,13 @@
       "when": 1787422089109,
       "tag": "0007_target_schemas_synthetic_files",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1787425985656,
+      "tag": "0008_mapping_sets",
+      "breakpoints": true
     }
   ]
 }

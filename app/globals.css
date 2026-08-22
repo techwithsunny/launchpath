@@ -3359,6 +3359,198 @@ svg {
   text-transform: uppercase;
 }
 
+.mapping-layout {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.mapping-cover {
+  display: grid;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+
+.mapping-cover > div {
+  padding: clamp(var(--space-5), 5vw, var(--space-7));
+}
+
+.mapping-cover > div > a {
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-4);
+}
+
+.mapping-cover > div > span,
+.mapping-cover dt {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mapping-cover h1 {
+  max-width: 11ch;
+  margin: var(--space-3) 0;
+  font-size: clamp(2.7rem, 6vw, 4.75rem);
+  line-height: 0.96;
+  letter-spacing: -0.035em;
+}
+
+.mapping-cover > div > p:not(.fictional-notice) {
+  max-width: 46rem;
+  font-size: 1.05rem;
+}
+
+.mapping-cover > dl {
+  display: grid;
+  margin: 0;
+  background: var(--canvas-muted);
+  border-top: 1px solid var(--line-strong);
+}
+
+.mapping-cover > dl > div {
+  padding: var(--space-4);
+}
+
+.mapping-cover > dl > div + div {
+  border-top: 1px solid var(--line);
+}
+
+.mapping-cover dd {
+  margin: var(--space-2) 0 0;
+}
+
+.mapping-editor-link {
+  margin: var(--space-3) 0 0;
+}
+
+.mapping-editor-link a {
+  font-weight: 750;
+}
+
+.mapping-index {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.mapping-index li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--paper);
+}
+
+.mapping-index li[data-selected] {
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.mapping-index small {
+  grid-column: 1 / -1;
+  color: inherit;
+  opacity: 0.72;
+}
+
+.mapping-sheet {
+  min-width: 0;
+  border-top: 2px solid var(--ink);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.mapping-sheet > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+  padding-block: var(--space-4);
+}
+
+.mapping-sheet h3,
+.mapping-preview h4 {
+  margin: 0.25rem 0 0;
+}
+
+.mapping-sheet header span,
+.mapping-preview span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mapping-table {
+  overflow-x: auto;
+}
+
+.mapping-table table {
+  width: 100%;
+  min-width: 38rem;
+  border-collapse: collapse;
+}
+
+.mapping-table th,
+.mapping-table td {
+  padding: var(--space-3);
+  border-top: 1px solid var(--line);
+  text-align: left;
+}
+
+.mapping-table th {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.mapping-table td:nth-child(2) {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.mapping-table small {
+  color: var(--ink-muted);
+}
+
+.mapping-preview {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5) 0;
+  border-top: 2px solid var(--ink);
+}
+
+.mapping-preview dl {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  background: var(--line);
+}
+
+.mapping-preview dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.4fr) minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.mapping-preview dt,
+.mapping-preview dd {
+  margin: 0;
+}
+
+.mapping-preview dt {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+}
+
 .loading-line {
   width: min(100%, 34rem);
   height: 1rem;
@@ -3626,6 +3818,24 @@ svg {
 
   .file-ledger article > dl {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mapping-layout {
+    grid-template-columns: minmax(12rem, 0.28fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .mapping-cover {
+    grid-template-columns: minmax(0, 1.35fr) minmax(17rem, 0.65fr);
+  }
+
+  .mapping-cover > dl {
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
+  }
+
+  .mapping-preview {
+    grid-template-columns: minmax(15rem, 0.5fr) minmax(0, 1fr);
   }
 }
 
