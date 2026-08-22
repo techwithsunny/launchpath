@@ -25,6 +25,8 @@ import {
   configurationDecisionOptions,
   configurationDecisions,
   customers,
+  dataSources,
+  dataUploads,
   implementationProjects,
   processStepRevisions,
   processSteps,
@@ -34,11 +36,14 @@ import {
   scopeBaselines,
   scopeItems,
   seedVersions,
+  targetFields,
+  targetObjects,
   tasks,
   workspaces,
 } from '../../db/schema';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
+import { seedJuniperDataMigration } from '../../db/seeds/juniper-data-migration';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
 import { seedJuniperProcessMap } from '../../db/seeds/juniper-process-map';
 import { seedJuniperScope } from '../../db/seeds/juniper-scope';
@@ -50,6 +55,7 @@ import {
 } from '../../fixtures/juniper-metrics';
 import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
 import { juniperConfigurationDecisionsSeed } from '../../fixtures/juniper-configuration-decisions';
+import { juniperDataMigrationSeed } from '../../fixtures/juniper-data-migration';
 import { juniperProcessMapSeed } from '../../fixtures/juniper-process-map';
 import { juniperScopeSeed } from '../../fixtures/juniper-scope';
 
@@ -168,6 +174,8 @@ describe.sequential('PostgreSQL foundation', () => {
         'configuration_decision_requirements',
         'configuration_decisions',
         'customers',
+        'data_sources',
+        'data_uploads',
         'implementation_projects',
         'milestones',
         'project_workstreams',
@@ -187,6 +195,8 @@ describe.sequential('PostgreSQL foundation', () => {
         'seed_versions',
         'stakeholders',
         'tasks',
+        'target_fields',
+        'target_objects',
         'users',
         'workspace_memberships',
         'workspaces',
@@ -690,6 +700,82 @@ describe.sequential('PostgreSQL foundation', () => {
         .where(
           eq(configurationDecisionOptions.id, options[0]?.id ?? 'missing'),
         ),
+    ).rejects.toThrow();
+  });
+
+  it('seeds versioned target schemas and upload metadata without raw rows', async () => {
+    const first = await seedJuniperDataMigration(database().db);
+    const second = await seedJuniperDataMigration(database().db);
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+
+    const objects = await database()
+      .db.select()
+      .from(targetObjects)
+      .where(eq(targetObjects.projectId, JUNIPER_PROJECT_ID));
+    const fields = await database()
+      .db.select()
+      .from(targetFields)
+      .where(eq(targetFields.projectId, JUNIPER_PROJECT_ID));
+    const sources = await database()
+      .db.select()
+      .from(dataSources)
+      .where(eq(dataSources.projectId, JUNIPER_PROJECT_ID));
+    const uploads = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.projectId, JUNIPER_PROJECT_ID));
+
+    expect(objects).toHaveLength(5);
+    expect(fields).toHaveLength(
+      juniperDataMigrationSeed.targetObjects.reduce(
+        (total, object) => total + object.fields.length,
+        0,
+      ),
+    );
+    expect(sources).toHaveLength(5);
+    expect(uploads).toHaveLength(5);
+    expect(
+      uploads.every(
+        (upload) =>
+          upload.syntheticDataDeclared && upload.checksum.startsWith('sha256:'),
+      ),
+    ).toBe(true);
+
+    const columns = await database().sql<{ column_name: string }[]>`
+      select column_name from information_schema.columns
+      where table_schema = 'public' and table_name = 'data_uploads'
+    `;
+    expect(columns.map((column) => column.column_name)).not.toEqual(
+      expect.arrayContaining(['raw_rows', 'raw_content', 'contents']),
+    );
+
+    await expect(
+      database()
+        .db.update(targetObjects)
+        .set({ name: 'Attempted rewrite' })
+        .where(eq(targetObjects.id, objects[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+    await expect(
+      database()
+        .db.insert(dataUploads)
+        .values({
+          id: 'upload_invalid_storage_key',
+          workspaceId: JUNIPER_WORKSPACE_ID,
+          projectId: JUNIPER_PROJECT_ID,
+          dataSourceId: sources[0]?.id ?? 'missing',
+          originalFilename: '../../unsafe.csv',
+          safeFilename: 'unsafe.csv',
+          storageKey: '../../unsafe.csv',
+          mimeType: 'text/csv',
+          byteSize: 1,
+          rowCount: 1,
+          columnCount: 1,
+          checksum: `sha256:${'0'.repeat(64)}`,
+          expiresAt: new Date('2026-08-23T08:00:00.000Z'),
+          syntheticDataDeclared: true,
+          status: 'validated',
+        }),
     ).rejects.toThrow();
   });
 });

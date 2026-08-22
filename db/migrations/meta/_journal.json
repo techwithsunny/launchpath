@@ -50,6 +50,13 @@
       "when": 1787421433108,
       "tag": "0006_configuration_decisions",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1787422089109,
+      "tag": "0007_target_schemas_synthetic_files",
+      "breakpoints": true
     }
   ]
 }

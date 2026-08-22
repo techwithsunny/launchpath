@@ -22,6 +22,12 @@ Select a hosted provider when WP-3.1 defines size, retention, region,
 encryption, and cleanup requirements. Store no credentials or signed URLs in
 domain or audit records.
 
+WP-3.1 now defines a provider-neutral expiring-object-store port and a local
+filesystem adapter for development. Hosted selection remains deferred behind a
+factory interface. The sandbox contract accepts only UTF-8 CSV, uses a 5 MB
+limit, stores under opaque keys, records SHA-256 checksum metadata, and expires
+objects after 24 hours by default. Filenames remain display metadata only.
+
 ## Consequences
 
 - Upload workflows can be tested without a cloud account.

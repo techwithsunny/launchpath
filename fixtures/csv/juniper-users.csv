@@ -1,0 +1,4 @@
+external_id,name,email,role,active
+USR-001,Mara Chen,mara.chen@relaycrm.example,implementation_lead,true
+USR-002,Priya Nair,priya.nair@juniper-metrics.example,project_lead,true
+USR-003,Theo Kim,theo.kim@relaycrm.example,solutions_engineer,FALSE

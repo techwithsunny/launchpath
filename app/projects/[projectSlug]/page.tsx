@@ -386,6 +386,7 @@ export default async function ProjectOverviewPage({
             'overview',
             'discovery',
             'scope-decisions',
+            'data-migration',
             'activity',
           ]}
           basePath="/projects/juniper-metrics"

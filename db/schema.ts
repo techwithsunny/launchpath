@@ -179,6 +179,26 @@ export const configurationDecisionStatus = pgEnum(
   ['proposed', 'needs-information', 'approved', 'rejected', 'superseded'],
 );
 
+export const targetObjectStatus = pgEnum('target_object_status', [
+  'published',
+  'superseded',
+]);
+
+export const targetFieldType = pgEnum('target_field_type', [
+  'boolean',
+  'date',
+  'decimal',
+  'email',
+  'reference',
+  'text',
+]);
+
+export const dataUploadStatus = pgEnum('data_upload_status', [
+  'validated',
+  'expired',
+  'rejected',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -1298,6 +1318,172 @@ export const configurationDecisionRequirements = pgTable(
     index('configuration_decision_requirements_project_idx').on(
       table.workspaceId,
       table.projectId,
+    ),
+  ],
+);
+
+export const targetObjects = pgTable(
+  'target_objects',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    key: varchar('key', { length: 80 }).notNull(),
+    name: varchar('name', { length: 160 }).notNull(),
+    versionNumber: integer('version_number').notNull(),
+    status: targetObjectStatus('status').notNull(),
+    publishedAt: occurredAt('published_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'target_objects_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('target_objects_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('target_objects_project_key_version_unique').on(
+      table.projectId,
+      table.key,
+      table.versionNumber,
+    ),
+    check('target_objects_version_positive', sql`${table.versionNumber} > 0`),
+  ],
+);
+
+export const targetFields = pgTable(
+  'target_fields',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    targetObjectId: identifier('target_object_id').notNull(),
+    key: varchar('key', { length: 100 }).notNull(),
+    label: varchar('label', { length: 160 }).notNull(),
+    dataType: targetFieldType('data_type').notNull(),
+    required: boolean('required').notNull().default(false),
+    referenceObjectKey: varchar('reference_object_key', { length: 80 }),
+    sortOrder: integer('sort_order').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'target_fields_workspace_project_object_fk',
+      columns: [table.workspaceId, table.projectId, table.targetObjectId],
+      foreignColumns: [
+        targetObjects.workspaceId,
+        targetObjects.projectId,
+        targetObjects.id,
+      ],
+    }).onDelete('restrict'),
+    unique('target_fields_object_key_unique').on(
+      table.targetObjectId,
+      table.key,
+    ),
+    unique('target_fields_object_order_unique').on(
+      table.targetObjectId,
+      table.sortOrder,
+    ),
+    check('target_fields_sort_positive', sql`${table.sortOrder} > 0`),
+    check(
+      'target_fields_reference_target',
+      sql`${table.dataType} <> 'reference' OR ${table.referenceObjectKey} IS NOT NULL`,
+    ),
+  ],
+);
+
+export const dataSources = pgTable(
+  'data_sources',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    format: varchar('format', { length: 20 }).notNull(),
+    isSynthetic: boolean('is_synthetic').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'data_sources_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('data_sources_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check('data_sources_csv_only', sql`${table.format} = 'csv'`),
+    check('data_sources_synthetic_only', sql`${table.isSynthetic} = true`),
+  ],
+);
+
+export const dataUploads = pgTable(
+  'data_uploads',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    dataSourceId: identifier('data_source_id').notNull(),
+    originalFilename: varchar('original_filename', { length: 255 }).notNull(),
+    safeFilename: varchar('safe_filename', { length: 120 }).notNull(),
+    storageKey: varchar('storage_key', { length: 160 }).notNull(),
+    mimeType: varchar('mime_type', { length: 80 }).notNull(),
+    byteSize: integer('byte_size').notNull(),
+    rowCount: integer('row_count').notNull(),
+    columnCount: integer('column_count').notNull(),
+    checksum: varchar('checksum', { length: 80 }).notNull(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    syntheticDataDeclared: boolean('synthetic_data_declared').notNull(),
+    status: dataUploadStatus('status').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'data_uploads_workspace_project_source_fk',
+      columns: [table.workspaceId, table.projectId, table.dataSourceId],
+      foreignColumns: [
+        dataSources.workspaceId,
+        dataSources.projectId,
+        dataSources.id,
+      ],
+    }).onDelete('restrict'),
+    unique('data_uploads_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('data_uploads_storage_key_unique').on(table.storageKey),
+    index('data_uploads_project_expiry_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.expiresAt,
+    ),
+    check('data_uploads_size_positive', sql`${table.byteSize} > 0`),
+    check('data_uploads_rows_positive', sql`${table.rowCount} > 0`),
+    check('data_uploads_columns_positive', sql`${table.columnCount} > 0`),
+    check(
+      'data_uploads_synthetic_declared',
+      sql`${table.syntheticDataDeclared} = true`,
+    ),
+    check(
+      'data_uploads_checksum_sha256',
+      sql`${table.checksum} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'data_uploads_storage_key_opaque',
+      sql`position('/' in ${table.storageKey}) = 0 AND position('.' in ${table.storageKey}) = 0 AND position(chr(92) in ${table.storageKey}) = 0`,
     ),
   ],
 );

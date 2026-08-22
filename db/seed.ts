@@ -1,6 +1,7 @@
 import { createDatabaseClient, readDatabaseUrl } from './client';
 import { seedJuniperDiscovery } from './seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from './seeds/juniper-configuration-decisions';
+import { seedJuniperDataMigration } from './seeds/juniper-data-migration';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperScope } from './seeds/juniper-scope';
@@ -27,6 +28,10 @@ try {
   const decisionsResult = await seedJuniperConfigurationDecisions(client.db);
   console.log(
     `Juniper decision seed ${decisionsResult.status} at version ${decisionsResult.version}.`,
+  );
+  const dataResult = await seedJuniperDataMigration(client.db);
+  console.log(
+    `Juniper data seed ${dataResult.status} at version ${dataResult.version}.`,
   );
 } finally {
   await client.close();

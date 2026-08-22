@@ -253,6 +253,7 @@ export default async function ConfigurationDecisionsPage({
             'overview',
             'discovery',
             'scope-decisions',
+            'data-migration',
             'activity',
           ]}
           basePath={`/projects/${projectSlug}`}

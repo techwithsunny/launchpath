@@ -164,6 +164,13 @@
       "description": "A decision record that preserves options, rationale, traceability, due ownership, and append-only approval evidence.",
       "html": "<article class=\"ds-decision-register\"><header><strong>DEC-001 Pipeline</strong><span>Approved</span></header><p>Rationale remains beside the selected option.</p><nav>REQ-001 → SCP-001 → DEC-001</nav><blockquote>Explicit approval statement</blockquote></article>",
       "css": ".ds-decision-register { padding: 1.5rem 0; border-bottom: 1px solid #929d96; color: #19221e; font-family: 'Avenir Next', Arial, sans-serif; } .ds-decision-register header { display: flex; justify-content: space-between; gap: 1rem; } .ds-decision-register p { color: #58635d; } .ds-decision-register nav { padding: 1rem; border-block: 1px solid #929d96; color: #155e41; } .ds-decision-register blockquote { margin: 1rem 0 0; padding: 1rem; border: 1px solid #176343; background: #e2eee7; }"
+    },
+    {
+      "name": "Migration Specification Catalogue",
+      "kind": "custom",
+      "description": "Versioned target schema tables and expiring synthetic-file metadata ledgers beneath one bounded-upload contract.",
+      "html": "<section class=\"ds-migration-catalogue\"><header><strong>Organisation v1</strong><span>Published</span></header><table><tr><th>Field</th><th>Type</th></tr><tr><td>external_id</td><td>text</td></tr></table><footer>UTF-8 CSV · 5 MB · 24-hour expiry</footer></section>",
+      "css": ".ds-migration-catalogue { border: 1px solid #929d96; color: #19221e; background: #fbfaf6; font-family: 'Avenir Next', Arial, sans-serif; } .ds-migration-catalogue header, .ds-migration-catalogue footer { display: flex; justify-content: space-between; gap: 1rem; padding: 1rem; } .ds-migration-catalogue table { width: 100%; border-collapse: collapse; } .ds-migration-catalogue th, .ds-migration-catalogue td { padding: .75rem 1rem; border-block: 1px solid #c7cdc7; text-align: left; } .ds-migration-catalogue td:first-child { font-family: ui-monospace, monospace; }"
     }
   ],
   "narrative": {

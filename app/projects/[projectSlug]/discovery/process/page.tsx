@@ -202,6 +202,7 @@ export default async function ProjectProcessPage({
             'overview',
             'discovery',
             'scope-decisions',
+            'data-migration',
             'activity',
           ]}
           basePath={`/projects/${projectSlug}`}

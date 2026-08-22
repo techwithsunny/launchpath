@@ -58,6 +58,7 @@ export default async function PublicProjectRecordPage({
             'overview',
             'discovery',
             'scope-decisions',
+            'data-migration',
             'activity',
           ]}
           basePath={`/projects/${projectSlug}`}

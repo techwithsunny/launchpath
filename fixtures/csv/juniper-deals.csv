@@ -1,0 +1,4 @@
+external_id,name,organisation_id,amount,close_date
+DEAL-001,Fictional analytics renewal,ORG-001,12000,2026-09-30
+DEAL-002,Synthetic operations rollout,ORG-002,8500,30/09/2026
+DEAL-003,Example expansion,ORG-003,12k,2026-10-15

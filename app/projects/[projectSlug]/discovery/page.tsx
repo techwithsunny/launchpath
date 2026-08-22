@@ -259,6 +259,7 @@ export default async function ProjectDiscoveryPage({
             'overview',
             'discovery',
             'scope-decisions',
+            'data-migration',
             'activity',
           ]}
           basePath={`/projects/${projectSlug}`}

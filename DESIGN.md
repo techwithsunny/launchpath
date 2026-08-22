@@ -287,6 +287,15 @@ with the append-only approval statement and actor; open records explicitly say
 that approval history has not begun. Selected options may use the ready tonal
 field, but the full record remains flat.
 
+### Migration specification catalogues
+
+Data migration begins with a cover register and one dark technical boundary band
+for upload constraints. Published target objects use flat schema tables in
+labelled, focusable horizontal-scroll regions; files use metadata ledgers for
+shape, size, checksum, expiry, and deliberate edge cases. Monospace is reserved
+for field names and checksum fragments. Raw contents and storage keys never
+appear in the public catalogue.
+
 ### Panels and tables
 
 Panels are paper surfaces with one-pixel ledger borders and 1.5rem internal

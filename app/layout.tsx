@@ -23,7 +23,7 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-configuration-decision-register-wp-2-4"
+          data-design-contract="launchpath-data-migration-catalogue-wp-3-1"
           dangerouslySetInnerHTML={{
             __html: `<!--
 THESIS: Scope is an immutable baseline book, not a mutable checklist whose history disappears.

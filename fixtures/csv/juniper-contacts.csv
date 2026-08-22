@@ -1,0 +1,4 @@
+external_id,given_name,family_name,email,organisation_id
+CON-001,Avery,Stone,avery.stone@paperkite.example,ORG-001
+CON-002,Zoë,Quill,zoe.quill@fablefinch.example,ORG-002
+CON-003,Ravi,Meadow,ravi.meadow@northstar.example,ORG-003
