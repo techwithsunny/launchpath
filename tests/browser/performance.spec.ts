@@ -33,3 +33,20 @@ for (const route of seededRoutes) {
     expect(profile.durationMilliseconds).toBeLessThanOrEqual(5_000);
   });
 }
+
+test('synthetic uptime journey reaches deterministic readiness', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('a[href="/projects/juniper-metrics"]').first().click();
+  await expect(page).toHaveURL(/\/projects\/juniper-metrics$/);
+  await page
+    .locator('a[href="/projects/juniper-metrics/go-live"]')
+    .first()
+    .click();
+  await expect(page).toHaveURL(/\/projects\/juniper-metrics\/go-live$/);
+  await expect(
+    page.getByRole('heading', { level: 1, name: '91' }),
+  ).toBeVisible();
+  await expect(page.getByText('Final readiness score')).toBeVisible();
+});
