@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-delivery-plan-wp-5-2"
+          data-design-contract="launchpath-training-adoption-wp-5-3"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Delivery status is a consequence of dated, owned, dependency-linked records—not a label selected for the presentation.
+THESIS: Training proves preparation; adoption proves changed behaviour. Their evidence and mathematics never collapse into one progress number.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Read the operating rollups, follow the derived milestone line through dependencies, inspect tasks by workstream, then audit risk triggers and response plans.
-FIRST VIEWPORT: The record-derived status thesis and overdue/critical rollups lead directly into the six-step milestone line.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-2-no-roll. Signature interaction: the milestone line exposes target, forecast, actual, owner, dependency, and derived status together.
+STORY: Compare training completion with separately defined adoption outcomes, audit two cohort sessions, reconcile four requirement links, then read five sourced sample trends.
+FIRST VIEWPORT: A split evidence cover contrasts 83% training completion against five independently defined adoption outcomes before either ledger begins.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-3-no-roll. Signature interaction: the split cover keeps preparation evidence and behavioural outcome evidence physically and mathematically distinct.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

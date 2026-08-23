@@ -412,6 +412,7 @@ export default async function ProjectOverviewPage({
             'integrations',
             'uat',
             'go-live',
+            'training-adoption',
             'plan',
             'activity',
           ]}

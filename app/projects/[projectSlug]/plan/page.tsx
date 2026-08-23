@@ -234,6 +234,11 @@ export default async function PlanPage({
               ))}
             </ol>
           </section>
+          <p className="uat-next-link">
+            <Link href={`/projects/${projectSlug}/training-adoption`}>
+              Open training and adoption →
+            </Link>
+          </p>
         </article>
       </main>
       <SiteFooter />

@@ -12,6 +12,7 @@ import { seedJuniperReconciliation } from './seeds/juniper-reconciliation';
 import { seedJuniperReadiness } from './seeds/juniper-readiness';
 import { seedJuniperScope } from './seeds/juniper-scope';
 import { seedJuniperSignOff } from './seeds/juniper-sign-off';
+import { seedJuniperTrainingAdoption } from './seeds/juniper-training-adoption';
 import { seedJuniperValidation } from './seeds/juniper-validation';
 import { seedJuniperUat } from './seeds/juniper-uat';
 
@@ -77,6 +78,10 @@ try {
   const planResult = await seedJuniperPlan(client.db);
   console.log(
     `Juniper plan seed ${planResult.status} at version ${planResult.version}.`,
+  );
+  const trainingAdoptionResult = await seedJuniperTrainingAdoption(client.db);
+  console.log(
+    `Juniper training/adoption seed ${trainingAdoptionResult.status} at version ${trainingAdoptionResult.version}.`,
   );
 } finally {
   await client.close();
