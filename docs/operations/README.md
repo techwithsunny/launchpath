@@ -1,5 +1,9 @@
 # Operations
 
+- [Database setup, migration, backup, and restore](database.md)
+- [Abuse response](abuse-response.md)
+- [Security incident response](incident-response.md)
+
 LaunchPath has no hosted runtime, database, object store, background worker, or
 production data in WP-0.2. Current operations are limited to local development
 and GitHub Actions verification.

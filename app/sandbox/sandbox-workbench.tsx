@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from 'react';
 
-import type { SandboxMutation, SandboxSource } from '../../domain/demo-sandbox';
+import {
+  sandboxExpiryNotice,
+  type SandboxMutation,
+  type SandboxSource,
+} from '../../domain/demo-sandbox';
 import type { SandboxSession } from '../../modules/sandbox/service';
 
 type SessionPayload = { session: SandboxSession };
@@ -140,11 +144,18 @@ export function SandboxWorkbench() {
     );
 
   const { snapshot } = session;
+  const expiryNotice = sandboxExpiryNotice(
+    new Date(session.expiresAt),
+    new Date(),
+  );
   return (
     <section className="sandbox-session" aria-labelledby="sandbox-title">
       <div className="sandbox-banner" role="status">
         <strong>Disposable demo copy</strong>
-        <span>Expires {new Date(session.expiresAt).toLocaleString()}</span>
+        <span>
+          {expiryNotice === 'expires-soon' ? 'Expires soon · ' : 'Expires '}
+          {new Date(session.expiresAt).toLocaleString()}
+        </span>
         <span>Canonical seed unchanged</span>
       </div>
       <header className="sandbox-session-header">

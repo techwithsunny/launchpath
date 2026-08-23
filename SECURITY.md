@@ -17,8 +17,9 @@ not include credentials, real customer data, or exploit data in public channels.
 ## Supported versions
 
 LaunchPath is pre-release software. Only the latest commit on `main` receives
-security fixes. There is no production deployment and no real customer data is
-accepted at this stage.
+security fixes. Public portfolio surfaces accept synthetic data only; real
+customer, personal, regulated, confidential, or proprietary data is out of
+scope.
 
 ## Scope and response
 
@@ -28,3 +29,8 @@ bypass, and audit-record tampering. The maintainer will acknowledge a complete
 report, assess severity, coordinate a fix privately, and disclose after
 remediation when appropriate. No fixed response-time SLA is promised for this
 portfolio-stage project.
+
+The maintainer targets an acknowledgement within three business days and a
+severity assessment within seven, but these are targets rather than contractual
+SLAs. See `docs/security/threat-model.md` for current controls and residual
+risks.

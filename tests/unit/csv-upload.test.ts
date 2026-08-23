@@ -28,6 +28,12 @@ describe('CSV upload boundary', () => {
     [{ ...valid, mimeType: 'application/octet-stream' }, 'MIME type'],
     [{ ...valid, syntheticDataDeclared: false }, 'declaration'],
     [{ ...valid, bytes: new Uint8Array([0xc3, 0x28]) }, 'UTF-8'],
+    [{ ...valid, bytes: new Uint8Array([0x1f, 0x8b, 0x08]) }, 'Compressed'],
+    [
+      { ...valid, bytes: new Uint8Array([0x50, 0x4b, 0x03, 0x04]) },
+      'Compressed',
+    ],
+    [{ ...valid, bytes: encode('a,b\n1,evil\0cell\n') }, 'NUL'],
     [{ ...valid, bytes: encode('a,b\n1\n') }, 'consistent column'],
   ])('fails unsafe upload input with a useful error', (input, message) => {
     expect(validateCsvUpload(input as typeof valid)).toMatchObject({

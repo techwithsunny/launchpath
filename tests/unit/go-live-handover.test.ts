@@ -48,4 +48,22 @@ describe('go-live records and safe handover exports', () => {
     expect(csv).toContain('FICTIONAL DATA ONLY');
     expect(csv).toContain("'=IMPORTXML()");
   });
+
+  it.each(['=1+1', '+1+1', '-1+1', '@SUM(A1)', '  =HYPERLINK()'])(
+    'neutralises the spreadsheet formula prefix in %s',
+    (value) => {
+      const csv = buildSafeHandoverCsv(
+        [
+          {
+            section: 'Synthetic',
+            item: 'Formula probe',
+            value,
+            version: 'v1',
+          },
+        ],
+        'FICTIONAL DATA ONLY',
+      );
+      expect(csv).toContain(`'${value}`);
+    },
+  );
 });
