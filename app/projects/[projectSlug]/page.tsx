@@ -164,8 +164,8 @@ function OverviewContent({
           <div>
             <dt>Readiness</dt>
             <dd>
-              <StatusBadge tone="planned">
-                {overview.readiness.label}
+              <StatusBadge tone="ready">
+                {overview.readiness.score} · {overview.readiness.label}
               </StatusBadge>
             </dd>
           </div>
@@ -356,10 +356,15 @@ function OverviewContent({
         className="readiness-placeholder"
         aria-label="Readiness calculation status"
       >
-        <StatusBadge tone="planned">Planned calculation</StatusBadge>
+        <StatusBadge tone="ready">Current calculation</StatusBadge>
         <div>
-          <h2>{overview.readiness.label}</h2>
+          <h2>
+            {overview.readiness.score} · {overview.readiness.label}
+          </h2>
           <p>{overview.readiness.explanation}</p>
+          <Link href="/projects/juniper-metrics/go-live">
+            Inspect every point →
+          </Link>
         </div>
       </aside>
     </>
@@ -387,6 +392,9 @@ export default async function ProjectOverviewPage({
             'discovery',
             'scope-decisions',
             'data-migration',
+            'integrations',
+            'uat',
+            'go-live',
             'activity',
           ]}
           basePath="/projects/juniper-metrics"

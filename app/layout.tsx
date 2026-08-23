@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-sign-off-wp-4-4"
+          data-design-contract="launchpath-readiness-engine-wp-5-1"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Acceptance is an explicit, versioned human statement—not a status inferred from passing evidence or elapsed time.
+THESIS: A readiness number earns trust only when every point, denominator exception, gate, cap, and changed record is explainable.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Confirm the configured roles and current scope version, inspect each explicit statement, then audit the retained superseding sequence.
-FIRST VIEWPORT: The explicit-acceptance thesis and complete gate lead into the policy strip and two required signer records.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-4-no-roll. Signature interaction: the invalidated customer signature remains visible beside its superseding event and re-signature.
+STORY: Read the final score and 64-to-91 evidence story, reconcile raw score through caps, expand seven weighted dimensions, then inspect four changed records.
+FIRST VIEWPORT: The final 91 and its evidence-led change lead directly to the raw/cap/final proof strip.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-1-no-roll. Signature interaction: every dimension ships expanded with its supporting records and denominator treatment.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

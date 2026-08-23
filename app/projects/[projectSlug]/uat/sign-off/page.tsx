@@ -176,6 +176,11 @@ export default async function SignOffPage({
               ))}
             </ol>
           </section>
+          <p className="uat-next-link">
+            <Link href={`/projects/${projectSlug}/go-live`}>
+              Open go-live readiness →
+            </Link>
+          </p>
         </article>
       </main>
       <SiteFooter />
