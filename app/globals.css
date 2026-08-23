@@ -5816,6 +5816,310 @@ svg {
   }
 }
 
+/* WP-6.4 portfolio case study */
+.case-study {
+  max-width: var(--content-width);
+  margin-inline: auto;
+  padding: clamp(2rem, 7vw, 7rem) var(--page-gutter);
+}
+
+.case-study-hero {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  align-items: end;
+  padding-bottom: clamp(3rem, 8vw, 7rem);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.case-study-hero h1 {
+  max-width: 10ch;
+  margin: var(--space-4) 0 0;
+  font-size: clamp(3.7rem, 9vw, 8.4rem);
+  line-height: 0.84;
+  letter-spacing: -0.07em;
+}
+
+.case-study-hero__summary {
+  display: grid;
+  gap: var(--space-5);
+  align-content: end;
+}
+
+.case-study-hero__summary > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(1.05rem, 2vw, 1.35rem);
+}
+
+.case-study-actions,
+.case-study-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.case-study-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: clamp(4rem, 10vw, 9rem);
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.case-study-facts div {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border-right: 1px solid var(--line);
+}
+
+.case-study-facts div:last-child {
+  border-right: 0;
+}
+
+.case-study-facts strong {
+  color: var(--evergreen);
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 0.8;
+}
+
+.case-study-facts span {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.case-study-section {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-bottom: clamp(5rem, 12vw, 11rem);
+}
+
+.case-study-section > header h2,
+.case-study-captures h2,
+.case-study-columns h2,
+.deployment-record h2 {
+  max-width: 13ch;
+  margin: var(--space-3) 0 0;
+  font-size: clamp(2.4rem, 6vw, 5.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.05em;
+}
+
+.case-study-section > header > p:last-child,
+.case-study-captures > div > p:last-child,
+.case-study-columns article > p:not(.eyebrow) {
+  max-width: 44rem;
+  color: var(--muted);
+}
+
+.case-study-architecture ol {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+  list-style: none;
+}
+
+.case-study-architecture li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.case-study-architecture li > span {
+  color: var(--evergreen);
+  font-weight: 850;
+}
+
+.case-study-architecture li strong {
+  font-size: 1.3rem;
+}
+
+.case-study-architecture li p {
+  margin: var(--space-1) 0 0;
+  color: var(--muted);
+}
+
+.case-study-links a,
+.case-study-verification > a,
+.case-study-columns a,
+.deployment-record a {
+  color: var(--evergreen);
+  font-weight: 800;
+}
+
+.case-study-tradeoffs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: var(--line-strong);
+}
+
+.case-study-tradeoffs article {
+  min-height: 17rem;
+  padding: var(--space-5);
+  background: var(--paper);
+}
+
+.case-study-tradeoffs h3 {
+  margin: 0;
+  font-size: 1.7rem;
+}
+
+.case-study-tradeoffs p {
+  color: var(--muted);
+}
+
+.case-study-captures {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(12rem, 0.3fr);
+  gap: var(--space-4);
+  margin-bottom: clamp(5rem, 12vw, 11rem);
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.case-study-captures > div {
+  grid-column: 1 / -1;
+}
+
+.case-study-captures > div > p:last-child {
+  color: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.case-study-capture {
+  align-self: end;
+  margin: 0;
+}
+
+.case-study-capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+}
+
+.case-study-capture figcaption {
+  padding-top: var(--space-2);
+  color: color-mix(in srgb, var(--paper) 62%, transparent);
+  font-size: 0.8rem;
+}
+
+.case-study-verification ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--line-strong);
+  list-style: none;
+}
+
+.case-study-verification li {
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--line);
+  font-weight: 750;
+}
+
+.case-study-verification li::before {
+  content: '✓';
+  margin-right: var(--space-3);
+  color: var(--evergreen);
+}
+
+.case-study-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: clamp(5rem, 12vw, 11rem);
+  border: 1px solid var(--line-strong);
+}
+
+.case-study-columns article {
+  min-height: 26rem;
+  padding: clamp(1.5rem, 5vw, 4rem);
+}
+
+.case-study-columns article + article {
+  border-left: 1px solid var(--line-strong);
+  background: var(--canvas-soft);
+}
+
+.deployment-record {
+  display: grid;
+  gap: clamp(2rem, 6vw, 6rem);
+  margin-bottom: clamp(5rem, 12vw, 10rem);
+  padding: clamp(1.5rem, 5vw, 4rem);
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.deployment-record dl {
+  margin: 0;
+  border-top: 1px solid color-mix(in srgb, var(--paper) 36%, transparent);
+}
+
+.deployment-record dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 0.3fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--paper) 24%, transparent);
+}
+
+.deployment-record dt {
+  color: color-mix(in srgb, var(--paper) 68%, transparent);
+}
+
+.deployment-record dd {
+  margin: 0;
+  font-weight: 800;
+}
+
+.deployment-record a {
+  color: var(--paper);
+}
+
+@media (min-width: 64rem) {
+  .case-study-hero,
+  .case-study-section,
+  .deployment-record {
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 0.72fr);
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .case-study-actions .button {
+    width: 100%;
+  }
+
+  .case-study-facts,
+  .case-study-tradeoffs,
+  .case-study-captures,
+  .case-study-columns {
+    grid-template-columns: 1fr;
+  }
+
+  .case-study-facts div {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .case-study-captures > div {
+    grid-column: auto;
+  }
+
+  .case-study-columns article + article {
+    border-top: 1px solid var(--line-strong);
+    border-left: 0;
+  }
+
+  .deployment-record dl > div {
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+  }
+}
+
 /* WP-6.3 guided implementation tour */
 .project-tour-link {
   margin: var(--space-5) auto 0;
