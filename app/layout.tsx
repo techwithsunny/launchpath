@@ -42,14 +42,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html data-scroll-behavior="smooth" lang="en">
       <body>
         <template
-          data-design-contract="launchpath-public-release-wp-7-4"
+          data-design-contract="launchpath-evidence-corpus-wp-8-1"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A public portfolio release earns trust when its source commit, deploy boundary, metadata, operational checks, limitations, and rollback path agree.
+THESIS: An implementation copilot can become trustworthy only when approved evidence is canonical, versioned, lineage-preserving, and permission-filtered before retrieval or a model exists.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Arrive from search or a shared preview, explore either fictional seed without authentication, inspect the deployment commit, and verify that a release can be promoted or rolled back without obscuring what is still planned.
-FIRST VIEWPORT: Product title, description, canonical origin, icon, and social image introduce the same evidence-led world before the application shell appears.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-7-4-no-roll. Signature interaction: repository commit, deployment URL, health response, public smoke journey, and release record resolve to one reviewed candidate.
+STORY: Approve a bounded source record, normalize it to plain text, version and chunk it with access metadata, supersede or delete it without losing lineage, and prove another workspace receives zero candidates.
+FIRST VIEWPORT: The product surface remains unchanged because WP-8.1 creates no copilot claim, prompt box, answer, retrieval, embedding, or model call.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-8-1-no-roll. Signature interaction: source record, document version, chunk, scope, permission tags, timestamp, and deep link remain one inspectable evidence chain.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

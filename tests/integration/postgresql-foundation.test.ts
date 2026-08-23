@@ -15,7 +15,9 @@ import {
   workspaceId,
 } from '../../domain/contracts';
 import { deterministicId } from '../../domain/determinism';
+import type { ApprovedCorpusRecord } from '../../domain/evidence-corpus';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
+import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import {
@@ -24,6 +26,8 @@ import {
   changeRequests,
   configurationDecisionOptions,
   configurationDecisions,
+  corpusChunks,
+  corpusDocuments,
   customers,
   dataSources,
   dataUploads,
@@ -41,6 +45,7 @@ import {
   tasks,
   workspaces,
 } from '../../db/schema';
+import { CorpusIngestionService } from '../../modules/copilot/corpus-ingestion';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from '../../db/seeds/juniper-data-migration';
@@ -173,6 +178,8 @@ describe.sequential('PostgreSQL foundation', () => {
         'configuration_decision_options',
         'configuration_decision_requirements',
         'configuration_decisions',
+        'corpus_chunks',
+        'corpus_documents',
         'customers',
         'data_sources',
         'data_uploads',
@@ -780,5 +787,185 @@ describe.sequential('PostgreSQL foundation', () => {
           status: 'validated',
         }),
     ).rejects.toThrow();
+  });
+
+  it('ingests a versioned permission-aware corpus with scoped active reads and durable lineage', async () => {
+    const repository = new PostgresCorpusRepository(database().db);
+    const service = new CorpusIngestionService(repository);
+    const record = (
+      workspace: string,
+      project: string,
+      version: number,
+      body: string,
+      visibility: ApprovedCorpusRecord['visibility'] = 'workspace',
+    ): ApprovedCorpusRecord => ({
+      workspaceId: workspace,
+      projectId: project,
+      entityType: 'requirement',
+      entityId: 'requirement_shared_corpus_fixture',
+      entityVersion: version,
+      title: `Synthetic scoped requirement v${version}`,
+      body,
+      sourcePath: `/projects/${workspace === workspaceAlphaId ? 'fictional-alpha' : 'fictional-beta'}`,
+      occurredAt: `2026-08-23T0${version}:00:00.000Z`,
+      approvedAt: `2026-08-23T0${version}:05:00.000Z`,
+      visibility,
+      permissionTags: visibility === 'workspace' ? ['copilot-evaluator'] : [],
+    });
+    const alphaV1 = await service.ingest(
+      record(
+        workspaceAlphaId,
+        projectAlphaId,
+        1,
+        'Alpha evidence is isolated and visibly synthetic.',
+      ),
+      '2026-08-23T09:00:00.000Z',
+    );
+    await expect(
+      service.ingest(
+        record(
+          workspaceAlphaId,
+          projectAlphaId,
+          2,
+          'Invalid indexing time must fail before persistence.',
+        ),
+        'not-a-timestamp',
+      ),
+    ).rejects.toThrow('canonical UTC ISO');
+    await expect(
+      service.ingest(
+        record(
+          workspaceAlphaId,
+          projectAlphaId,
+          1,
+          'Alpha evidence is isolated and visibly synthetic.',
+        ),
+        '2026-08-23T09:10:00.000Z',
+      ),
+    ).resolves.toMatchObject({ status: 'current' });
+    const beta = await service.ingest(
+      record(
+        workspaceBetaId,
+        projectBetaId,
+        1,
+        'Beta evidence must never cross into Alpha candidates.',
+        'public',
+      ),
+      '2026-08-23T09:00:00.000Z',
+    );
+    const alphaContext = {
+      workspaceId: workspaceAlphaId,
+      projectId: projectAlphaId,
+      principalKind: 'workspace-member' as const,
+      permissionTags: ['copilot-evaluator'],
+    };
+    const alphaCandidates = await service.listAccessible(alphaContext);
+    expect(alphaCandidates).not.toHaveLength(0);
+    expect(
+      alphaCandidates.every(
+        ({ chunk }) => chunk.workspaceId === workspaceAlphaId,
+      ),
+    ).toBe(true);
+    const betaCandidates = await service.listAccessible({
+      ...alphaContext,
+      workspaceId: workspaceBetaId,
+      projectId: projectBetaId,
+      principalKind: 'public-visitor',
+      permissionTags: [],
+    });
+    expect(betaCandidates).not.toHaveLength(0);
+    const betaChunkId = betaCandidates[0]?.chunk.id ?? 'missing';
+    await expect(
+      service.lineage(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        betaChunkId,
+      ),
+    ).resolves.toBeNull();
+    expect(beta.documentId).not.toBe(alphaV1.documentId);
+
+    await expect(
+      service.reindex(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        alphaV1.documentId,
+        '2026-08-23T09:20:00.000Z',
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      service.reindex(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        alphaV1.documentId,
+        '2026-08-23T09:20:00.000Z',
+      ),
+    ).resolves.toBe(true);
+    const alphaV1Chunk = (await service.listAccessible(alphaContext))[0]?.chunk;
+    expect(alphaV1Chunk?.indexedAt).toBe('2026-08-23T09:20:00.000Z');
+    const alphaV2 = await service.ingest(
+      record(
+        workspaceAlphaId,
+        projectAlphaId,
+        2,
+        'Alpha evidence v2 supersedes v1 without erasing lineage.',
+      ),
+      '2026-08-23T10:00:00.000Z',
+    );
+    const activeAfterSupersession = await service.listAccessible(alphaContext);
+    expect(
+      activeAfterSupersession.every(
+        ({ document }) => document.entityVersion === 2,
+      ),
+    ).toBe(true);
+    await expect(
+      service.lineage(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        alphaV1Chunk?.id ?? 'missing',
+      ),
+    ).resolves.toMatchObject({
+      entityId: 'requirement_shared_corpus_fixture',
+      entityVersion: 1,
+      state: 'superseded',
+      sourcePath: '/projects/fictional-alpha',
+    });
+
+    const [activeDocument] = await database()
+      .db.select()
+      .from(corpusDocuments)
+      .where(eq(corpusDocuments.id, alphaV2.documentId));
+    expect(activeDocument).toBeDefined();
+    await expect(
+      database()
+        .db.insert(corpusDocuments)
+        .values({
+          ...activeDocument!,
+          id: 'corpus_document_second_active_fixture',
+          entityVersion: 3,
+          contentChecksum: `sha256:${'0'.repeat(64)}`,
+        }),
+    ).rejects.toThrow();
+
+    await expect(
+      service.delete(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        alphaV2.documentId,
+        '2026-08-23T11:00:00.000Z',
+      ),
+    ).resolves.toBe(true);
+    await expect(
+      service.delete(
+        { workspaceId: workspaceAlphaId, projectId: projectAlphaId },
+        alphaV2.documentId,
+        '2026-08-23T11:00:00.000Z',
+      ),
+    ).resolves.toBe(true);
+    await expect(service.listAccessible(alphaContext)).resolves.toHaveLength(0);
+    const retainedChunks = await database()
+      .db.select()
+      .from(corpusChunks)
+      .where(eq(corpusChunks.documentId, alphaV2.documentId));
+    expect(retainedChunks).not.toHaveLength(0);
+    const [deletedDocument] = await database()
+      .db.select()
+      .from(corpusDocuments)
+      .where(eq(corpusDocuments.id, alphaV2.documentId));
+    expect(deletedDocument?.state).toBe('deleted');
   });
 });

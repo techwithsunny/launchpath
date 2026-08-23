@@ -13,6 +13,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   varchar,
 } from 'drizzle-orm/pg-core';
 
@@ -2700,6 +2701,143 @@ export const demoSandboxRateLimits = pgTable(
       'demo_sandbox_rate_limits_attempts_positive',
       sql`${table.attempts} > 0`,
     ),
+  ],
+);
+
+export const corpusDocuments = pgTable(
+  'corpus_documents',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    entityType: varchar('entity_type', { length: 100 }).notNull(),
+    entityId: identifier('entity_id').notNull(),
+    entityVersion: integer('entity_version').notNull(),
+    title: varchar('title', { length: 240 }).notNull(),
+    canonicalText: text('canonical_text').notNull(),
+    sourcePath: varchar('source_path', { length: 500 }).notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    approvedAt: occurredAt('approved_at').notNull(),
+    indexedAt: occurredAt('indexed_at').notNull(),
+    visibility: varchar('visibility', { length: 20 }).notNull(),
+    permissionTags: jsonb('permission_tags')
+      .$type<readonly string[]>()
+      .notNull(),
+    contentChecksum: varchar('content_checksum', { length: 71 }).notNull(),
+    state: varchar('state', { length: 20 }).notNull(),
+    isPromptInjectionFixture: boolean('is_prompt_injection_fixture')
+      .notNull()
+      .default(false),
+    supersededAt: occurredAt('superseded_at'),
+    deletedAt: occurredAt('deleted_at'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'corpus_documents_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('corpus_documents_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('corpus_documents_entity_version_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.entityType,
+      table.entityId,
+      table.entityVersion,
+    ),
+    uniqueIndex('corpus_documents_one_active_entity_idx')
+      .on(table.workspaceId, table.projectId, table.entityType, table.entityId)
+      .where(sql`${table.state} = 'active'`),
+    check(
+      'corpus_documents_entity_version_positive',
+      sql`${table.entityVersion} > 0`,
+    ),
+    check(
+      'corpus_documents_visibility_supported',
+      sql`${table.visibility} IN ('public','workspace')`,
+    ),
+    check(
+      'corpus_documents_state_supported',
+      sql`${table.state} IN ('active','superseded','deleted')`,
+    ),
+    check(
+      'corpus_documents_checksum_sha256',
+      sql`${table.contentChecksum} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'corpus_documents_text_not_empty',
+      sql`length(trim(${table.canonicalText})) > 0`,
+    ),
+  ],
+);
+
+export const corpusChunks = pgTable(
+  'corpus_chunks',
+  {
+    id: identifier('id').primaryKey(),
+    documentId: identifier('document_id').notNull(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    ordinal: integer('ordinal').notNull(),
+    text: text('text').notNull(),
+    entityType: varchar('entity_type', { length: 100 }).notNull(),
+    entityId: identifier('entity_id').notNull(),
+    entityVersion: integer('entity_version').notNull(),
+    sourcePath: varchar('source_path', { length: 500 }).notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    indexedAt: occurredAt('indexed_at').notNull(),
+    visibility: varchar('visibility', { length: 20 }).notNull(),
+    permissionTags: jsonb('permission_tags')
+      .$type<readonly string[]>()
+      .notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'corpus_chunks_scoped_document_fk',
+      columns: [table.workspaceId, table.projectId, table.documentId],
+      foreignColumns: [
+        corpusDocuments.workspaceId,
+        corpusDocuments.projectId,
+        corpusDocuments.id,
+      ],
+    }).onDelete('cascade'),
+    unique('corpus_chunks_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('corpus_chunks_document_ordinal_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.documentId,
+      table.ordinal,
+    ),
+    index('corpus_chunks_scope_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.entityType,
+      table.entityId,
+    ),
+    check('corpus_chunks_ordinal_positive', sql`${table.ordinal} > 0`),
+    check(
+      'corpus_chunks_entity_version_positive',
+      sql`${table.entityVersion} > 0`,
+    ),
+    check(
+      'corpus_chunks_visibility_supported',
+      sql`${table.visibility} IN ('public','workspace')`,
+    ),
+    check('corpus_chunks_text_not_empty', sql`length(trim(${table.text})) > 0`),
   ],
 );
 

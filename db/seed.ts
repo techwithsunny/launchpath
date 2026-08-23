@@ -17,6 +17,7 @@ import { seedJuniperTrainingAdoption } from './seeds/juniper-training-adoption';
 import { seedJuniperValidation } from './seeds/juniper-validation';
 import { seedJuniperUat } from './seeds/juniper-uat';
 import { seedNorthstarFreight } from './seeds/northstar-freight';
+import { seedEvidenceCorpus } from './seeds/evidence-corpus';
 
 const client = createDatabaseClient(readDatabaseUrl());
 
@@ -92,6 +93,10 @@ try {
   const northstarResult = await seedNorthstarFreight(client.db);
   console.log(
     `Northstar Freight seed ${northstarResult.status} at version ${northstarResult.version}.`,
+  );
+  const corpusResult = await seedEvidenceCorpus(client.db);
+  console.log(
+    `Evidence corpus seed ${corpusResult.status} at version ${corpusResult.version}.`,
   );
 } finally {
   await client.close();
