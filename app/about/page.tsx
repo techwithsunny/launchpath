@@ -72,7 +72,7 @@ export default function AboutPage() {
       <main className="case-study" id="main-content">
         <header className="case-study-hero">
           <div>
-            <StatusBadge tone="ready">M1–M6 implemented</StatusBadge>
+            <StatusBadge tone="ready">M1–M7 release candidate</StatusBadge>
             <h1>A control tower that refuses to guess.</h1>
           </div>
           <div className="case-study-hero__summary">
@@ -254,9 +254,10 @@ export default function AboutPage() {
             <h2>What is still planned.</h2>
             <p>
               Authenticated workspaces, live provider integrations, public
-              sandbox uploads, production observability, and deployment
-              hardening are not claimed here. M7 ships release hardening; M8
-              begins the optional read-only evidence copilot.
+              sandbox uploads, and durable hosted telemetry export are not
+              claimed here. The Vercel and Neon release topology is selected;
+              promotion still requires a reviewed green main commit and hosted
+              environment setup. M8 is the optional read-only evidence copilot.
             </p>
             <a
               href={`${repositoryUrl}/blob/main/roadmap.md`}
@@ -298,7 +299,8 @@ export default function AboutPage() {
             <div>
               <dt>Release status</dt>
               <dd>
-                M1–M6 shipped in this build; production release is WP-7.4.
+                v0.7.0-beta.1 · M1–M7 implemented; public promotion requires a
+                reviewed green main commit.
               </dd>
             </div>
           </dl>
