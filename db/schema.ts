@@ -431,6 +431,11 @@ export const milestones = pgTable(
       ],
     }).onDelete('restrict'),
     unique('milestones_workspace_id_id_unique').on(table.workspaceId, table.id),
+    unique('milestones_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
     index('milestones_workspace_project_idx').on(
       table.workspaceId,
       table.projectId,
@@ -484,6 +489,11 @@ export const tasks = pgTable(
       ],
     }).onDelete('restrict'),
     unique('tasks_workspace_id_id_unique').on(table.workspaceId, table.id),
+    unique('tasks_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
     index('tasks_workspace_project_idx').on(table.workspaceId, table.projectId),
     check('tasks_version_positive', sql`${table.version} > 0`),
   ],
@@ -531,6 +541,78 @@ export const risks = pgTable(
     index('risks_workspace_project_idx').on(table.workspaceId, table.projectId),
     check('risks_probability_range', sql`${table.probability} between 1 and 5`),
     check('risks_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const milestoneDependencies = pgTable(
+  'milestone_dependencies',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    milestoneId: identifier('milestone_id').notNull(),
+    dependsOnMilestoneId: identifier('depends_on_milestone_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'milestone_dependencies_scoped_milestone_fk',
+      columns: [table.workspaceId, table.projectId, table.milestoneId],
+      foreignColumns: [
+        milestones.workspaceId,
+        milestones.projectId,
+        milestones.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'milestone_dependencies_scoped_parent_fk',
+      columns: [table.workspaceId, table.projectId, table.dependsOnMilestoneId],
+      foreignColumns: [
+        milestones.workspaceId,
+        milestones.projectId,
+        milestones.id,
+      ],
+    }).onDelete('restrict'),
+    unique('milestone_dependencies_edge_unique').on(
+      table.milestoneId,
+      table.dependsOnMilestoneId,
+    ),
+    check(
+      'milestone_dependencies_not_self',
+      sql`${table.milestoneId} <> ${table.dependsOnMilestoneId}`,
+    ),
+  ],
+);
+
+export const taskDependencies = pgTable(
+  'task_dependencies',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    taskId: identifier('task_id').notNull(),
+    dependsOnTaskId: identifier('depends_on_task_id').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'task_dependencies_scoped_task_fk',
+      columns: [table.workspaceId, table.projectId, table.taskId],
+      foreignColumns: [tasks.workspaceId, tasks.projectId, tasks.id],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'task_dependencies_scoped_parent_fk',
+      columns: [table.workspaceId, table.projectId, table.dependsOnTaskId],
+      foreignColumns: [tasks.workspaceId, tasks.projectId, tasks.id],
+    }).onDelete('restrict'),
+    unique('task_dependencies_edge_unique').on(
+      table.taskId,
+      table.dependsOnTaskId,
+    ),
+    check(
+      'task_dependencies_not_self',
+      sql`${table.taskId} <> ${table.dependsOnTaskId}`,
+    ),
   ],
 );
 

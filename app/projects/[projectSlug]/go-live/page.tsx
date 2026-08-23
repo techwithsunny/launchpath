@@ -190,6 +190,11 @@ export default async function GoLivePage({
               {workspace.current.explanation.join(' ')}
             </p>
           </section>
+          <p className="uat-next-link">
+            <Link href={`/projects/${projectSlug}/plan`}>
+              Open delivery plan →
+            </Link>
+          </p>
         </article>
       </main>
       <SiteFooter />

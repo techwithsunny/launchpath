@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-readiness-engine-wp-5-1"
+          data-design-contract="launchpath-delivery-plan-wp-5-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A readiness number earns trust only when every point, denominator exception, gate, cap, and changed record is explainable.
+THESIS: Delivery status is a consequence of dated, owned, dependency-linked records—not a label selected for the presentation.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Read the final score and 64-to-91 evidence story, reconcile raw score through caps, expand seven weighted dimensions, then inspect four changed records.
-FIRST VIEWPORT: The final 91 and its evidence-led change lead directly to the raw/cap/final proof strip.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-1-no-roll. Signature interaction: every dimension ships expanded with its supporting records and denominator treatment.
+STORY: Read the operating rollups, follow the derived milestone line through dependencies, inspect tasks by workstream, then audit risk triggers and response plans.
+FIRST VIEWPORT: The record-derived status thesis and overdue/critical rollups lead directly into the six-step milestone line.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-2-no-roll. Signature interaction: the milestone line exposes target, forecast, actual, owner, dependency, and derived status together.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

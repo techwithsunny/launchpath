@@ -172,6 +172,23 @@ function OverviewContent({
         </dl>
       </section>
 
+      <section
+        className="overview-operating-rollups"
+        aria-label="Operating risk rollups"
+      >
+        <p>
+          <span>Overdue customer actions</span>
+          <strong>{overview.summary.overdueCustomerActionCount}</strong>
+        </p>
+        <p>
+          <span>Unowned critical risks</span>
+          <strong>{overview.summary.unownedCriticalRiskCount}</strong>
+        </p>
+        <Link href={`/projects/${overview.slug}/plan`}>
+          Inspect the delivery plan →
+        </Link>
+      </section>
+
       <section className="blocker-record" aria-labelledby="blocker-title">
         <div>
           <StatusBadge tone="blocked">
@@ -395,6 +412,7 @@ export default async function ProjectOverviewPage({
             'integrations',
             'uat',
             'go-live',
+            'plan',
             'activity',
           ]}
           basePath="/projects/juniper-metrics"
