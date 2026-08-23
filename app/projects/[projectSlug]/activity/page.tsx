@@ -7,18 +7,21 @@ import { ProjectNavigation } from '@/components/shell/project-navigation';
 import { EmptyState } from '@/components/ui/primitives';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
+import { northstarFreightSeed } from '@/fixtures/northstar-freight';
 import type { ProjectAuditTimeline } from '@/modules/audit/timeline';
 
 import { getPublicProjectActivity } from './data';
 
 export const metadata: Metadata = {
-  title: 'Juniper Metrics activity',
+  title: 'Project activity',
   description:
-    'Append-only, human-readable audit history for the fictional Juniper Metrics implementation.',
+    'Append-only, human-readable audit history for a fictional LaunchPath implementation.',
 };
 
 export function generateStaticParams() {
-  return [{ projectSlug: juniperMetricsSeed.project.slug }];
+  return [juniperMetricsSeed, northstarFreightSeed].map((seed) => ({
+    projectSlug: seed.project.slug,
+  }));
 }
 
 const dateTimeFormatter = new Intl.DateTimeFormat('en-GB', {
@@ -172,13 +175,17 @@ export default async function ProjectActivityPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={[
-            'overview',
-            'discovery',
-            'scope-decisions',
-            'data-migration',
-            'activity',
-          ]}
+          availableItems={
+            projectSlug === northstarFreightSeed.project.slug
+              ? ['overview', 'activity']
+              : [
+                  'overview',
+                  'discovery',
+                  'scope-decisions',
+                  'data-migration',
+                  'activity',
+                ]
+          }
           basePath={`/projects/${projectSlug}`}
           current="activity"
         />

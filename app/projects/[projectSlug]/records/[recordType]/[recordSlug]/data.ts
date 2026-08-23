@@ -1,4 +1,5 @@
 import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
+import { northstarFreightSeed } from '@/fixtures/northstar-freight';
 import {
   findPublicProjectRecord,
   type PublicProjectRecord,
@@ -9,6 +10,12 @@ export async function getPublicProjectRecord(
   recordType: string,
   recordSlug: string,
 ): Promise<PublicProjectRecord | null> {
-  if (projectSlug !== juniperMetricsSeed.project.slug) return null;
-  return findPublicProjectRecord(juniperMetricsSeed, recordType, recordSlug);
+  const source =
+    projectSlug === juniperMetricsSeed.project.slug
+      ? juniperMetricsSeed
+      : projectSlug === northstarFreightSeed.project.slug
+        ? northstarFreightSeed
+        : null;
+  if (!source) return null;
+  return findPublicProjectRecord(source, recordType, recordSlug);
 }

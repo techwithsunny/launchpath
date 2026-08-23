@@ -7,8 +7,11 @@ import {
 } from '../projects/public-records';
 
 const actionLabels: Readonly<Record<string, string>> = {
+  'integration.webhook.failed': 'Webhook contract failed',
+  'migration.rehearsal.blocked': 'Migration rehearsal blocked',
   'project.configuration.approved': 'Configuration approved',
   'project.discovery.confirmed': 'Discovery confirmed',
+  'uat.defect.s1_opened': 'Severity-one defect opened',
   'uat.case.retested': 'UAT case retested',
 };
 

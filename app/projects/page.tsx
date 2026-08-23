@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
+import { northstarFreightSeed } from '@/fixtures/northstar-freight';
+import { northstarCurrentReadiness } from '@/fixtures/northstar-readiness';
 
 export const metadata: Metadata = {
   title: 'Demo projects',
@@ -47,18 +49,24 @@ export default function ProjectsPage() {
             </Link>
           </article>
 
-          <article aria-label="Northstar Freight planned demo">
+          <article>
             <div>
-              <h2>Northstar Freight</h2>
-              <p>
-                A complex fictional rollout will demonstrate why critical
-                migration and UAT gates override a healthy-looking average.
-              </p>
+              <h2>{northstarFreightSeed.customer.name}</h2>
+              <p>{northstarFreightSeed.project.objective}</p>
               <div className="project-directory__meta">
-                <span>RelayCRM Enterprise</span>
-                <StatusBadge tone="planned">Planned for M6</StatusBadge>
+                <span>{northstarFreightSeed.project.product}</span>
+                <span>Target 16 Oct 2026</span>
+                <StatusBadge tone="blocked">
+                  {northstarCurrentReadiness.finalScore} · Not ready
+                </StatusBadge>
               </div>
             </div>
+            <Link
+              className="button button--primary"
+              href="/projects/northstar-freight"
+            >
+              Explore the at-risk rollout
+            </Link>
           </article>
         </section>
       </main>

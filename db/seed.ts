@@ -16,6 +16,7 @@ import { seedJuniperSignOff } from './seeds/juniper-sign-off';
 import { seedJuniperTrainingAdoption } from './seeds/juniper-training-adoption';
 import { seedJuniperValidation } from './seeds/juniper-validation';
 import { seedJuniperUat } from './seeds/juniper-uat';
+import { seedNorthstarFreight } from './seeds/northstar-freight';
 
 const client = createDatabaseClient(readDatabaseUrl());
 
@@ -87,6 +88,10 @@ try {
   const goLiveResult = await seedJuniperGoLiveHandover(client.db);
   console.log(
     `Juniper go-live seed ${goLiveResult.status} at version ${goLiveResult.version}.`,
+  );
+  const northstarResult = await seedNorthstarFreight(client.db);
+  console.log(
+    `Northstar Freight seed ${northstarResult.status} at version ${northstarResult.version}.`,
   );
 } finally {
   await client.close();

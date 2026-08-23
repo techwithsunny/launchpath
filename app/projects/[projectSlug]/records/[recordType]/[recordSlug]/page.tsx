@@ -6,16 +6,19 @@ import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
 import { ProjectNavigation } from '@/components/shell/project-navigation';
 import { StatusBadge, type StatusTone } from '@/components/ui/status-badge';
 import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
+import { northstarFreightSeed } from '@/fixtures/northstar-freight';
 import { buildPublicProjectRecords } from '@/modules/projects/public-records';
 
 import { getPublicProjectRecord } from './data';
 
 export function generateStaticParams() {
-  return buildPublicProjectRecords(juniperMetricsSeed).map((record) => ({
-    projectSlug: juniperMetricsSeed.project.slug,
-    recordType: record.type,
-    recordSlug: record.slug,
-  }));
+  return [juniperMetricsSeed, northstarFreightSeed].flatMap((seed) =>
+    buildPublicProjectRecords(seed).map((record) => ({
+      projectSlug: seed.project.slug,
+      recordType: record.type,
+      recordSlug: record.slug,
+    })),
+  );
 }
 
 export async function generateMetadata({
@@ -54,13 +57,17 @@ export default async function PublicProjectRecordPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={[
-            'overview',
-            'discovery',
-            'scope-decisions',
-            'data-migration',
-            'activity',
-          ]}
+          availableItems={
+            projectSlug === 'northstar-freight'
+              ? ['overview', 'activity']
+              : [
+                  'overview',
+                  'discovery',
+                  'scope-decisions',
+                  'data-migration',
+                  'activity',
+                ]
+          }
           basePath={`/projects/${projectSlug}`}
           current="activity"
         />
