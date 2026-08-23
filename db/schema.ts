@@ -1786,6 +1786,113 @@ export const migrationPreviewDecisions = pgTable(
   ],
 );
 
+export const integrations = pgTable(
+  'integrations',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    kind: varchar('kind', { length: 30 }).notNull(),
+    critical: boolean('critical').notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    fixtureVersion: integer('fixture_version').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'integrations_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('integrations_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'integrations_kind_supported',
+      sql`${table.kind} IN ('api','webhook','file-transfer','identity')`,
+    ),
+    check(
+      'integrations_fixture_version_positive',
+      sql`${table.fixtureVersion} > 0`,
+    ),
+  ],
+);
+
+export const integrationReadinessChecks = pgTable(
+  'integration_readiness_checks',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    integrationId: identifier('integration_id').notNull(),
+    label: varchar('label', { length: 120 }).notNull(),
+    required: boolean('required').notNull(),
+    passed: boolean('passed').notNull(),
+    evidence: text('evidence').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'integration_checks_scoped_integration_fk',
+      columns: [table.workspaceId, table.projectId, table.integrationId],
+      foreignColumns: [
+        integrations.workspaceId,
+        integrations.projectId,
+        integrations.id,
+      ],
+    }).onDelete('restrict'),
+    unique('integration_checks_integration_label_unique').on(
+      table.integrationId,
+      table.label,
+    ),
+  ],
+);
+
+export const integrationContractTests = pgTable(
+  'integration_contract_tests',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    integrationId: identifier('integration_id').notNull(),
+    scenario: varchar('scenario', { length: 60 }).notNull(),
+    passed: boolean('passed').notNull(),
+    attempts: integer('attempts').notNull(),
+    idempotencyKey: varchar('idempotency_key', { length: 120 }),
+    evidence: text('evidence').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'integration_contract_tests_scoped_integration_fk',
+      columns: [table.workspaceId, table.projectId, table.integrationId],
+      foreignColumns: [
+        integrations.workspaceId,
+        integrations.projectId,
+        integrations.id,
+      ],
+    }).onDelete('restrict'),
+    unique('integration_contract_tests_scenario_unique').on(
+      table.integrationId,
+      table.scenario,
+    ),
+    check(
+      'integration_contract_tests_attempts_positive',
+      sql`${table.attempts} > 0 AND ${table.attempts} <= 3`,
+    ),
+    check(
+      'integration_contract_tests_scenario_supported',
+      sql`${table.scenario} IN ('happy-path','malformed-payload','timeout','retry','duplicate-delivery','rate-limit','signature-failure')`,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {

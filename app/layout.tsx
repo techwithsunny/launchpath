@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-reconciliation-approval-wp-3-4"
+          data-design-contract="launchpath-integration-readiness-wp-4-1"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Preview approval is a balanced evidence seal, not a button detached from row outcomes.
+THESIS: Integration readiness is an evidence circuit, not a connectivity checkbox.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Balance every input row, inspect the exact versioned evidence and resolved duplicate-domain blocker, then read the immutable simulated decision.
-FIRST VIEWPORT: A preview cover and five-part outcome strip make the reconciliation invariant visible before approval evidence.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-3-4-no-roll. Signature interaction: the approval seal remains visibly dependent on exact totals, versions, and reasoned exceptions.
+STORY: See the critical inventory, identify the missing required check, then inspect deterministic contract scenarios with explicit retry and idempotency evidence.
+FIRST VIEWPORT: A readiness cover exposes one of two critical integrations as blocked before the inventory ledger begins.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-1-no-roll. Signature interaction: every integration pairs its readiness checklist with the contract fixtures that substantiate it.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}
