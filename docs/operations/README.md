@@ -3,10 +3,11 @@
 - [Database setup, migration, backup, and restore](database.md)
 - [Abuse response](abuse-response.md)
 - [Security incident response](incident-response.md)
+- [Observability, health checks, and runtime triage](observability.md)
 
-LaunchPath has no hosted runtime, database, object store, background worker, or
-production data in WP-0.2. Current operations are limited to local development
-and GitHub Actions verification.
+LaunchPath has no hosted runtime or production data. Local and preview-capable
+operational contracts distinguish the application, PostgreSQL, object storage,
+and worker, while unconfigured dependencies remain explicitly disabled.
 
 ## Current checks
 
@@ -19,9 +20,8 @@ repository visibility and the GitHub plan support it; ESLint and TypeScript
 provide static analysis while the repository is private.
 
 Security reports follow `SECURITY.md`. Secrets and real customer data must not
-be committed. Hosted deployment, production backup and restoration, object
-expiry, and incident procedures remain planned for their roadmap packets.
+be committed. Hosted telemetry export and provider alerts remain deployment
+decisions.
 
-The current PostgreSQL development, migration, test, and rollback procedure is
-documented in [database.md](database.md). Hosted database operations, production
-backups, and restoration remain planned.
+The PostgreSQL development, migration, exercised backup/restore, and rollback
+procedure is documented in [database.md](database.md).

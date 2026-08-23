@@ -34,6 +34,7 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings=0",
     "licenses:check": "node scripts/check-dependency-licenses.mjs",
+    "ops:exercise": "node scripts/exercise-local-operations.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

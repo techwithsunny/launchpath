@@ -40,6 +40,24 @@ pnpm db:generate --name concise_change_name
 Review the SQL and Drizzle snapshot before committing. Integration tests start
 an empty PostgreSQL container and apply every committed migration in order.
 
+## Exercised backup, restore, and cleanup
+
+Run the non-production exercise against the visibly local-only Compose database:
+
+```bash
+pnpm ops:exercise
+```
+
+The script starts the pinned database, applies every migration, installs both
+canonical synthetic seeds, creates a custom-format backup, restores it into the
+explicit `launchpath_restore_check` database, verifies seed evidence, runs
+expired-sandbox cleanup, drops only the restore-check database, and removes its
+temporary backup. It leaves the normal local database running and intact.
+
+Run this exercise before a release that changes migrations or recovery
+procedures. A hosted provider still needs its own encrypted-backup, retention,
+access, and restore evidence before LaunchPath accepts non-demo data.
+
 ## Rollback strategy
 
 Committed migrations are forward-only. Before deployment, take a verified backup
@@ -52,5 +70,5 @@ and test the migration against a restored copy. If a release must be reversed:
    faults, following an explicit incident decision.
 
 For disposable local or test databases, recreating the empty database and
-reapplying migrations is the supported reset. Production migration and restore
-runbooks remain planned for the deployment packet.
+reapplying migrations is the supported reset. A compensating migration must pass
+the empty-database test and this restore exercise before deployment.
