@@ -78,6 +78,34 @@ export function Field({
   );
 }
 
+export function ErrorSummary({
+  title,
+  errors,
+}: Readonly<{
+  title: string;
+  errors: readonly Readonly<{
+    fieldId: string;
+    label: string;
+    message: string;
+  }>[];
+}>) {
+  const headingId = `${errors[0]?.fieldId ?? 'form'}-error-summary`;
+  return (
+    <div className="error-summary" role="alert" aria-labelledby={headingId}>
+      <h3 id={headingId}>{title}</h3>
+      <ul>
+        {errors.map((error) => (
+          <li key={error.fieldId}>
+            <a href={`#${error.fieldId}`}>
+              {error.label}: {error.message}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function DataTable({
   caption,
   headers,

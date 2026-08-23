@@ -25,14 +25,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html data-scroll-behavior="smooth" lang="en">
       <body>
         <template
-          data-design-contract="launchpath-portfolio-case-study-wp-6-4"
+          data-design-contract="launchpath-accessibility-performance-wp-7-2"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A portfolio case study earns trust by connecting every product claim to working evidence, a deliberate trade-off, or an explicitly planned limitation.
+THESIS: Implementation evidence is trustworthy only when it remains readable, operable, and fast without relying on pointer precision, colour alone, motion, or a wide viewport.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Open the live demo or repository, understand the dependency direction and trade-offs, inspect real application captures and test gates, then leave with explicit privacy, limitation, roadmap, and deployment records.
-FIRST VIEWPORT: The case-study cover pairs one uncompromising product thesis with direct demo, tour, and GitHub paths plus four proof-of-build facts.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-4-no-roll. Signature interaction: architecture, trade-offs, captures, verification, privacy, and deployment read as one ruled build ledger rather than marketing cards.
+STORY: Enter from any primary route, navigate by keyboard or touch, recover from a form error, inspect dense evidence at narrow width or high zoom, and complete the same task without horizontal page overflow.
+FIRST VIEWPORT: The existing evidence-led hierarchy stays intact while stronger quiet text, visible focus, and 44-pixel controls make its meaning robust.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-7-2-no-roll. Signature interaction: tabs, dialogs, drawers, error summaries, guided navigation, and dense project records remain one coherent keyboard journey.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}
