@@ -168,3 +168,12 @@ export function expiresSandboxAt(createdAt: Date): Date {
 export function isSandboxExpired(expiresAt: Date, now: Date): boolean {
   return expiresAt.getTime() <= now.getTime();
 }
+
+export function sandboxExpiryNotice(
+  expiresAt: Date,
+  now: Date,
+): 'expired' | 'expires-soon' | 'active' {
+  const remaining = expiresAt.getTime() - now.getTime();
+  if (remaining <= 0) return 'expired';
+  return remaining <= 60 * 60 * 1000 ? 'expires-soon' : 'active';
+}

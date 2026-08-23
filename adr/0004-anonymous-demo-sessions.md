@@ -28,5 +28,6 @@ database identifiers.
 - Expiry and cleanup are server-owned and testable.
 - Creating, resetting, and mutating sandboxes require rate limits and CSRF
   protection where relevant.
-- Implementation is deferred until WP-6.2; current UI must describe it as
-  planned.
+- WP-6.2 implements isolated snapshots, digested tokens, persisted creation
+  limits, reset/delete, and idempotent expiry cleanup. WP-7.1 adds explicit
+  same-origin mutation guards and production `__Host-` cookie naming.

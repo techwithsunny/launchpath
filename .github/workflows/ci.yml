@@ -54,5 +54,8 @@ jobs:
       - name: Check dependency licences
         run: pnpm licenses:check
 
+      - name: Check repository data safety
+        run: pnpm data-safety:check
+
       - name: Build production application
         run: pnpm build

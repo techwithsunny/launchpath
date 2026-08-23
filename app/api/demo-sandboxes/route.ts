@@ -3,12 +3,28 @@ import { z } from 'zod';
 
 import { createRuntimeSandboxService } from '../../../adapters/sandbox/runtime';
 import { SandboxLimitError } from '../../../modules/sandbox/service';
+import {
+  isTrustedMutationRequest,
+  sandboxCookieName,
+} from '../../../modules/security/request-guard';
 
 const requestSchema = z.object({
   source: z.enum(['juniper-metrics', 'northstar-freight']),
 });
 
 export async function POST(request: NextRequest) {
+  if (
+    !isTrustedMutationRequest({
+      method: request.method,
+      requestOrigin: request.nextUrl.origin,
+      origin: request.headers.get('origin'),
+      secFetchSite: request.headers.get('sec-fetch-site'),
+    })
+  )
+    return NextResponse.json(
+      { error: 'Untrusted state-changing request.' },
+      { status: 403 },
+    );
   const parsed = requestSchema.safeParse(
     await request.json().catch(() => null),
   );
@@ -27,13 +43,17 @@ export async function POST(request: NextRequest) {
       now: new Date(),
     });
     const response = NextResponse.json({ session });
-    response.cookies.set('launchpath_demo_session', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      expires: session.expiresAt,
-    });
+    response.cookies.set(
+      sandboxCookieName(process.env.NODE_ENV === 'production'),
+      token,
+      {
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        expires: session.expiresAt,
+      },
+    );
     return response;
   } catch (error) {
     if (error instanceof SandboxLimitError)

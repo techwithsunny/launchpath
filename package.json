@@ -27,6 +27,7 @@
     "db:seed": "tsx db/seed.ts",
     "db:up": "docker compose up --detach db",
     "sandbox:cleanup": "tsx scripts/cleanup-expired-sandboxes.ts",
+    "data-safety:check": "node scripts/check-repository-data-safety.mjs",
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -35,7 +36,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm data-safety:check && pnpm typecheck && pnpm test && pnpm build"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-display": "5.3.0",

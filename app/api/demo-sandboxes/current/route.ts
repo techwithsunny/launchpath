@@ -3,6 +3,10 @@ import { z } from 'zod';
 
 import { createRuntimeSandboxService } from '../../../../adapters/sandbox/runtime';
 import { SandboxNotFoundError } from '../../../../modules/sandbox/service';
+import {
+  isTrustedMutationRequest,
+  sandboxCookieName,
+} from '../../../../modules/security/request-guard';
 
 const mutationSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('mapping'), outcome: z.enum(['pass', 'fail']) }),
@@ -21,7 +25,9 @@ function missing() {
 }
 
 export async function GET(request: NextRequest) {
-  const token = request.cookies.get('launchpath_demo_session')?.value;
+  const token = request.cookies.get(
+    sandboxCookieName(process.env.NODE_ENV === 'production'),
+  )?.value;
   if (!token) return missing();
   const runtime = createRuntimeSandboxService();
   try {
@@ -40,7 +46,21 @@ export async function GET(request: NextRequest) {
 }
 
 export async function PATCH(request: NextRequest) {
-  const token = request.cookies.get('launchpath_demo_session')?.value;
+  if (
+    !isTrustedMutationRequest({
+      method: request.method,
+      requestOrigin: request.nextUrl.origin,
+      origin: request.headers.get('origin'),
+      secFetchSite: request.headers.get('sec-fetch-site'),
+    })
+  )
+    return NextResponse.json(
+      { error: 'Untrusted state-changing request.' },
+      { status: 403 },
+    );
+  const token = request.cookies.get(
+    sandboxCookieName(process.env.NODE_ENV === 'production'),
+  )?.value;
   const parsed = mutationSchema.safeParse(
     await request.json().catch(() => null),
   );
@@ -65,7 +85,20 @@ export async function PATCH(request: NextRequest) {
 }
 
 export async function DELETE(request: NextRequest) {
-  const token = request.cookies.get('launchpath_demo_session')?.value;
+  if (
+    !isTrustedMutationRequest({
+      method: request.method,
+      requestOrigin: request.nextUrl.origin,
+      origin: request.headers.get('origin'),
+      secFetchSite: request.headers.get('sec-fetch-site'),
+    })
+  )
+    return NextResponse.json(
+      { error: 'Untrusted state-changing request.' },
+      { status: 403 },
+    );
+  const cookieName = sandboxCookieName(process.env.NODE_ENV === 'production');
+  const token = request.cookies.get(cookieName)?.value;
   if (token) {
     const runtime = createRuntimeSandboxService();
     try {
@@ -75,6 +108,6 @@ export async function DELETE(request: NextRequest) {
     }
   }
   const response = NextResponse.json({ deleted: true });
-  response.cookies.delete('launchpath_demo_session');
+  response.cookies.delete(cookieName);
   return response;
 }

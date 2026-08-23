@@ -4,6 +4,7 @@ import {
   cloneSandboxSource,
   mutateSandbox,
   SANDBOX_CREATION_LIMIT,
+  sandboxExpiryNotice,
 } from '../../domain/demo-sandbox';
 import {
   SandboxLimitError,
@@ -97,6 +98,16 @@ function harness() {
 }
 
 describe('anonymous disposable sandboxes', () => {
+  it('raises an expiry alert in the final hour and marks elapsed copies expired', () => {
+    const now = new Date('2026-08-23T08:00:00.000Z');
+    expect(sandboxExpiryNotice(new Date('2026-08-23T09:00:01.000Z'), now)).toBe(
+      'active',
+    );
+    expect(sandboxExpiryNotice(new Date('2026-08-23T09:00:00.000Z'), now)).toBe(
+      'expires-soon',
+    );
+    expect(sandboxExpiryNotice(now, now)).toBe('expired');
+  });
   it('recalculates bounded changes without mutating the canonical snapshot', () => {
     const canonical = cloneSandboxSource(
       'juniper-metrics',

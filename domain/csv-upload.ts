@@ -126,12 +126,24 @@ export function validateCsvUpload(
       'invariant-violation',
       'CSV size is outside the configured limit.',
     );
+  const isGzip = input.bytes[0] === 0x1f && input.bytes[1] === 0x8b;
+  const isZip = input.bytes[0] === 0x50 && input.bytes[1] === 0x4b;
+  if (isGzip || isZip)
+    return failure(
+      'invariant-violation',
+      'Compressed uploads are not accepted; provide an uncompressed CSV.',
+    );
   let text: string;
   try {
     text = new TextDecoder('utf-8', { fatal: true }).decode(input.bytes);
   } catch {
     return failure('invariant-violation', 'CSV must use valid UTF-8 encoding.');
   }
+  if (text.includes('\0'))
+    return failure(
+      'invariant-violation',
+      'CSV must not contain binary NUL characters.',
+    );
   const shape = parseBoundedCsv(text, limits);
   if (!shape.ok) return shape;
   return success({
