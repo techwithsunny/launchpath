@@ -99,6 +99,13 @@
       "when": 1787427807355,
       "tag": "0013_defects_retests",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1787428235964,
+      "tag": "0014_configurable_sign_off",
+      "breakpoints": true
     }
   ]
 }

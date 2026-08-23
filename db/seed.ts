@@ -9,6 +9,7 @@ import { seedJuniperMappings } from './seeds/juniper-mappings';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperReconciliation } from './seeds/juniper-reconciliation';
 import { seedJuniperScope } from './seeds/juniper-scope';
+import { seedJuniperSignOff } from './seeds/juniper-sign-off';
 import { seedJuniperValidation } from './seeds/juniper-validation';
 import { seedJuniperUat } from './seeds/juniper-uat';
 
@@ -62,6 +63,10 @@ try {
   const defectResult = await seedJuniperDefects(client.db);
   console.log(
     `Juniper defect seed ${defectResult.status} at version ${defectResult.version}.`,
+  );
+  const signOffResult = await seedJuniperSignOff(client.db);
+  console.log(
+    `Juniper sign-off seed ${signOffResult.status} at version ${signOffResult.version}.`,
   );
 } finally {
   await client.close();

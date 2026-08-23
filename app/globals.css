@@ -3796,6 +3796,116 @@ svg {
   background: var(--evergreen);
 }
 
+.uat-next-link {
+  margin-block: var(--space-6) 0;
+  text-align: right;
+}
+
+.uat-next-link a {
+  font-weight: 750;
+}
+
+.signoff-policy {
+  display: grid;
+  gap: 1px;
+  margin-block: var(--space-5);
+  padding: 1px;
+  background: var(--line);
+}
+
+.signoff-policy > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.signoff-policy span,
+.signer-ledger header span,
+.signer-ledger dt,
+.signoff-history > li > span {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.signer-ledger,
+.signoff-history {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signer-ledger article {
+  padding: var(--space-4);
+  border-block: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.signer-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.signer-ledger h3 {
+  margin: var(--space-2) 0 0;
+}
+
+.signer-ledger blockquote {
+  margin: var(--space-4) 0;
+  padding: var(--space-4);
+  border-left: 0.25rem solid var(--evergreen);
+  background: var(--canvas-muted);
+  font-size: 1.05rem;
+}
+
+.signer-ledger dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+.signer-ledger dd {
+  margin: var(--space-1) 0 0;
+}
+
+.signer-scope {
+  margin: var(--space-4) 0 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+}
+
+.signoff-history {
+  gap: 1px;
+  padding: 1px;
+  background: var(--line);
+}
+
+.signoff-history li {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.signoff-history strong {
+  text-transform: capitalize;
+}
+
+.signoff-history p,
+.signoff-history small {
+  grid-column: 2;
+  margin: 0;
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -4344,6 +4454,15 @@ svg {
   }
 
   .defect-ledger article > dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .signoff-policy,
+  .signer-ledger dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .signer-ledger {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

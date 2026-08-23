@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-defects-retests-wp-4-3"
+          data-design-contract="launchpath-sign-off-wp-4-4"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Defect closure is a chain of evidence, not a state label set by intent.
+THESIS: Acceptance is an explicit, versioned human statement—not a status inferred from passing evidence or elapsed time.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Confirm the S1 gate, inspect owned defect evidence and fix targets, then follow immutable failed/passed retests or an approved known-issue exception.
-FIRST VIEWPORT: The evidence-led closure thesis and clear S1 gate lead directly to the two-record defect register.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-3-no-roll. Signature interaction: a failed retest remains beside the later passing event that earned closure.
+STORY: Confirm the configured roles and current scope version, inspect each explicit statement, then audit the retained superseding sequence.
+FIRST VIEWPORT: The explicit-acceptance thesis and complete gate lead into the policy strip and two required signer records.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-4-no-roll. Signature interaction: the invalidated customer signature remains visible beside its superseding event and re-signature.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

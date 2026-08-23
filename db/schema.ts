@@ -2144,6 +2144,127 @@ export const knownIssueExceptions = pgTable(
   ],
 );
 
+export const signOffPolicies = pgTable(
+  'sign_off_policies',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    version: varchar('version', { length: 80 }).notNull(),
+    currentScopeVersion: integer('current_scope_version').notNull(),
+    requiredSigners: jsonb('required_signers').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'sign_off_policies_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('sign_off_policies_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'sign_off_policies_scope_version_positive',
+      sql`${table.currentScopeVersion} > 0`,
+    ),
+  ],
+);
+
+export const signOffScopeChanges = pgTable(
+  'sign_off_scope_changes',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    policyId: identifier('policy_id').notNull(),
+    scopeVersion: integer('scope_version').notNull(),
+    affectedScopes: jsonb('affected_scopes').notNull(),
+    reason: text('reason').notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'sign_off_scope_changes_scoped_policy_fk',
+      columns: [table.workspaceId, table.projectId, table.policyId],
+      foreignColumns: [
+        signOffPolicies.workspaceId,
+        signOffPolicies.projectId,
+        signOffPolicies.id,
+      ],
+    }).onDelete('restrict'),
+    unique('sign_off_scope_changes_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'sign_off_scope_changes_version_positive',
+      sql`${table.scopeVersion} > 0`,
+    ),
+    check(
+      'sign_off_scope_changes_reason_not_empty',
+      sql`length(trim(${table.reason})) > 0`,
+    ),
+  ],
+);
+
+export const signOffEvents = pgTable(
+  'sign_off_events',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    policyId: identifier('policy_id').notNull(),
+    requirementId: identifier('requirement_id').notNull(),
+    outcome: varchar('outcome', { length: 20 }).notNull(),
+    signerRole: varchar('signer_role', { length: 100 }).notNull(),
+    statement: text('statement').notNull(),
+    knownIssueIds: jsonb('known_issue_ids').notNull(),
+    readinessPolicyVersion: varchar('readiness_policy_version', {
+      length: 40,
+    }).notNull(),
+    scopeVersion: integer('scope_version').notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    supersedesEventId: identifier('supersedes_event_id'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'sign_off_events_scoped_policy_fk',
+      columns: [table.workspaceId, table.projectId, table.policyId],
+      foreignColumns: [
+        signOffPolicies.workspaceId,
+        signOffPolicies.projectId,
+        signOffPolicies.id,
+      ],
+    }).onDelete('restrict'),
+    unique('sign_off_events_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'sign_off_events_outcome_supported',
+      sql`${table.outcome} IN ('signed','rejected','superseded')`,
+    ),
+    check(
+      'sign_off_events_statement_not_empty',
+      sql`length(trim(${table.statement})) > 0`,
+    ),
+    check(
+      'sign_off_events_scope_version_positive',
+      sql`${table.scopeVersion} > 0`,
+    ),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {
