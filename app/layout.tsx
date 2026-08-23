@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-training-adoption-wp-5-3"
+          data-design-contract="launchpath-go-live-handover-wp-5-4"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Training proves preparation; adoption proves changed behaviour. Their evidence and mathematics never collapse into one progress number.
+THESIS: A date is a plan; go-live is an explicit, version-bound record that carries evidence into handover.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Compare training completion with separately defined adoption outcomes, audit two cohort sessions, reconcile four requirement links, then read five sourced sample trends.
-FIRST VIEWPORT: A split evidence cover contrasts 83% training completion against five independently defined adoption outcomes before either ledger begins.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-3-no-roll. Signature interaction: the split cover keeps preparation evidence and behavioural outcome evidence physically and mathematically distinct.
+STORY: Read the deterministic score, inspect its changed evidence, verify the explicit decision and conditions, then carry the same stored versions into print and CSV.
+FIRST VIEWPORT: The established readiness ledger leads; its lower decision record visibly separates recommendation, actual cutover, conditions, and rollback from the target date.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-4-no-roll. Signature interaction: the handover band turns stored evidence into two visibly fictional, version-bound export paths.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

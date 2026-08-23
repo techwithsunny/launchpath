@@ -6,6 +6,7 @@ import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
 import { ProjectNavigation } from '@/components/shell/project-navigation';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { juniperMetricsSeed } from '@/fixtures/juniper-metrics';
+import { buildHandoverWorkspace } from '@/modules/go-live/handover-workspace';
 import { buildReadinessWorkspace } from '@/modules/readiness/workspace';
 
 export const metadata: Metadata = {
@@ -24,6 +25,8 @@ export default async function GoLivePage({
   const { projectSlug } = await params;
   const workspace = buildReadinessWorkspace(projectSlug);
   if (!workspace) notFound();
+  const handover = buildHandoverWorkspace(projectSlug);
+  if (!handover) notFound();
   const label = workspace.current.label.replaceAll('-', ' ');
 
   return (
@@ -39,6 +42,8 @@ export default async function GoLivePage({
             'integrations',
             'uat',
             'go-live',
+            'training-adoption',
+            'plan',
             'activity',
           ]}
           basePath={`/projects/${projectSlug}`}
@@ -189,6 +194,78 @@ export default async function GoLivePage({
             <p className="readiness-explanation">
               {workspace.current.explanation.join(' ')}
             </p>
+          </section>
+          <section
+            className="data-section go-live-decision"
+            aria-labelledby="go-live-decision-title"
+          >
+            <header className="scope-section__heading">
+              <div>
+                <h2 id="go-live-decision-title">The decision is a record</h2>
+                <p>
+                  A target date never moves the phase. This explicit decision
+                  names the stored readiness calculation, conditions, actual
+                  cutover, and rollback reference.
+                </p>
+              </div>
+              <StatusBadge tone="ready">
+                {handover.record.decision.replaceAll('-', ' ')}
+              </StatusBadge>
+            </header>
+            <div className="go-live-decision__record">
+              <div>
+                <span>Recommendation</span>
+                <strong>
+                  {handover.record.recommendation.replaceAll('-', ' ')}
+                </strong>
+              </div>
+              <div>
+                <span>Actual go-live</span>
+                <strong>
+                  {new Date(handover.record.actualGoLiveAt!).toLocaleString(
+                    'en-GB',
+                    {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                      timeZone: 'UTC',
+                    },
+                  )}{' '}
+                  UTC
+                </strong>
+              </div>
+              <div>
+                <span>Rollback reference</span>
+                <strong>{handover.record.rollbackReference}</strong>
+              </div>
+            </div>
+            <blockquote>{handover.record.decisionStatement}</blockquote>
+            <ol className="go-live-condition-list">
+              {handover.record.conditions.map((condition) => (
+                <li key={condition}>{condition}</li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="handover-band" aria-labelledby="handover-title">
+            <div>
+              <h2 id="handover-title">Carry the evidence forward.</h2>
+              <p>
+                The printable brief and safe CSV bind to readiness policy{' '}
+                {handover.record.readinessPolicyVersion} and calculation{' '}
+                {handover.record.readinessCalculationId.slice(0, 8)}…
+              </p>
+            </div>
+            <div className="handover-band__actions">
+              <Link
+                className="primary-action"
+                href={`/projects/${projectSlug}/go-live/handover`}
+              >
+                Open printable brief
+              </Link>
+              <a href={`/projects/${projectSlug}/go-live/handover.csv`}>
+                Download safe CSV
+              </a>
+            </div>
           </section>
           <p className="uat-next-link">
             <Link href={`/projects/${projectSlug}/plan`}>
