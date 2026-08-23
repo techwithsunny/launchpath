@@ -5,6 +5,7 @@ import { seedJuniperConfigurationDecisions } from './seeds/juniper-configuration
 import { seedJuniperDataMigration } from './seeds/juniper-data-migration';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
 import { seedJuniperIntegrations } from './seeds/juniper-integrations';
+import { seedJuniperGoLiveHandover } from './seeds/juniper-go-live-handover';
 import { seedJuniperMappings } from './seeds/juniper-mappings';
 import { seedJuniperPlan } from './seeds/juniper-plan';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
@@ -82,6 +83,10 @@ try {
   const trainingAdoptionResult = await seedJuniperTrainingAdoption(client.db);
   console.log(
     `Juniper training/adoption seed ${trainingAdoptionResult.status} at version ${trainingAdoptionResult.version}.`,
+  );
+  const goLiveResult = await seedJuniperGoLiveHandover(client.db);
+  console.log(
+    `Juniper go-live seed ${goLiveResult.status} at version ${goLiveResult.version}.`,
   );
 } finally {
   await client.close();

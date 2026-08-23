@@ -5186,6 +5186,266 @@ svg {
   }
 }
 
+.go-live-decision__record {
+  display: grid;
+  gap: 1px;
+  margin-top: var(--space-5);
+  padding: 1px;
+  background: var(--line);
+}
+
+.go-live-decision__record > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.go-live-decision__record span,
+.handover-brief dt,
+.handover-brief th small {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.go-live-decision blockquote,
+.handover-brief blockquote {
+  margin: var(--space-5) 0;
+  padding: var(--space-5);
+  border-block: 1px solid var(--line-strong);
+  font-size: clamp(1.25rem, 3vw, 2rem);
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.go-live-condition-list {
+  display: grid;
+  gap: var(--space-3);
+  padding-left: 1.25rem;
+}
+
+.handover-band {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  padding: clamp(var(--space-5), 5vw, var(--space-7));
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.handover-band h2 {
+  max-width: 12ch;
+  margin: 0 0 var(--space-3);
+  color: inherit;
+  font-size: clamp(2.5rem, 6vw, 5rem);
+  line-height: 0.96;
+}
+
+.handover-band p {
+  max-width: 60ch;
+  margin: 0;
+}
+
+.handover-band__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.handover-band__actions a {
+  color: inherit;
+}
+
+.handover-band__actions .primary-action {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.handover-document main {
+  padding-block: var(--space-6) var(--space-8);
+}
+
+.handover-brief {
+  max-width: 64rem;
+  margin-inline: auto;
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+
+.handover-brief__cover {
+  display: grid;
+  gap: var(--space-6);
+  padding: clamp(var(--space-5), 6vw, var(--space-8));
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.handover-brief__cover h1 {
+  max-width: 10ch;
+  margin: var(--space-4) 0 var(--space-3);
+  font-size: clamp(2.5rem, 9vw, 6rem);
+  line-height: 0.92;
+}
+
+.handover-brief__cover > div:last-child {
+  display: grid;
+  align-content: end;
+  justify-items: start;
+}
+
+.handover-brief__cover > div:last-child > strong {
+  font-size: clamp(4rem, 12vw, 8rem);
+  line-height: 0.9;
+}
+
+.handover-brief__notice,
+.handover-brief__story,
+.handover-brief__decision,
+.handover-brief__ledger,
+.handover-brief__footer {
+  margin: 0;
+  padding: clamp(var(--space-4), 5vw, var(--space-7));
+  border-bottom: 1px solid var(--line);
+}
+
+.handover-brief__story > div {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--space-4);
+  align-items: center;
+  margin-block: var(--space-5);
+}
+
+.handover-brief__story p {
+  margin: 0;
+}
+
+.handover-brief__story p strong {
+  display: block;
+  font-size: clamp(3rem, 7vw, 5rem);
+  line-height: 1;
+}
+
+.handover-brief__decision dl {
+  display: grid;
+  gap: 1px;
+  padding: 1px;
+  background: var(--line);
+}
+
+.handover-brief__decision dl > div {
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.handover-brief dd {
+  margin: var(--space-1) 0 0;
+}
+
+.handover-brief__ledger {
+  overflow-x: auto;
+}
+
+.handover-brief table {
+  width: 100%;
+  margin-top: var(--space-5);
+  border-collapse: collapse;
+}
+
+.handover-brief th,
+.handover-brief td {
+  padding: var(--space-3);
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.handover-brief th small {
+  display: block;
+  margin-top: var(--space-1);
+}
+
+.handover-brief__footer {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 47.99rem) {
+  .handover-brief table,
+  .handover-brief tbody,
+  .handover-brief tr,
+  .handover-brief th,
+  .handover-brief td {
+    display: block;
+    width: 100%;
+  }
+
+  .handover-brief thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .handover-brief tbody tr {
+    padding-block: var(--space-3);
+    border-bottom: 1px solid var(--line);
+  }
+
+  .handover-brief tbody th,
+  .handover-brief tbody td {
+    padding-block: var(--space-1);
+    border: 0;
+  }
+
+  .handover-brief tbody td:last-child {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+}
+
+@media (min-width: 48rem) {
+  .go-live-decision__record,
+  .handover-brief__decision dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .handover-band,
+  .handover-brief__cover {
+    grid-template-columns: minmax(0, 1.45fr) minmax(17rem, 0.55fr);
+    align-items: end;
+  }
+}
+
+@media print {
+  .handover-document .global-header,
+  .handover-document .site-footer {
+    display: none;
+  }
+
+  .handover-document,
+  .handover-document main {
+    padding: 0;
+    background: #fff;
+  }
+
+  .handover-brief {
+    max-width: none;
+    border: 0;
+  }
+
+  .handover-brief section,
+  .handover-brief table {
+    break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

@@ -127,6 +127,13 @@
       "when": 1787429709350,
       "tag": "0017_training_adoption",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1787467208151,
+      "tag": "0018_go_live_handover",
+      "breakpoints": true
     }
   ]
 }

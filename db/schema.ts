@@ -2391,6 +2391,63 @@ export const readinessCalculations = pgTable(
   ],
 );
 
+export const goLiveRecords = pgTable(
+  'go_live_records',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    readinessCalculationId: identifier('readiness_calculation_id').notNull(),
+    readinessPolicyVersion: varchar('readiness_policy_version', {
+      length: 40,
+    }).notNull(),
+    recommendation: varchar('recommendation', { length: 40 }).notNull(),
+    conditions: jsonb('conditions').$type<readonly string[]>().notNull(),
+    decision: varchar('decision', { length: 40 }).notNull(),
+    decisionStatement: text('decision_statement').notNull(),
+    decidedAt: occurredAt('decided_at').notNull(),
+    actualGoLiveAt: occurredAt('actual_go_live_at'),
+    rollbackReference: text('rollback_reference').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'go_live_records_scoped_readiness_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.readinessCalculationId,
+      ],
+      foreignColumns: [
+        readinessCalculations.workspaceId,
+        readinessCalculations.projectId,
+        readinessCalculations.id,
+      ],
+    }).onDelete('restrict'),
+    unique('go_live_records_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'go_live_records_recommendation_supported',
+      sql`${table.recommendation} IN ('go','go-with-conditions','no-go')`,
+    ),
+    check(
+      'go_live_records_decision_supported',
+      sql`${table.decision} IN ('approved','approved-with-conditions','deferred')`,
+    ),
+    check(
+      'go_live_records_statement_not_empty',
+      sql`length(trim(${table.decisionStatement})) > 0`,
+    ),
+    check(
+      'go_live_records_rollback_reference_not_empty',
+      sql`length(trim(${table.rollbackReference})) > 0`,
+    ),
+  ],
+);
+
 export const trainingAssets = pgTable(
   'training_assets',
   {
