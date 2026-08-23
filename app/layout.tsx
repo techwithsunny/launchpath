@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-uat-coverage-wp-4-2"
+          data-design-contract="launchpath-defects-retests-wp-4-3"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: UAT is a requirement coverage ledger, not an untraceable pass-rate summary.
+THESIS: Defect closure is a chain of evidence, not a state label set by intent.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Reconcile the 18-case suite to requirement coverage, read current immutable result totals, then inspect owned cases and expected outcomes.
-FIRST VIEWPORT: The 18-case cover and four-part run strip lead directly to requirement coverage that sums back to the suite.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-2-no-roll. Signature interaction: coverage counts and case records expose the same requirement links in both directions.
+STORY: Confirm the S1 gate, inspect owned defect evidence and fix targets, then follow immutable failed/passed retests or an approved known-issue exception.
+FIRST VIEWPORT: The evidence-led closure thesis and clear S1 gate lead directly to the two-record defect register.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-4-3-no-roll. Signature interaction: a failed retest remains beside the later passing event that earned closure.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

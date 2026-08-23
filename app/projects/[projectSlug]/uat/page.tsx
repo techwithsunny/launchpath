@@ -190,6 +190,11 @@ export default async function UatPage({
                 );
               })}
             </ol>
+            <p className="mapping-editor-link">
+              <Link href={`/projects/${projectSlug}/uat/defects`}>
+                Inspect defects, retests, and exceptions →
+              </Link>
+            </p>
           </section>
         </article>
       </main>

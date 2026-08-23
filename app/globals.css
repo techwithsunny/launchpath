@@ -3715,6 +3715,87 @@ svg {
   margin-bottom: 0;
 }
 
+.defect-ledger {
+  display: grid;
+  gap: var(--space-5);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.defect-ledger > li > article {
+  padding: var(--space-4);
+  border-block: 2px solid var(--ink);
+  background: var(--paper);
+}
+
+.defect-ledger article > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.defect-ledger header span,
+.defect-ledger dt {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.defect-ledger h3 {
+  margin: var(--space-2) 0;
+}
+
+.defect-ledger article > dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.defect-ledger dd {
+  margin: var(--space-1) 0 0;
+}
+
+.retest-ledger {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.retest-ledger li {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3);
+  background: var(--canvas-muted);
+}
+
+.retest-ledger time {
+  justify-self: end;
+}
+
+.retest-ledger span {
+  grid-column: 1 / -1;
+}
+
+.known-issue {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -4260,6 +4341,10 @@ svg {
 
   .uat-case-ledger dl {
     grid-template-columns: 0.5fr 0.8fr 1.7fr;
+  }
+
+  .defect-ledger article > dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
