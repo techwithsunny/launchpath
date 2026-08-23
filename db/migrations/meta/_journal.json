@@ -134,6 +134,13 @@
       "when": 1787467208151,
       "tag": "0018_go_live_handover",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1787475600000,
+      "tag": "0019_disposable_sandboxes",
+      "breakpoints": true
     }
   ]
 }

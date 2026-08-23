@@ -17,6 +17,7 @@ import {
 } from 'drizzle-orm/pg-core';
 
 import type { RedactedAuditSummary } from '../domain/contracts';
+import type { SandboxSnapshot } from '../domain/demo-sandbox';
 
 const identifier = (name: string) => text(name);
 const occurredAt = (name: string) => timestamp(name, { withTimezone: true });
@@ -2648,6 +2649,56 @@ export const adoptionMeasurements = pgTable(
       table.workspaceId,
       table.projectId,
       table.id,
+    ),
+  ],
+);
+
+export const demoSandboxSessions = pgTable(
+  'demo_sandbox_sessions',
+  {
+    id: identifier('id').primaryKey(),
+    tokenDigest: varchar('token_digest', { length: 64 }).notNull().unique(),
+    sourceProjectSlug: varchar('source_project_slug', { length: 80 }).notNull(),
+    snapshot: jsonb('snapshot').$type<SandboxSnapshot>().notNull(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('demo_sandbox_sessions_expiry_idx').on(table.expiresAt),
+    check(
+      'demo_sandbox_sessions_source_supported',
+      sql`${table.sourceProjectSlug} IN ('juniper-metrics','northstar-freight')`,
+    ),
+  ],
+);
+
+export const demoSandboxUploads = pgTable(
+  'demo_sandbox_uploads',
+  {
+    id: identifier('id').primaryKey(),
+    sessionId: identifier('session_id')
+      .notNull()
+      .references(() => demoSandboxSessions.id, { onDelete: 'cascade' }),
+    storageKey: varchar('storage_key', { length: 160 }).notNull().unique(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [index('demo_sandbox_uploads_session_idx').on(table.sessionId)],
+);
+
+export const demoSandboxRateLimits = pgTable(
+  'demo_sandbox_rate_limits',
+  {
+    keyDigest: varchar('key_digest', { length: 64 }).primaryKey(),
+    windowStartedAt: occurredAt('window_started_at').notNull(),
+    attempts: integer('attempts').notNull(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    check(
+      'demo_sandbox_rate_limits_attempts_positive',
+      sql`${table.attempts} > 0`,
     ),
   ],
 );

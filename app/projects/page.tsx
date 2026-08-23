@@ -69,6 +69,20 @@ export default function ProjectsPage() {
             </Link>
           </article>
         </section>
+        <aside className="sandbox-invitation">
+          <div>
+            <p className="eyebrow">Try changes</p>
+            <h2>Canonical evidence stays fixed. Your copy does not.</h2>
+          </div>
+          <p>
+            Clone either fictional rollout for 24 hours, change selected
+            mapping, UAT, and risk outcomes, then watch deterministic readiness
+            recalculate.
+          </p>
+          <Link className="button button--primary" href="/sandbox">
+            Open a disposable sandbox
+          </Link>
+        </aside>
       </main>
       <SiteFooter />
     </div>

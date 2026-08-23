@@ -5556,3 +5556,262 @@ svg {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* WP-6.2 disposable sandbox */
+.sandbox-invitation,
+.sandbox-launch,
+.sandbox-session {
+  max-width: var(--content-width);
+  margin-inline: auto;
+}
+
+.sandbox-invitation {
+  display: grid;
+  gap: var(--space-5);
+  align-items: end;
+  margin-top: var(--space-8);
+  padding: clamp(1.5rem, 4vw, 3.5rem);
+  color: var(--canvas);
+  background: var(--ink);
+}
+
+.sandbox-invitation h2,
+.sandbox-launch h1,
+.sandbox-session h1 {
+  margin: 0;
+  font-size: clamp(2.4rem, 7vw, 5.6rem);
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+}
+
+.sandbox-invitation p {
+  margin: 0;
+  color: color-mix(in srgb, var(--canvas) 72%, transparent);
+}
+
+.sandbox-page {
+  padding: clamp(2rem, 7vw, 7rem) var(--page-gutter);
+}
+
+.sandbox-launch {
+  display: grid;
+  gap: clamp(1.5rem, 4vw, 3rem);
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+
+.sandbox-lede {
+  max-width: 42rem;
+  margin-top: var(--space-5);
+  color: var(--muted);
+  font-size: clamp(1rem, 2vw, 1.3rem);
+}
+
+.sandbox-source-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  padding: 1px;
+  background: var(--line-strong);
+}
+
+.sandbox-source {
+  display: grid;
+  gap: var(--space-2);
+  min-height: 9rem;
+  padding: var(--space-5);
+  text-align: left;
+  border: 0;
+  background: var(--canvas);
+  cursor: pointer;
+}
+
+.sandbox-source span {
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+
+.sandbox-source small {
+  color: var(--muted);
+}
+
+.sandbox-source.selected {
+  color: var(--paper);
+  background: var(--evergreen);
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+
+.sandbox-source.selected small {
+  color: var(--paper);
+}
+
+.sandbox-create {
+  justify-self: start;
+}
+
+.fictional-notice,
+.form-error {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.form-error {
+  color: var(--danger);
+}
+
+.sandbox-session {
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+}
+
+.sandbox-banner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  color: var(--paper);
+  background: var(--evergreen);
+  font-size: 0.82rem;
+}
+
+.sandbox-session-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.34fr);
+  min-height: 25rem;
+  border-bottom: 1px solid var(--line-strong);
+}
+
+.sandbox-session-header > div:first-child {
+  align-self: end;
+  padding: clamp(1.5rem, 5vw, 4.5rem);
+}
+
+.sandbox-session-header p:not(.eyebrow) {
+  color: var(--evergreen);
+  font-weight: 700;
+}
+
+.sandbox-score {
+  display: grid;
+  place-content: center;
+  padding: var(--space-5);
+  color: var(--paper);
+  background: var(--ink);
+  text-align: center;
+}
+
+.sandbox-score strong {
+  font-size: clamp(4.5rem, 10vw, 8rem);
+  line-height: 0.85;
+}
+
+.sandbox-score span,
+.sandbox-score small {
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.sandbox-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.sandbox-control {
+  display: grid;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.sandbox-control div {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.sandbox-control strong {
+  font-size: 1.5rem;
+  text-transform: capitalize;
+}
+
+.sandbox-control button,
+.sandbox-actions button {
+  min-height: 2.75rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sandbox-control button:hover,
+.sandbox-actions button:hover {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.sandbox-audit {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  background: var(--canvas);
+}
+
+.sandbox-audit ol {
+  display: grid;
+  gap: 1px;
+  margin: var(--space-4) 0 0;
+  padding: 1px;
+  list-style: none;
+  background: var(--line);
+}
+
+.sandbox-audit li {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.4fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.sandbox-actions {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+@media (min-width: 48rem) {
+  .sandbox-invitation {
+    grid-template-columns: minmax(0, 1.3fr) minmax(16rem, 0.7fr) auto;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .sandbox-source-grid,
+  .sandbox-session-header,
+  .sandbox-controls,
+  .sandbox-audit li {
+    grid-template-columns: 1fr;
+  }
+
+  .sandbox-session-header {
+    min-height: 0;
+  }
+
+  .sandbox-session-header > div:first-child {
+    min-height: 20rem;
+  }
+
+  .sandbox-score {
+    min-height: 15rem;
+  }
+
+  .sandbox-controls {
+    display: block;
+  }
+
+  .sandbox-control {
+    border-right: 0;
+  }
+}
