@@ -23,14 +23,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         <template
-          data-design-contract="launchpath-go-live-handover-wp-5-4"
+          data-design-contract="launchpath-northstar-complex-seed-wp-6-1"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A date is a plan; go-live is an explicit, version-bound record that carries evidence into handover.
+THESIS: A healthy-looking average cannot clear a critical gate; the risky rollout makes every cap and underlying record visible.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Read the deterministic score, inspect its changed evidence, verify the explicit decision and conditions, then carry the same stored versions into print and CSV.
-FIRST VIEWPORT: The established readiness ledger leads; its lower decision record visibly separates recommendation, actual cutover, conditions, and rollback from the target date.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-5-4-no-roll. Signature interaction: the handover band turns stored evidence into two visibly fictional, version-bound export paths.
+STORY: Choose the second fictional rollout, confront the 81 raw result capped at 59, then trace missing IDs, a failed webhook, an open S1, incomplete sign-off, and low training to bounded source records.
+FIRST VIEWPORT: Northstar enters through the shared project room, but a dark evidence register immediately pits the raw 81 against the final 59 and four named operating gates.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-1-no-roll. Signature interaction: six module records form a single at-risk evidence strip where each visible number carries its proof.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

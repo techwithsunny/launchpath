@@ -14,7 +14,10 @@ import type {
 import { getPublicProjectOverview } from './data';
 
 export function generateStaticParams() {
-  return [{ projectSlug: 'juniper-metrics' }];
+  return [
+    { projectSlug: 'juniper-metrics' },
+    { projectSlug: 'northstar-freight' },
+  ];
 }
 
 export async function generateMetadata({
@@ -164,7 +167,11 @@ function OverviewContent({
           <div>
             <dt>Readiness</dt>
             <dd>
-              <StatusBadge tone="ready">
+              <StatusBadge
+                tone={
+                  overview.readiness.label === 'Ready' ? 'ready' : 'blocked'
+                }
+              >
                 {overview.readiness.score} · {overview.readiness.label}
               </StatusBadge>
             </dd>
@@ -189,10 +196,58 @@ function OverviewContent({
         </Link>
       </section>
 
+      {overview.evidence.length > 0 ? (
+        <section
+          className="northstar-evidence"
+          id="northstar-evidence"
+          aria-labelledby="northstar-evidence-title"
+        >
+          <header>
+            <div>
+              <h2 id="northstar-evidence-title">
+                A healthy average cannot clear a critical gate.
+              </h2>
+              <p>
+                The raw weighted result is {overview.readiness.rawScore}; four
+                active gates cap the visible score at {overview.readiness.score}
+                . Every number below is backed by a bounded synthetic seed
+                record.
+              </p>
+            </div>
+            <StatusBadge tone="blocked">
+              {overview.readiness.activeGateCount} active gates
+            </StatusBadge>
+          </header>
+          <ol>
+            {overview.evidence.map((record) => (
+              <li key={record.module}>
+                <div>
+                  <span>{record.module}</span>
+                  <strong>{record.measure}</strong>
+                </div>
+                <p>{record.proof}</p>
+                <StatusBadge
+                  tone={
+                    record.state === 'Complete'
+                      ? 'ready'
+                      : record.state === 'At risk'
+                        ? 'risk'
+                        : 'blocked'
+                  }
+                >
+                  {record.state}
+                </StatusBadge>
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
+
       <section className="blocker-record" aria-labelledby="blocker-title">
         <div>
           <StatusBadge tone="blocked">
             {overview.summary.blockerCount} active blocker
+            {overview.summary.blockerCount === 1 ? '' : 's'}
           </StatusBadge>
           <h2 id="blocker-title">
             {overview.blockers[0]?.title ?? 'No active blocker'}
@@ -243,7 +298,11 @@ function OverviewContent({
               {overview.summary.milestoneCount} milestones complete
             </p>
           </div>
-          <StatusBadge tone="risk">Migration forecast +2 days</StatusBadge>
+          <StatusBadge tone="risk">
+            {overview.slug === 'northstar-freight'
+              ? 'Rehearsal forecast +7 days'
+              : 'Migration forecast +2 days'}
+          </StatusBadge>
         </header>
         <ol className="milestone-line">
           {overview.milestones.map((milestone) => {
@@ -373,13 +432,23 @@ function OverviewContent({
         className="readiness-placeholder"
         aria-label="Readiness calculation status"
       >
-        <StatusBadge tone="ready">Current calculation</StatusBadge>
+        <StatusBadge
+          tone={overview.readiness.label === 'Ready' ? 'ready' : 'blocked'}
+        >
+          Current calculation
+        </StatusBadge>
         <div>
           <h2>
             {overview.readiness.score} · {overview.readiness.label}
           </h2>
           <p>{overview.readiness.explanation}</p>
-          <Link href="/projects/juniper-metrics/go-live">
+          <Link
+            href={
+              overview.slug === 'northstar-freight'
+                ? '#northstar-evidence'
+                : `/projects/${overview.slug}/go-live`
+            }
+          >
             Inspect every point →
           </Link>
         </div>
@@ -404,19 +473,23 @@ export default async function ProjectOverviewPage({
       <GlobalHeader current="projects" />
       <main className="project-frame" id="main-content">
         <ProjectNavigation
-          availableItems={[
-            'overview',
-            'discovery',
-            'scope-decisions',
-            'data-migration',
-            'integrations',
-            'uat',
-            'go-live',
-            'training-adoption',
-            'plan',
-            'activity',
-          ]}
-          basePath="/projects/juniper-metrics"
+          availableItems={
+            projectSlug === 'northstar-freight'
+              ? ['overview', 'activity']
+              : [
+                  'overview',
+                  'discovery',
+                  'scope-decisions',
+                  'data-migration',
+                  'integrations',
+                  'uat',
+                  'go-live',
+                  'training-adoption',
+                  'plan',
+                  'activity',
+                ]
+          }
+          basePath={`/projects/${projectSlug}`}
         />
         <article className="project-page project-overview">
           <OverviewContent overview={result.overview} />

@@ -1,5 +1,5 @@
-import type { JuniperMetricsSeed } from '../../fixtures/juniper-metrics';
 import { juniperCurrentReadiness } from '../../fixtures/juniper-readiness';
+import { northstarCurrentReadiness } from '../../fixtures/northstar-readiness';
 import { criticalRiskGate } from '../../domain/delivery-plan';
 import { resolvePublicEntityReference } from './public-records';
 
@@ -18,18 +18,81 @@ export type ProjectActivitySourceRecord = Readonly<{
   afterSummary?: unknown;
 }>;
 
-export type ProjectSource = Omit<
-  JuniperMetricsSeed,
-  'activity' | 'milestones' | 'risks' | 'stakeholders' | 'tasks' | 'workstreams'
-> &
-  Readonly<{
-    activity: readonly ProjectActivitySourceRecord[];
-    milestones: ReadonlyArray<JuniperMetricsSeed['milestones'][number]>;
-    risks: ReadonlyArray<JuniperMetricsSeed['risks'][number]>;
-    stakeholders: ReadonlyArray<JuniperMetricsSeed['stakeholders'][number]>;
-    tasks: ReadonlyArray<JuniperMetricsSeed['tasks'][number]>;
-    workstreams: ReadonlyArray<JuniperMetricsSeed['workstreams'][number]>;
+export type ProjectSource = Readonly<{
+  workspace: Readonly<{ id: string; slug: string; name: string }>;
+  customer: Readonly<{ id: string; name: string; isFictional: boolean }>;
+  project: Readonly<{
+    id: string;
+    slug: string;
+    name: string;
+    objective: string;
+    product: string;
+    phase: 'validate';
+    targetGoLiveDate: string;
+    ownerStakeholderId: string;
+    isCanonicalSeed: boolean;
+    fictionalNotice: string;
   }>;
+  activity: readonly ProjectActivitySourceRecord[];
+  milestones: ReadonlyArray<
+    Readonly<{
+      id: string;
+      name: string;
+      status: 'at-risk' | 'complete' | 'on-track' | 'planned';
+      targetDate: string;
+      forecastDate: string | null;
+      actualDate: string | null;
+      ownerStakeholderId: string;
+    }>
+  >;
+  risks: ReadonlyArray<
+    Readonly<{
+      id: string;
+      title: string;
+      status: 'mitigating' | 'open';
+      probability: number;
+      impact: 'high' | 'medium';
+      trigger: string;
+      mitigation: string;
+      contingency: string;
+      ownerStakeholderId: string;
+      dueDate: string;
+      reviewDate: string;
+    }>
+  >;
+  stakeholders: ReadonlyArray<
+    Readonly<{
+      id: string;
+      name: string;
+      role: string;
+      organisation: string;
+      side: 'customer' | 'internal';
+    }>
+  >;
+  tasks: ReadonlyArray<
+    Readonly<{
+      id: string;
+      workstreamId: string;
+      title: string;
+      kind: 'customer-action' | 'decision' | 'delivery';
+      status: 'blocked' | 'done' | 'in-progress' | 'to-do';
+      dueDate: string | null;
+      ownerStakeholderId: string;
+      isBlocker: boolean;
+    }>
+  >;
+  workstreams: ReadonlyArray<
+    Readonly<{ id: string; name: string; sortOrder: number }>
+  >;
+  evidence?: ReadonlyArray<
+    Readonly<{
+      module: string;
+      state: string;
+      proof: string;
+      measure: string;
+    }>
+  >;
+}>;
 
 export type OverviewTask = Readonly<{
   id: string;
@@ -110,11 +173,21 @@ export type ProjectOverview = Readonly<{
       href: string;
     }>
   >;
+  evidence: ReadonlyArray<
+    Readonly<{
+      module: string;
+      state: string;
+      proof: string;
+      measure: string;
+    }>
+  >;
   readiness: Readonly<{
     state: 'current';
-    label: 'Ready';
+    label: 'Not ready' | 'Ready' | 'Ready with conditions';
     score: number;
     explanation: string;
+    rawScore: number;
+    activeGateCount: number;
   }>;
 }>;
 
@@ -183,6 +256,10 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
     })),
   ).risks.length;
   const projectOwner = people.get(source.project.ownerStakeholderId);
+  const readiness =
+    source.project.slug === 'northstar-freight'
+      ? northstarCurrentReadiness
+      : juniperCurrentReadiness;
 
   if (projectOwner === undefined) {
     throw new Error('Overview source does not contain the project owner.');
@@ -254,12 +331,19 @@ export function buildProjectOverview(source: ProjectSource): ProjectOverview {
             .href ??
           `/projects/${source.project.slug}/activity#event-${event.correlationId}`,
       })),
+    evidence: source.evidence ?? [],
     readiness: {
       state: 'current',
-      label: 'Ready',
-      score: juniperCurrentReadiness.finalScore,
-      explanation:
-        'Policy 1.0.0 calculated 91 with no active gate; every weighted dimension and changed record is available in Go-live.',
+      label:
+        readiness.label === 'ready'
+          ? 'Ready'
+          : readiness.label === 'ready-with-conditions'
+            ? 'Ready with conditions'
+            : 'Not ready',
+      score: readiness.finalScore,
+      rawScore: readiness.rawWeightedScore,
+      activeGateCount: readiness.activeCaps.length,
+      explanation: readiness.explanation.join(' '),
     },
   };
 }
