@@ -205,6 +205,17 @@ export const mappingSetStatus = pgEnum('mapping_set_status', [
   'superseded',
 ]);
 
+export const validationIssueSeverity = pgEnum('validation_issue_severity', [
+  'warning',
+  'error',
+  'blocker',
+]);
+
+export const validationIssueDisposition = pgEnum(
+  'validation_issue_disposition',
+  ['open', 'mapping-fix', 'accepted-exception', 'resolved'],
+);
+
 export const users = pgTable(
   'users',
   {
@@ -1564,6 +1575,136 @@ export const mappingRules = pgTable(
       'mapping_rules_kind_supported',
       sql`${table.ruleKind} IN ('copy','rename','fixed','date','enum','concatenate','split','trim','case','lookup')`,
     ),
+  ],
+);
+
+export const validationRuns = pgTable(
+  'validation_runs',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    mappingSetId: identifier('mapping_set_id').notNull(),
+    validatorVersion: integer('validator_version').notNull(),
+    inputRows: integer('input_rows').notNull(),
+    durationMs: integer('duration_ms').notNull(),
+    executedAt: occurredAt('executed_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'validation_runs_workspace_project_mapping_fk',
+      columns: [table.workspaceId, table.projectId, table.mappingSetId],
+      foreignColumns: [
+        mappingSets.workspaceId,
+        mappingSets.projectId,
+        mappingSets.id,
+      ],
+    }).onDelete('restrict'),
+    unique('validation_runs_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'validation_runs_version_positive',
+      sql`${table.validatorVersion} > 0`,
+    ),
+    check(
+      'validation_runs_rows_bounded',
+      sql`${table.inputRows} >= 0 AND ${table.inputRows} <= 20000`,
+    ),
+    check(
+      'validation_runs_duration_non_negative',
+      sql`${table.durationMs} >= 0`,
+    ),
+  ],
+);
+
+export const validationRules = pgTable(
+  'validation_rules',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    validationRunId: identifier('validation_run_id').notNull(),
+    fieldKey: varchar('field_key', { length: 100 }).notNull(),
+    ruleKind: varchar('rule_kind', { length: 40 }).notNull(),
+    severity: validationIssueSeverity('severity').notNull(),
+    configuration: jsonb('configuration').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'validation_rules_workspace_project_run_fk',
+      columns: [table.workspaceId, table.projectId, table.validationRunId],
+      foreignColumns: [
+        validationRuns.workspaceId,
+        validationRuns.projectId,
+        validationRuns.id,
+      ],
+    }).onDelete('restrict'),
+    unique('validation_rules_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.validationRunId,
+      table.id,
+    ),
+    check(
+      'validation_rules_kind_supported',
+      sql`${table.ruleKind} IN ('required','type','format','enum','uniqueness','reference','relationship','business-rule')`,
+    ),
+  ],
+);
+
+export const validationIssues = pgTable(
+  'validation_issues',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    validationRunId: identifier('validation_run_id').notNull(),
+    validationRuleId: identifier('validation_rule_id').notNull(),
+    rowNumber: integer('row_number').notNull(),
+    fieldKey: varchar('field_key', { length: 100 }).notNull(),
+    severity: validationIssueSeverity('severity').notNull(),
+    disposition: validationIssueDisposition('disposition').notNull(),
+    safePreview: varchar('safe_preview', { length: 121 }).notNull(),
+    message: text('message').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'validation_issues_workspace_project_run_fk',
+      columns: [table.workspaceId, table.projectId, table.validationRunId],
+      foreignColumns: [
+        validationRuns.workspaceId,
+        validationRuns.projectId,
+        validationRuns.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'validation_issues_workspace_project_rule_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.validationRunId,
+        table.validationRuleId,
+      ],
+      foreignColumns: [
+        validationRules.workspaceId,
+        validationRules.projectId,
+        validationRules.validationRunId,
+        validationRules.id,
+      ],
+    }).onDelete('restrict'),
+    index('validation_issues_filter_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.severity,
+      table.disposition,
+    ),
+    check('validation_issues_row_positive', sql`${table.rowNumber} > 0`),
   ],
 );
 
