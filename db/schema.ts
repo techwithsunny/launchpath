@@ -1708,6 +1708,84 @@ export const validationIssues = pgTable(
   ],
 );
 
+export const migrationPreviews = pgTable(
+  'migration_previews',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    validationRunId: identifier('validation_run_id').notNull(),
+    sourceChecksum: varchar('source_checksum', { length: 80 }).notNull(),
+    targetSchemaVersion: integer('target_schema_version').notNull(),
+    mappingSetVersion: integer('mapping_set_version').notNull(),
+    validatorVersion: integer('validator_version').notNull(),
+    inputRows: integer('input_rows').notNull(),
+    acceptedRows: integer('accepted_rows').notNull(),
+    rejectedRows: integer('rejected_rows').notNull(),
+    skippedRows: integer('skipped_rows').notNull(),
+    duplicateRows: integer('duplicate_rows').notNull(),
+    warningRows: integer('warning_rows').notNull(),
+    exceptions: jsonb('exceptions').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'migration_previews_workspace_project_validation_fk',
+      columns: [table.workspaceId, table.projectId, table.validationRunId],
+      foreignColumns: [
+        validationRuns.workspaceId,
+        validationRuns.projectId,
+        validationRuns.id,
+      ],
+    }).onDelete('restrict'),
+    unique('migration_previews_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    check(
+      'migration_previews_reconciled',
+      sql`${table.inputRows} = ${table.acceptedRows} + ${table.rejectedRows} + ${table.skippedRows}`,
+    ),
+    check(
+      'migration_previews_versions_positive',
+      sql`${table.targetSchemaVersion} > 0 AND ${table.mappingSetVersion} > 0 AND ${table.validatorVersion} > 0`,
+    ),
+    check(
+      'migration_previews_counts_non_negative',
+      sql`${table.inputRows} >= 0 AND ${table.acceptedRows} >= 0 AND ${table.rejectedRows} >= 0 AND ${table.skippedRows} >= 0 AND ${table.duplicateRows} >= 0 AND ${table.warningRows} >= 0`,
+    ),
+  ],
+);
+
+export const migrationPreviewDecisions = pgTable(
+  'migration_preview_decisions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    previewId: identifier('preview_id').notNull(),
+    outcome: approvalOutcome('outcome').notNull(),
+    actorRole: varchar('actor_role', { length: 80 }).notNull(),
+    statement: text('statement').notNull(),
+    decidedAt: occurredAt('decided_at').notNull(),
+    evidence: jsonb('evidence').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'migration_preview_decisions_scoped_preview_fk',
+      columns: [table.workspaceId, table.projectId, table.previewId],
+      foreignColumns: [
+        migrationPreviews.workspaceId,
+        migrationPreviews.projectId,
+        migrationPreviews.id,
+      ],
+    }).onDelete('restrict'),
+    unique('migration_preview_decisions_preview_unique').on(table.previewId),
+  ],
+);
+
 export const auditEvents = pgTable(
   'audit_events',
   {

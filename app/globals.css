@@ -3460,6 +3460,104 @@ svg {
   text-transform: uppercase;
 }
 
+.reconciliation-band {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  margin-top: var(--space-5);
+  padding: 1px;
+  background: var(--line);
+}
+
+.reconciliation-band p {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.reconciliation-band span,
+.evidence-register dt,
+.blocker-resolution header span,
+.blocker-resolution dt,
+.approval-record span,
+.approval-record dt {
+  color: var(--ink-muted);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.evidence-register {
+  display: grid;
+  gap: 1px;
+  margin: var(--space-5) 0;
+  background: var(--line);
+}
+
+.evidence-register > div {
+  min-width: 0;
+  padding: var(--space-3);
+  background: var(--paper);
+}
+
+.evidence-register dd,
+.blocker-resolution dd,
+.approval-record dd {
+  min-width: 0;
+  margin: var(--space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.blocker-resolution {
+  padding: var(--space-4);
+  background: var(--canvas-muted);
+  border-block: 2px solid var(--ink);
+}
+
+.blocker-resolution > header {
+  display: flex;
+  gap: var(--space-4);
+  align-items: start;
+  justify-content: space-between;
+}
+
+.blocker-resolution h3 {
+  margin: var(--space-2) 0 0;
+}
+
+.blocker-resolution dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+}
+
+.approval-record {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-7);
+  padding: var(--space-5);
+  color: var(--paper);
+  background: var(--evergreen);
+}
+
+.approval-record h2 {
+  margin: var(--space-2) 0;
+}
+
+.approval-record span,
+.approval-record dt {
+  color: color-mix(in srgb, var(--paper) 70%, transparent);
+}
+
+.approval-record dl {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+}
+
 .issue-filters {
   display: flex;
   flex-wrap: wrap;
@@ -3967,6 +4065,23 @@ svg {
   .execution-note {
     grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.55fr);
     align-items: end;
+  }
+
+  .reconciliation-band {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .evidence-register,
+  .blocker-resolution dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .approval-record {
+    grid-template-columns: minmax(0, 0.8fr) minmax(20rem, 1fr);
+  }
+
+  .approval-record dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

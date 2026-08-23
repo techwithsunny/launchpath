@@ -161,6 +161,13 @@ export default async function ValidationPage({
               </div>
             </dl>
           </aside>
+          <p className="mapping-editor-link">
+            <Link
+              href={`/projects/${projectSlug}/data-migration/reconciliation`}
+            >
+              Review reconciliation and approval →
+            </Link>
+          </p>
         </article>
       </main>
       <SiteFooter />
