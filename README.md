@@ -1,28 +1,34 @@
 # LaunchPath
 
-LaunchPath is planned as a SaaS implementation control tower connecting customer
-discovery, scope, configuration decisions, migration validation, integration
-readiness, UAT, defects, sign-off, training, adoption, risks, and go-live
-readiness.
+LaunchPath is a SaaS implementation control tower that connects discovery,
+scope, configuration decisions, data migration, integrations, UAT, defects,
+sign-off, training, adoption, risks, readiness, and go-live handover.
 
-This repository currently contains the **WP-1.3 audit timeline vertical slice**
-on top of a strict TypeScript Next.js application, pure domain policies with
-deterministic tests, pinned dependencies, matching local and GitHub Actions
-quality checks, architectural decision records, and repository community and
-security policies. It also defines provider-independent domain contracts,
-evidence-controlled state machines, permission-policy interfaces, and the
-versioned readiness-policy schema. PostgreSQL migrations, tenant-scoped
-repositories, deterministic seed utilities, and atomic audit transactions are
-implemented and integration-tested. The public landing page, responsive global
-and project navigation, data-safety notice, build record, design tokens, and
-accessible shared interface primitives are implemented. The fictional Juniper
-Metrics project is installed through an idempotent, versioned seed and rendered
-through a typed server-side query boundary. Its canonical project records are
-read-only at the database boundary. Authentication, editable workflows, uploads,
-integrations, and deployment are planned and are not implemented yet. Audit
-events are project-scoped and append-only, public before/after summaries are
-allow-listed at application and database boundaries, and Juniper activity links
-only to descriptive records inside the public project.
+The repository contains a working portfolio build through milestone M6:
+
+- two complete, visibly fictional canonical projects;
+- deterministic, versioned readiness policy with named gates and caps;
+- public evidence trails from project summary to bounded source records;
+- an isolated 24-hour anonymous sandbox with reset, delete, rate limiting, and
+  idempotent cleanup;
+- a keyboard-accessible five-minute guided implementation route;
+- a reviewer-facing case study with real application captures, architecture,
+  trade-offs, testing, privacy, limitations, roadmap, and deployment record.
+
+Authentication, live provider integrations, public sandbox uploads, production
+observability, and deployment hardening remain planned. The optional evidence
+copilot has not started; core behaviour uses no model API.
+
+## Start here
+
+- Product demo: `/projects`
+- Guided reviewer route: `/tour`
+- Portfolio case study: `/about`
+- Architecture decisions: [adr/README.md](adr/README.md)
+- Database operations:
+  [docs/operations/database.md](docs/operations/database.md)
+- Interview demo script:
+  [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
 
 ## Requirements
 
@@ -30,8 +36,7 @@ only to descriptive records inside the public project.
 - pnpm `11.22.0`
 - Docker Desktop or a compatible Docker engine for database integration tests
 
-The exact versions are recorded in `.nvmrc`, `.node-version`, and
-`package.json`.
+The exact versions are pinned in `.nvmrc`, `.node-version`, and `package.json`.
 
 ## Local setup
 
@@ -40,61 +45,61 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:3000` after the development server starts.
+Open `http://localhost:3000`. Public canonical projects use the same
+deterministic fixtures as the database seeds, so read-only review does not need
+a local database. The disposable sandbox API requires `DATABASE_URL`; the
+documented local database can be started and migrated with:
 
-The public overview uses the same deterministic Juniper fixture as the database
-seed, so it remains available without a local database. To inspect, apply, or
-seed the PostgreSQL schema locally, follow
-[docs/operations/database.md](docs/operations/database.md).
+```bash
+pnpm db:up
+DATABASE_URL=postgresql://launchpath:launchpath_local_only@localhost:54329/launchpath pnpm db:migrate
+```
 
 ## Verification
+
+Every work packet must pass:
 
 ```bash
 pnpm format:check
 pnpm lint
+pnpm licenses:check
 pnpm typecheck
 pnpm test
 pnpm build
 ```
 
-Run the complete current suite with:
+`pnpm verify` runs the same repository-wide quality gate. The PostgreSQL suite
+uses a disposable Testcontainers database and verifies migration, workspace
+isolation, scoped foreign keys, canonical read-only protection, and atomic
+audited mutation boundaries.
 
-```bash
-pnpm verify
-```
-
-## Current structure
+## Structure
 
 ```text
-app/                 Public pages and App Router composition
-adr/                 Accepted architectural decisions
-components/          Shared shell and accessible interface primitives
-db/                  Drizzle schema, migrations, and PostgreSQL adapters
-domain/              Pure contracts, policies, transitions, and calculations
-docs/                Product, architecture, operations, and demo-data guides
-modules/             Provider-independent application repository contracts
+app/                 Runtime validation, routes, and page composition
+components/          Shared shell, interface primitives, and guided-tour UI
+domain/              Pure policies, state transitions, and calculations
+modules/             Application use cases and provider-independent ports
+db/                  Drizzle schema, migrations, scoped repositories, seeds
+adapters/             Portfolio, storage, and runtime provider adapters
 tests/               Deterministic unit and PostgreSQL integration tests
-.github/workflows/   Locked CI verification
+adr/                 Accepted architectural decision records
+docs/                Architecture, operations, portfolio, and demo-data guides
+.github/workflows/   CI, security, and dependency automation
 ```
 
-`spec.md` defines the product and technical requirements. `roadmap.md` defines
-the work-packet delivery sequence. `codex-start-prompt.md` preserves the
-original repository kickoff instructions.
+`spec.md` is the product and technical source of truth. `roadmap.md` owns the
+delivery sequence.
 
 ## Data safety
 
-WP-1.3 contains no real customer records, uploads, live credentials,
-authentication, integrations, analytics, model APIs, or cloud services. Juniper
-Metrics, RelayCRM, and every related person and record are visibly fictional and
-synthetic. Database tests use disposable local credentials.
+Every public company, person, date, record, file, and outcome is fictional and
+synthetic. Canonical seeds are read-only. Sandbox tokens are opaque and stored
+as digests; sandbox data expires after 24 hours by default. Never add customer
+data, personal information, credentials, private emails, or proprietary material
+to this repository.
 
 ## Contributing and security
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and
-[SECURITY.md](SECURITY.md) for private vulnerability reporting. Architecture
-decisions and their status are indexed in [adr/README.md](adr/README.md).
-
-## Next packet
-
-WP-2.1 adds the versioned discovery questionnaire, confirmed requirements, and
-their source-linked workflow.
+[SECURITY.md](SECURITY.md) for private vulnerability reporting.

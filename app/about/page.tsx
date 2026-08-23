@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
@@ -7,78 +8,307 @@ import { StatusBadge } from '@/components/ui/status-badge';
 export const metadata: Metadata = {
   title: 'About this build',
   description:
-    'What exists in LaunchPath today, what is planned, and how the portfolio build stays honest.',
+    'LaunchPath architecture, trade-offs, verification, privacy, limitations, roadmap, repository, and deployment record.',
 };
 
-const foundations = [
-  ['Repository', 'Private GitHub repository with locked CI checks'],
-  ['Domain', 'Typed contracts and deterministic transition guards'],
-  ['Data', 'Workspace-scoped PostgreSQL schema and atomic audit writes'],
-  ['Interface', 'Responsive shell and accessible shared primitives'],
+const repositoryUrl = 'https://github.com/techwithsunny/launchpath';
+const deploymentCommit =
+  process.env.NEXT_PUBLIC_DEPLOYMENT_COMMIT ??
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.GITHUB_SHA;
+
+const architecture = [
+  {
+    layer: 'app + components',
+    purpose: 'Validate runtime input, compose routes, and render the evidence.',
+  },
+  {
+    layer: 'modules',
+    purpose: 'Own use cases and repository or storage ports.',
+  },
+  {
+    layer: 'domain',
+    purpose:
+      'Calculate deterministic policy without framework or provider types.',
+  },
+  {
+    layer: 'db + adapters',
+    purpose: 'Enforce scoped persistence and isolate runtime providers.',
+  },
+] as const;
+
+const tradeoffs = [
+  {
+    decision: 'Determinism before AI',
+    consequence:
+      'Readiness and transitions are explainable and testable; a future copilot must remain read-only and evidence-citing.',
+  },
+  {
+    decision: 'Bounded summaries before giant fixtures',
+    consequence:
+      'Northstar proves a 47,000-row scenario without committing personal data or an unreviewable synthetic dump.',
+  },
+  {
+    decision: 'Disposable copy before public editing',
+    consequence:
+      'Reviewers can change selected outcomes, while canonical seeds remain database-protected and the copy expires.',
+  },
+] as const;
+
+const verification = [
+  'Formatting and zero-warning lint',
+  'Pinned dependency licence policy',
+  'Type generation and TypeScript',
+  'Deterministic unit and PostgreSQL isolation tests',
+  'Production Next.js build',
+  'Desktop, mobile, keyboard, and reduced-motion browser QA',
 ] as const;
 
 export default function AboutPage() {
+  const commitLabel = deploymentCommit?.slice(0, 12) ?? 'Local workspace build';
   return (
     <div className="site-frame">
       <GlobalHeader current="about" />
-      <main className="about-page" id="main-content">
-        <header className="about-intro">
-          <StatusBadge tone="progress">Active build · WP-1.1</StatusBadge>
-          <h1>Built in public logic, before public claims.</h1>
-          <p>
-            LaunchPath is a portfolio product in active development. Its source
-            of truth, delivery sequence, architecture decisions, policies, and
-            tests are treated as part of the product—not an appendix added at
-            release time.
-          </p>
+      <main className="case-study" id="main-content">
+        <header className="case-study-hero">
+          <div>
+            <StatusBadge tone="ready">M1–M6 implemented</StatusBadge>
+            <h1>A control tower that refuses to guess.</h1>
+          </div>
+          <div className="case-study-hero__summary">
+            <p>
+              LaunchPath connects implementation evidence from discovery to
+              go-live, then applies versioned deterministic policy. This is a
+              working portfolio build with two fictional seeds, a disposable
+              sandbox, and a guided reviewer route.
+            </p>
+            <div className="case-study-actions">
+              <Link className="button button--primary" href="/projects">
+                Open the live demo
+              </Link>
+              <Link className="button" href="/tour">
+                Take the guided route
+              </Link>
+              <a
+                className="button"
+                href={repositoryUrl}
+                rel="noreferrer"
+                target="_blank"
+              >
+                Inspect GitHub
+              </a>
+            </div>
+          </div>
         </header>
 
-        <section className="build-ledger" aria-labelledby="foundation-title">
-          <div className="section-heading">
-            <h2 id="foundation-title">What exists in this branch</h2>
-            <p>
-              Each statement maps to implementation and verification in the
-              repository.
-            </p>
+        <section className="case-study-facts" aria-label="Build facts">
+          <div>
+            <strong>2</strong>
+            <span>canonical fictional projects</span>
           </div>
-          <dl>
-            {foundations.map(([term, description]) => (
-              <div key={term}>
-                <dt>{term}</dt>
-                <dd>{description}</dd>
-                <StatusBadge tone="ready">Implemented</StatusBadge>
-              </div>
-            ))}
-          </dl>
+          <div>
+            <strong>24h</strong>
+            <span>isolated sandbox lifetime</span>
+          </div>
+          <div>
+            <strong>5</strong>
+            <span>guided evidence steps</span>
+          </div>
+          <div>
+            <strong>0</strong>
+            <span>model calls in core policy</span>
+          </div>
         </section>
 
-        <section className="about-columns">
-          <div>
-            <h2>What is deliberately absent</h2>
+        <section
+          className="case-study-section case-study-architecture"
+          aria-labelledby="architecture-title"
+        >
+          <header>
+            <p className="eyebrow">Architecture</p>
+            <h2 id="architecture-title">
+              Policy stays pure. Boundaries stay explicit.
+            </h2>
             <p>
-              There are no live customer records, credentials, external-system
-              mutations, paid model calls, or invented success metrics. The
-              Juniper Metrics project remains planned until WP-1.2 seeds it and
-              proves its totals.
+              The dependency direction points inward. Workspace scope is
+              required for future private data access, while public portfolio
+              fixtures enter through replaceable adapters.
+            </p>
+          </header>
+          <ol>
+            {architecture.map((item, index) => (
+              <li key={item.layer}>
+                <span>{String(index + 1).padStart(2, '0')}</span>
+                <div>
+                  <strong>{item.layer}</strong>
+                  <p>{item.purpose}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="case-study-links">
+            <a
+              href={`${repositoryUrl}/tree/main/adr`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Architecture decision records ↗
+            </a>
+            <a
+              href={`${repositoryUrl}/tree/main/tests`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Verification source ↗
+            </a>
+          </div>
+        </section>
+
+        <section
+          className="case-study-section"
+          aria-labelledby="tradeoffs-title"
+        >
+          <header>
+            <p className="eyebrow">Trade-offs</p>
+            <h2 id="tradeoffs-title">Constraints are product decisions.</h2>
+          </header>
+          <div className="case-study-tradeoffs">
+            {tradeoffs.map((item) => (
+              <article key={item.decision}>
+                <h3>{item.decision}</h3>
+                <p>{item.consequence}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="case-study-captures"
+          aria-labelledby="captures-title"
+        >
+          <div>
+            <p className="eyebrow">Real application captures</p>
+            <h2 id="captures-title">
+              The reviewer route, not a concept render.
+            </h2>
+            <p>
+              These checked-in captures come from the shipped application at
+              desktop and mobile widths. They are updated through the same
+              browser QA used for each interface packet.
             </p>
           </div>
-          <div>
-            <h2>How decisions are made</h2>
+          <figure className="case-study-capture case-study-capture--desktop">
+            <Image
+              alt="LaunchPath discovery page with the compact guided evidence dock"
+              height={1100}
+              priority
+              src="/case-study/guided-tour-desktop.png"
+              width={1440}
+            />
+            <figcaption>Desktop · real WP-6.3 route</figcaption>
+          </figure>
+          <figure className="case-study-capture case-study-capture--mobile">
+            <Image
+              alt="LaunchPath discovery page with the mobile guided evidence sheet"
+              height={1500}
+              src="/case-study/guided-tour-mobile.png"
+              width={390}
+            />
+            <figcaption>Mobile · real WP-6.3 route</figcaption>
+          </figure>
+        </section>
+
+        <section
+          className="case-study-section case-study-verification"
+          aria-labelledby="verification-title"
+        >
+          <header>
+            <p className="eyebrow">Testing</p>
+            <h2 id="verification-title">
+              Every packet must clear the same gate.
+            </h2>
+          </header>
+          <ul>
+            {verification.map((check) => (
+              <li key={check}>{check}</li>
+            ))}
+          </ul>
+          <a href={`${repositoryUrl}/actions`} rel="noreferrer" target="_blank">
+            Open GitHub Actions ↗
+          </a>
+        </section>
+
+        <section className="case-study-columns">
+          <article>
+            <p className="eyebrow">Privacy</p>
+            <h2>Synthetic by construction.</h2>
             <p>
-              The specification owns product and technical behaviour; the
-              roadmap owns delivery order. Domain rules remain pure, runtime
-              boundaries are validated, and readiness transitions are versioned
-              deterministic policies.
+              Every public organisation, person, date, record, file, and outcome
+              is fictional. Canonical seeds are read-only. Sandbox tokens are
+              opaque, stored as digests, rate-limited, and automatically expire.
             </p>
+            <Link href="/#data-safety">Read the data-safety boundary →</Link>
+          </article>
+          <article>
+            <p className="eyebrow">Honest limitations</p>
+            <h2>What is still planned.</h2>
+            <p>
+              Authenticated workspaces, live provider integrations, public
+              sandbox uploads, production observability, and deployment
+              hardening are not claimed here. M7 ships release hardening; M8
+              begins the optional read-only evidence copilot.
+            </p>
+            <a
+              href={`${repositoryUrl}/blob/main/roadmap.md`}
+              rel="noreferrer"
+              target="_blank"
+            >
+              Inspect the roadmap ↗
+            </a>
+          </article>
+        </section>
+
+        <section
+          className="deployment-record"
+          aria-labelledby="deployment-title"
+        >
+          <div>
+            <p className="eyebrow">Deployment record</p>
+            <h2 id="deployment-title">The running build names its source.</h2>
           </div>
+          <dl>
+            <div>
+              <dt>Repository</dt>
+              <dd>
+                <a href={repositoryUrl}>techwithsunny/launchpath</a>
+              </dd>
+            </div>
+            <div>
+              <dt>Commit</dt>
+              <dd>
+                {deploymentCommit ? (
+                  <a href={`${repositoryUrl}/commit/${deploymentCommit}`}>
+                    {commitLabel}
+                  </a>
+                ) : (
+                  commitLabel
+                )}
+              </dd>
+            </div>
+            <div>
+              <dt>Release status</dt>
+              <dd>
+                M1–M6 shipped in this build; production release is WP-7.4.
+              </dd>
+            </div>
+          </dl>
         </section>
 
         <section className="about-actions" aria-labelledby="inspect-title">
           <div>
             <h2 id="inspect-title">Inspect the interface contract.</h2>
             <p>
-              The component room demonstrates status, panels, tabs, drawers,
-              dialogs, forms, tables, and honest empty and error states.
+              The component room keeps shared states visible and reviewable.
             </p>
           </div>
           <Link className="button button--primary" href="/about/interface">

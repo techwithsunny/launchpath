@@ -25,14 +25,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html data-scroll-behavior="smooth" lang="en">
       <body>
         <template
-          data-design-contract="launchpath-guided-implementation-tour-wp-6-3"
+          data-design-contract="launchpath-portfolio-case-study-wp-6-4"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: A useful product tour teaches one decision through evidence and then gets out of the operator's way.
+THESIS: A portfolio case study earns trust by connecting every product claim to working evidence, a deliberate trade-off, or an explicitly planned limitation.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Orient in a healthy rollout, follow one requirement, interrogate migration reconciliation, confront Northstar's capped score, and close on its source-record trace.
-FIRST VIEWPORT: A numbered five-row itinerary exposes the entire route and its product reasoning before the reviewer opts in.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-3-no-roll. Signature interaction: a compact, resumable evidence dock follows five real application routes without spotlighting, trapping focus, or hijacking navigation.
+STORY: Open the live demo or repository, understand the dependency direction and trade-offs, inspect real application captures and test gates, then leave with explicit privacy, limitation, roadmap, and deployment records.
+FIRST VIEWPORT: The case-study cover pairs one uncompromising product thesis with direct demo, tour, and GitHub paths plus four proof-of-build facts.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-4-no-roll. Signature interaction: architecture, trade-offs, captures, verification, privacy, and deployment read as one ruled build ledger rather than marketing cards.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}
