@@ -257,7 +257,9 @@ export default function AboutPage() {
               sandbox uploads, and durable hosted telemetry export are not
               claimed here. The Vercel and Neon release topology is selected;
               promotion still requires a reviewed green main commit and hosted
-              environment setup. M8 is the optional read-only evidence copilot.
+              environment setup. M8.1 now provides an approved, permission-aware
+              evidence corpus; retrieval, citations, evaluation, and every model
+              call remain unbuilt.
             </p>
             <a
               href={`${repositoryUrl}/blob/main/roadmap.md`}

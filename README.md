@@ -21,8 +21,9 @@ The repository contains a working public-beta release candidate through M7:
 Authenticated workspaces, live provider integrations, public sandbox uploads,
 and durable hosted telemetry export remain planned. Vercel plus Neon is the
 accepted release topology; production promotion waits for reviewed green main
-and hosted environment setup. The optional evidence copilot has not started;
-core behaviour uses no model API.
+and hosted environment setup. Optional WP-8.1 adds the approved, versioned,
+permission-aware corpus and ingestion boundary; retrieval, reranking, citations,
+evaluation, and model calls have not started. Core behaviour uses no model API.
 
 ## Start here
 
@@ -34,6 +35,8 @@ core behaviour uses no model API.
   [docs/operations/database.md](docs/operations/database.md)
 - Deployment and release:
   [docs/operations/deployment.md](docs/operations/deployment.md)
+- Evidence corpus and ingestion:
+  [docs/architecture/evidence-corpus.md](docs/architecture/evidence-corpus.md)
 - Interview demo script:
   [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
 

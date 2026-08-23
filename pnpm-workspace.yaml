@@ -5,5 +5,7 @@ allowBuilds:
   ssh2: false
   unrs-resolver: false
 engineStrict: true
+overrides:
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
 saveExact: true
 verifyDepsBeforeRun: false

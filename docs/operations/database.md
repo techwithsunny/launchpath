@@ -18,10 +18,10 @@ pnpm db:down
 The credentials are visibly local-only. Do not reuse them outside development.
 `db:down` stops the service without deleting its named volume.
 
-`db:seed` installs the visibly fictional Juniper Metrics portfolio project in a
-single transaction. It is idempotent and verifies its recorded seed version and
-checksum on every subsequent run. Database triggers make the canonical project,
-workstreams, stakeholders, milestones, tasks, and risks read-only.
+`db:seed` installs the visibly fictional Juniper Metrics and Northstar Freight
+portfolio projects plus the approved WP-8.1 evidence corpus. Every seed is
+idempotent and verifies its recorded version and content checksum on subsequent
+runs. Database triggers make canonical project records read-only.
 
 Audit events require both workspace and project scope. The project-scoped index
 orders by timestamp and then stable event identifier. An append-only trigger
