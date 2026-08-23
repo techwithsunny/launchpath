@@ -9,6 +9,8 @@ out/
 
 # Test output
 coverage/
+playwright-report/
+test-results/
 
 # Environment files (the example is intentionally tracked)
 .env*

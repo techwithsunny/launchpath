@@ -21,6 +21,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
+    "browser:check": "playwright test",
     "db:down": "docker compose down",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx db/migrate.ts",
@@ -36,7 +37,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm data-safety:check && pnpm typecheck && pnpm test && pnpm build"
+    "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm data-safety:check && pnpm typecheck && pnpm test && pnpm build && pnpm browser:check"
   },
   "dependencies": {
     "@fontsource-variable/red-hat-display": "5.3.0",
@@ -48,8 +49,10 @@
     "zod": "4.4.3"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@eslint/js": "10.0.1",
     "@next/eslint-plugin-next": "16.3.2",
+    "@playwright/test": "1.62.1",
     "@testcontainers/postgresql": "12.1.0",
     "@types/node": "24.13.3",
     "@types/react": "19.2.18",

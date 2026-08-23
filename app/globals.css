@@ -6,7 +6,7 @@
   --surface-strong: #ffffff;
   --ink: #19221e;
   --muted: #58635d;
-  --quiet: #748078;
+  --quiet: #4e5953;
   --line: #c7cdc7;
   --line-strong: #929d96;
   --accent: #155e41;
@@ -80,6 +80,13 @@ textarea,
 select {
   color: inherit;
   font: inherit;
+}
+
+button,
+summary,
+input,
+select {
+  min-height: 2.75rem;
 }
 
 button,
@@ -898,6 +905,29 @@ svg {
   font-size: 0.78rem;
 }
 
+.error-summary {
+  padding: var(--space-4);
+  border: 2px solid var(--blocked);
+  background: var(--blocked-soft);
+}
+
+.error-summary h3,
+.error-summary ul {
+  margin: 0;
+}
+
+.error-summary h3 {
+  font-size: 1rem;
+}
+
+.error-summary ul {
+  padding: var(--space-2) 0 0 var(--space-5);
+}
+
+.error-summary a {
+  font-weight: 700;
+}
+
 .field__hint {
   color: var(--muted);
 }
@@ -983,8 +1013,8 @@ svg {
 
 .icon-button {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   place-items: center;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
@@ -1150,7 +1180,7 @@ svg {
 }
 
 .project-nav__planned {
-  opacity: 0.64;
+  opacity: 1;
 }
 
 .project-nav__planned small {
@@ -6066,7 +6096,7 @@ svg {
 }
 
 .deployment-record dt {
-  color: color-mix(in srgb, var(--paper) 68%, transparent);
+  color: var(--paper);
 }
 
 .deployment-record dd {
@@ -6255,7 +6285,7 @@ svg {
 
 .tour-dock button,
 .tour-resume {
-  min-height: 2.6rem;
+  min-height: 2.75rem;
   padding-inline: var(--space-3);
   border: 1px solid currentColor;
   color: inherit;
@@ -6313,5 +6343,20 @@ svg {
   .tour-dock__actions .tour-next {
     flex: 1 1 100%;
     order: -1;
+  }
+}
+
+@media (forced-colors: active) {
+  .status-badge,
+  .wordmark__mark,
+  .sandbox-banner,
+  .sandbox-score,
+  .tour-dock,
+  .deployment-record {
+    border: 1px solid CanvasText;
+  }
+
+  :focus-visible {
+    outline-color: Highlight;
   }
 }

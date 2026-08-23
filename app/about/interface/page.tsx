@@ -6,6 +6,7 @@ import { DialogDemo, DrawerDemo, Tabs } from '@/components/ui/interactive';
 import {
   DataTable,
   EmptyState,
+  ErrorSummary,
   ErrorState,
   Field,
   PageHeading,
@@ -100,6 +101,16 @@ export default function InterfacePage() {
           <div>
             <h2 id="form-title">Forms</h2>
             <form className="example-form">
+              <ErrorSummary
+                errors={[
+                  {
+                    fieldId: 'decision-reason',
+                    label: 'Reason',
+                    message: 'A reason is required for this transition.',
+                  },
+                ]}
+                title="1 issue needs attention"
+              />
               <Field
                 id="decision-owner"
                 label="Decision owner"
