@@ -5,6 +5,8 @@ import '@fontsource-variable/red-hat-display/wght.css';
 
 import './globals.css';
 
+import { GuidedTourDock } from '@/components/tour/guided-tour-dock';
+
 export const metadata: Metadata = {
   title: {
     default: 'LaunchPath — implementation evidence, connected',
@@ -20,22 +22,23 @@ type RootLayoutProps = Readonly<{
 
 export default function RootLayout({ children }: RootLayoutProps) {
   return (
-    <html lang="en">
+    <html data-scroll-behavior="smooth" lang="en">
       <body>
         <template
-          data-design-contract="launchpath-disposable-sandbox-wp-6-2"
+          data-design-contract="launchpath-guided-implementation-tour-wp-6-3"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: Safe experimentation is credible only when its boundary, expiry, trace, and effect on deterministic readiness are impossible to miss.
+THESIS: A useful product tour teaches one decision through evidence and then gets out of the operator's way.
 OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Choose one of two read-only fictional seeds, create an opaque 24-hour copy, change three bounded release signals, inspect the readiness response and trace, then reset or delete the copy.
-FIRST VIEWPORT: A hard-edged sandbox launch panel pairs the 24-hour promise with two explicit source choices and a synthetic-data boundary before any state is created.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-2-no-roll. Signature interaction: three operating switches feed one live readiness block while a session trace records every change.
+STORY: Orient in a healthy rollout, follow one requirement, interrogate migration reconciliation, confront Northstar's capped score, and close on its source-record trace.
+FIRST VIEWPORT: A numbered five-row itinerary exposes the entire route and its product reasoning before the reviewer opts in.
+FORM: Precise incumbent-world extension; seed incumbent-extension-wp-6-3-no-roll. Signature interaction: a compact, resumable evidence dock follows five real application routes without spotlighting, trapping focus, or hijacking navigation.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}
         />
         {children}
+        <GuidedTourDock />
       </body>
     </html>
   );

@@ -83,6 +83,10 @@ export default function ProjectsPage() {
             Open a disposable sandbox
           </Link>
         </aside>
+        <p className="project-tour-link">
+          Prefer a narrated path?{' '}
+          <Link href="/tour">Take the five-minute guided tour</Link>.
+        </p>
       </main>
       <SiteFooter />
     </div>
