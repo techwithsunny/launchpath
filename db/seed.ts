@@ -3,6 +3,7 @@ import { seedJuniperDiscovery } from './seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from './seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from './seeds/juniper-data-migration';
 import { seedJuniperMetrics } from './seeds/juniper-metrics';
+import { seedJuniperMappings } from './seeds/juniper-mappings';
 import { seedJuniperProcessMap } from './seeds/juniper-process-map';
 import { seedJuniperScope } from './seeds/juniper-scope';
 
@@ -32,6 +33,10 @@ try {
   const dataResult = await seedJuniperDataMigration(client.db);
   console.log(
     `Juniper data seed ${dataResult.status} at version ${dataResult.version}.`,
+  );
+  const mappingResult = await seedJuniperMappings(client.db);
+  console.log(
+    `Juniper mapping seed ${mappingResult.status} at version ${mappingResult.version}.`,
   );
 } finally {
   await client.close();

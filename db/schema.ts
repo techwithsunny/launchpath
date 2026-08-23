@@ -199,6 +199,12 @@ export const dataUploadStatus = pgEnum('data_upload_status', [
   'rejected',
 ]);
 
+export const mappingSetStatus = pgEnum('mapping_set_status', [
+  'draft',
+  'published',
+  'superseded',
+]);
+
 export const users = pgTable(
   'users',
   {
@@ -1484,6 +1490,79 @@ export const dataUploads = pgTable(
     check(
       'data_uploads_storage_key_opaque',
       sql`position('/' in ${table.storageKey}) = 0 AND position('.' in ${table.storageKey}) = 0 AND position(chr(92) in ${table.storageKey}) = 0`,
+    ),
+  ],
+);
+
+export const mappingSets = pgTable(
+  'mapping_sets',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    targetObjectId: identifier('target_object_id').notNull(),
+    versionNumber: integer('version_number').notNull(),
+    status: mappingSetStatus('status').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'mapping_sets_workspace_project_object_fk',
+      columns: [table.workspaceId, table.projectId, table.targetObjectId],
+      foreignColumns: [
+        targetObjects.workspaceId,
+        targetObjects.projectId,
+        targetObjects.id,
+      ],
+    }).onDelete('restrict'),
+    unique('mapping_sets_workspace_project_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('mapping_sets_object_version_unique').on(
+      table.targetObjectId,
+      table.versionNumber,
+    ),
+    check('mapping_sets_version_positive', sql`${table.versionNumber} > 0`),
+  ],
+);
+
+export const mappingRules = pgTable(
+  'mapping_rules',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    mappingSetId: identifier('mapping_set_id').notNull(),
+    targetFieldKey: varchar('target_field_key', { length: 100 }).notNull(),
+    ruleKind: varchar('rule_kind', { length: 40 }).notNull(),
+    configuration: jsonb('configuration').notNull(),
+    sortOrder: integer('sort_order').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'mapping_rules_workspace_project_set_fk',
+      columns: [table.workspaceId, table.projectId, table.mappingSetId],
+      foreignColumns: [
+        mappingSets.workspaceId,
+        mappingSets.projectId,
+        mappingSets.id,
+      ],
+    }).onDelete('restrict'),
+    unique('mapping_rules_set_target_unique').on(
+      table.mappingSetId,
+      table.targetFieldKey,
+    ),
+    unique('mapping_rules_set_order_unique').on(
+      table.mappingSetId,
+      table.sortOrder,
+    ),
+    check('mapping_rules_sort_positive', sql`${table.sortOrder} > 0`),
+    check(
+      'mapping_rules_kind_supported',
+      sql`${table.ruleKind} IN ('copy','rename','fixed','date','enum','concatenate','split','trim','case','lookup')`,
     ),
   ],
 );
