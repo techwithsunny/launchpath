@@ -26,6 +26,7 @@
     "db:migrate": "tsx db/migrate.ts",
     "db:seed": "tsx db/seed.ts",
     "db:up": "docker compose up --detach db",
+    "sandbox:cleanup": "tsx scripts/cleanup-expired-sandboxes.ts",
     "start": "next start",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
