@@ -14,6 +14,7 @@ earlier one instead of rewriting its history.
 | [0007](0007-audited-transactions.md)            | Audited transactions              | Accepted                  |
 | [0008](0008-ui-system.md)                       | UI system                         | Accepted                  |
 | [0009](0009-license-and-visibility.md)          | License and repository visibility | Accepted                  |
+| [0010](0010-vercel-neon-release-topology.md)    | Vercel and Neon release topology  | Accepted for public beta  |
 
 Provider selection is deliberately deferred where no provider is used by the
 current packet. The relevant ADR defines the port that a future adapter must

@@ -4,6 +4,7 @@
 - [Abuse response](abuse-response.md)
 - [Security incident response](incident-response.md)
 - [Observability, health checks, and runtime triage](observability.md)
+- [Deployment, promotion, smoke, and rollback](deployment.md)
 
 LaunchPath has no hosted runtime or production data. Local and preview-capable
 operational contracts distinguish the application, PostgreSQL, object storage,

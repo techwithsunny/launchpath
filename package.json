@@ -1,6 +1,6 @@
 {
   "name": "launchpath",
-  "version": "0.1.0",
+  "version": "0.7.0-beta.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -35,6 +35,7 @@
     "lint": "eslint . --max-warnings=0",
     "licenses:check": "node scripts/check-dependency-licenses.mjs",
     "ops:exercise": "node scripts/exercise-local-operations.mjs",
+    "release:smoke": "node scripts/smoke-release.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",

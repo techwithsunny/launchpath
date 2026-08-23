@@ -4,7 +4,7 @@ LaunchPath is a SaaS implementation control tower that connects discovery,
 scope, configuration decisions, data migration, integrations, UAT, defects,
 sign-off, training, adoption, risks, readiness, and go-live handover.
 
-The repository contains a working portfolio build through milestone M6:
+The repository contains a working public-beta release candidate through M7:
 
 - two complete, visibly fictional canonical projects;
 - deterministic, versioned readiness policy with named gates and caps;
@@ -13,11 +13,16 @@ The repository contains a working portfolio build through milestone M6:
   idempotent cleanup;
 - a keyboard-accessible five-minute guided implementation route;
 - a reviewer-facing case study with real application captures, architecture,
-  trade-offs, testing, privacy, limitations, roadmap, and deployment record.
+  trade-offs, testing, privacy, limitations, roadmap, and source-linked
+  deployment record;
+- blocking accessibility, responsive, performance, security, data-safety,
+  health, synthetic uptime, backup/restore, and release-smoke evidence.
 
-Authentication, live provider integrations, public sandbox uploads, production
-observability, and deployment hardening remain planned. The optional evidence
-copilot has not started; core behaviour uses no model API.
+Authenticated workspaces, live provider integrations, public sandbox uploads,
+and durable hosted telemetry export remain planned. Vercel plus Neon is the
+accepted release topology; production promotion waits for reviewed green main
+and hosted environment setup. The optional evidence copilot has not started;
+core behaviour uses no model API.
 
 ## Start here
 
@@ -27,6 +32,8 @@ copilot has not started; core behaviour uses no model API.
 - Architecture decisions: [adr/README.md](adr/README.md)
 - Database operations:
   [docs/operations/database.md](docs/operations/database.md)
+- Deployment and release:
+  [docs/operations/deployment.md](docs/operations/deployment.md)
 - Interview demo script:
   [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
 
@@ -66,6 +73,7 @@ pnpm licenses:check
 pnpm typecheck
 pnpm test
 pnpm build
+pnpm browser:check
 ```
 
 `pnpm verify` runs the same repository-wide quality gate. The PostgreSQL suite
