@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
   "installCommand": "corepack enable && pnpm install --frozen-lockfile",
-  "buildCommand": "pnpm build",
+  "buildCommand": "node --import tsx db/migrate.ts && node --import tsx db/seed.ts && pnpm build",
   "crons": [
     {
       "path": "/api/jobs/sandbox-cleanup",
