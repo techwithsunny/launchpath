@@ -42,14 +42,14 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html data-scroll-behavior="smooth" lang="en">
       <body>
         <template
-          data-design-contract="launchpath-evidence-corpus-wp-8-1"
+          data-design-contract="launchpath-prompt-book-8ff31181"
           dangerouslySetInnerHTML={{
             __html: `<!--
-THESIS: An implementation copilot can become trustworthy only when approved evidence is canonical, versioned, lineage-preserving, and permission-filtered before retrieval or a model exists.
-OWN-WORLD: Mineral canvas, paper records, evergreen controls, dark ledger rules, clipped corners, and compact marked status labels.
-STORY: Approve a bounded source record, normalize it to plain text, version and chunk it with access metadata, supersede or delete it without losing lineage, and prove another workspace receives zero candidates.
-FIRST VIEWPORT: The product surface remains unchanged because WP-8.1 creates no copilot claim, prompt box, answer, retrieval, embedding, or model call.
-FORM: Precise incumbent-world extension; seed incumbent-extension-wp-8-1-no-roll. Signature interaction: source record, document version, chunk, scope, permission tags, timestamp, and deep link remain one inspectable evidence chain.
+THESIS: Every implementation claim is a cue that waits for proof; this replaces the familiar SaaS hero and card parade with one inspectable launch sequence.
+OWN-WORLD: Midnight prompt-book chrome, white working spreads, coral actions, yellow cue tabs, cobalt decisions, direct numbering, and carbon-copy evidence records.
+STORY: A portfolio reviewer advances from discovery through approval, sees what changed at every cue, then opens the complete fictional rollout or its build record.
+FIRST VIEWPORT: A narrow cue index, a plainspoken promise, and a large active-proof spread share one screen; the primary review action stays attached to the current evidence.
+FORM: Stage-manager prompt book, grounded direction 7; seed 8ff31181. Signature interaction: changing a cue updates its claim, evidence, state, and exact route without hiding the full sequence.
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
 -->`,
           }}

@@ -3,6 +3,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
+import { Icon } from '@/components/ui/icon';
 import { StatusBadge } from '@/components/ui/status-badge';
 
 export const metadata: Metadata = {
@@ -72,8 +73,8 @@ export default function AboutPage() {
       <main className="case-study" id="main-content">
         <header className="case-study-hero">
           <div>
-            <StatusBadge tone="ready">M1–M7 release candidate</StatusBadge>
-            <h1>A control tower that refuses to guess.</h1>
+            <StatusBadge tone="ready">M1–M7 live · M8.1 complete</StatusBadge>
+            <h1>The build keeps its receipts.</h1>
           </div>
           <div className="case-study-hero__summary">
             <p>
@@ -125,7 +126,6 @@ export default function AboutPage() {
           aria-labelledby="architecture-title"
         >
           <header>
-            <p className="eyebrow">Architecture</p>
             <h2 id="architecture-title">
               Policy stays pure. Boundaries stay explicit.
             </h2>
@@ -148,18 +148,22 @@ export default function AboutPage() {
           </ol>
           <div className="case-study-links">
             <a
+              className="link-with-mark"
               href={`${repositoryUrl}/tree/main/adr`}
               rel="noreferrer"
               target="_blank"
             >
-              Architecture decision records ↗
+              Architecture decision records
+              <Icon className="link-mark" name="arrow-up-right" />
             </a>
             <a
+              className="link-with-mark"
               href={`${repositoryUrl}/tree/main/tests`}
               rel="noreferrer"
               target="_blank"
             >
-              Verification source ↗
+              Verification source
+              <Icon className="link-mark" name="arrow-up-right" />
             </a>
           </div>
         </section>
@@ -169,7 +173,6 @@ export default function AboutPage() {
           aria-labelledby="tradeoffs-title"
         >
           <header>
-            <p className="eyebrow">Trade-offs</p>
             <h2 id="tradeoffs-title">Constraints are product decisions.</h2>
           </header>
           <div className="case-study-tradeoffs">
@@ -187,7 +190,6 @@ export default function AboutPage() {
           aria-labelledby="captures-title"
         >
           <div>
-            <p className="eyebrow">Real application captures</p>
             <h2 id="captures-title">
               The reviewer route, not a concept render.
             </h2>
@@ -223,7 +225,6 @@ export default function AboutPage() {
           aria-labelledby="verification-title"
         >
           <header>
-            <p className="eyebrow">Testing</p>
             <h2 id="verification-title">
               Every packet must clear the same gate.
             </h2>
@@ -233,40 +234,48 @@ export default function AboutPage() {
               <li key={check}>{check}</li>
             ))}
           </ul>
-          <a href={`${repositoryUrl}/actions`} rel="noreferrer" target="_blank">
-            Open GitHub Actions ↗
+          <a
+            className="link-with-mark"
+            href={`${repositoryUrl}/actions`}
+            rel="noreferrer"
+            target="_blank"
+          >
+            Open GitHub Actions
+            <Icon className="link-mark" name="arrow-up-right" />
           </a>
         </section>
 
         <section className="case-study-columns">
           <article>
-            <p className="eyebrow">Privacy</p>
             <h2>Synthetic by construction.</h2>
             <p>
               Every public organisation, person, date, record, file, and outcome
               is fictional. Canonical seeds are read-only. Sandbox tokens are
               opaque, stored as digests, rate-limited, and automatically expire.
             </p>
-            <Link href="/#data-safety">Read the data-safety boundary →</Link>
+            <Link className="link-with-mark" href="/#data-safety">
+              Read the data-safety boundary
+              <Icon className="link-mark" name="arrow-right" />
+            </Link>
           </article>
           <article>
-            <p className="eyebrow">Honest limitations</p>
             <h2>What is still planned.</h2>
             <p>
               Authenticated workspaces, live provider integrations, public
               sandbox uploads, and durable hosted telemetry export are not
-              claimed here. The Vercel and Neon release topology is selected;
-              promotion still requires a reviewed green main commit and hosted
-              environment setup. M8.1 now provides an approved, permission-aware
-              evidence corpus; retrieval, citations, evaluation, and every model
-              call remain unbuilt.
+              claimed here. The public Vercel release and Neon database are
+              live. M8.1 provides an approved, permission-aware evidence corpus;
+              retrieval, citations, evaluation, and every model call remain
+              unbuilt.
             </p>
             <a
+              className="link-with-mark"
               href={`${repositoryUrl}/blob/main/roadmap.md`}
               rel="noreferrer"
               target="_blank"
             >
-              Inspect the roadmap ↗
+              Inspect the roadmap
+              <Icon className="link-mark" name="arrow-up-right" />
             </a>
           </article>
         </section>
@@ -276,7 +285,6 @@ export default function AboutPage() {
           aria-labelledby="deployment-title"
         >
           <div>
-            <p className="eyebrow">Deployment record</p>
             <h2 id="deployment-title">The running build names its source.</h2>
           </div>
           <dl>
@@ -301,8 +309,8 @@ export default function AboutPage() {
             <div>
               <dt>Release status</dt>
               <dd>
-                v0.7.0-beta.1 · M1–M7 implemented; public promotion requires a
-                reviewed green main commit.
+                v0.7.0-beta.1 · M1–M7 and the M8.1 evidence corpus are live on
+                Vercel with Neon-backed production data.
               </dd>
             </div>
           </dl>
@@ -316,7 +324,8 @@ export default function AboutPage() {
             </p>
           </div>
           <Link className="button button--primary" href="/about/interface">
-            Open the component room <span aria-hidden="true">→</span>
+            Open the component room
+            <Icon className="link-mark" name="arrow-right" />
           </Link>
         </section>
       </main>

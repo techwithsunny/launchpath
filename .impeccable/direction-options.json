@@ -1,0 +1,264 @@
+{
+  "title": "Choose LaunchPath’s new visual world",
+  "question": "Each direction changes how a portfolio reviewer understands the product. Choose one, steer a fresh hand, or take the familiar category standard.",
+  "options": [
+    {
+      "id": "prompt-book",
+      "label": "The Go-Live Prompt Book",
+      "kicker": "THE ROLL",
+      "lineage": "stage-manager prompt books and production cue sheets",
+      "thesis": "Every implementation claim becomes a cue that cannot fire until its proof is in place.",
+      "palette": ["#151c3a", "#f8f7f2", "#ff5a4f", "#f6d84a", "#3557ff"],
+      "materials": [
+        "hardbound prompt book",
+        "fluorescent cue tabs",
+        "carbon-copy approvals"
+      ],
+      "viewport": "A two-page working spread: the launch sequence runs down the left while the current cue, evidence, blocker, and reviewer action lock together on the right.",
+      "risk": "The theatre lineage must stay operational, never ornamental or costume-like.",
+      "raised": [
+        {
+          "from": "Evidence Puns",
+          "raise": "One unmistakable cue-and-proof mechanism owns the first viewport."
+        },
+        {
+          "from": "Forge to Readiness",
+          "raise": "Every cue shows the visible before-and-after state created by evidence."
+        },
+        {
+          "from": "Numbered Evidence Service",
+          "raise": "Stable cue numbers make every record and route directly addressable."
+        }
+      ],
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "cue index",
+            "x": 0,
+            "y": 0,
+            "w": 2,
+            "h": 10,
+            "accent": true
+          },
+          { "label": "launch sequence", "x": 2, "y": 0, "w": 5, "h": 10 },
+          {
+            "label": "active proof",
+            "x": 7,
+            "y": 0,
+            "w": 5,
+            "h": 6,
+            "accent": true
+          },
+          { "label": "reviewer action", "x": 7, "y": 6, "w": 5, "h": 4 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/prompt-book.webp"
+    },
+    {
+      "id": "commissioning-atlas",
+      "label": "The Commissioning Atlas",
+      "kicker": "IMPECCABLE’S PICK",
+      "lineage": "transit control maps and systems-commissioning diagrams",
+      "thesis": "The whole implementation becomes one inspectable route from requirement to clearance.",
+      "palette": ["#f4f7fb", "#101828", "#1746d1", "#ff6b35", "#8dd7c6"],
+      "materials": ["foldout route map", "inspection tags", "signal markers"],
+      "viewport": "A full-width evidence route crosses five stations, with the active blocker interrupting the line and the reviewer entering at Discovery.",
+      "risk": "The map is familiar and effective, but it can become a passive infographic if records do not remain tactile.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          { "label": "route legend", "x": 0, "y": 0, "w": 3, "h": 10 },
+          {
+            "label": "evidence route",
+            "x": 3,
+            "y": 0,
+            "w": 9,
+            "h": 7,
+            "accent": true
+          },
+          { "label": "review entry", "x": 3, "y": 7, "w": 5, "h": 3 },
+          { "label": "live blocker", "x": 8, "y": 7, "w": 4, "h": 3 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/commissioning-atlas.webp"
+    },
+    {
+      "id": "challenger-greiman",
+      "label": "Layered Evidence Poster",
+      "verdict": "competitive",
+      "lineage": "April Greiman hybrid posters and coarse digital collage",
+      "thesis": "The implementation story is a deep poster whose evidence layers can be lifted and inspected.",
+      "palette": ["#f5f0e8", "#008f95", "#e8378c", "#161b2d"],
+      "materials": ["coarse bitmap", "angled type ramps", "overprinted layers"],
+      "viewport": "A wall-scale synthetic rollout assembles from tilted requirement, decision, test, and approval layers around one clear action.",
+      "case": "It wins instant portfolio memorability, but the prompt book communicates the operating model more clearly.",
+      "risk": "Layering can turn evidence hierarchy into visual noise.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "poster headline",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 4,
+            "accent": true
+          },
+          { "label": "proof layer 1", "x": 5, "y": 2, "w": 7, "h": 4 },
+          { "label": "proof layer 2", "x": 1, "y": 5, "w": 6, "h": 4 },
+          {
+            "label": "start review",
+            "x": 8,
+            "y": 7,
+            "w": 4,
+            "h": 3,
+            "accent": true
+          }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-greiman.webp",
+      "hero": "https://impeccable.style/worlds/cards/digital-design-canon-greiman-hybrid-collage-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/digital-design-canon-greiman-hybrid-collage.webp"
+    },
+    {
+      "id": "challenger-automata",
+      "label": "The Evidence Mechanism",
+      "verdict": "competitive",
+      "lineage": "hand-cranked paper automata and pinned linkages",
+      "thesis": "Requirements, delivery, retest, and approval move as one visible mechanism.",
+      "palette": ["#f7f2e8", "#b58a55", "#202326", "#c8283d"],
+      "materials": ["cut paper", "pinned joints", "cast shadows"],
+      "viewport": "One reviewer-controlled crank advances the fictional rollout while every linked evidence joint explains what changed.",
+      "case": "It explains dependency and deterministic state exceptionally well, but risks making a serious operating workspace feel like a toy.",
+      "risk": "The physical metaphor must not slow repeat navigation or trivialize blockers.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "mechanism",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 8,
+            "accent": true
+          },
+          { "label": "joint detail", "x": 8, "y": 0, "w": 4, "h": 6 },
+          { "label": "advance controls", "x": 8, "y": 6, "w": 4, "h": 4 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-automata.webp",
+      "hero": "https://impeccable.style/worlds/cards/kinetic-sculpture-automata-crank-paper-menagerie-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/kinetic-sculpture-automata-crank-paper-menagerie.webp"
+    },
+    {
+      "id": "challenger-ascii",
+      "label": "The Live Evidence Render",
+      "verdict": "competitive",
+      "lineage": "live scenes rendered as typewriter characters",
+      "thesis": "The product and its proof resolve from the same living character grid.",
+      "palette": ["#07110b", "#73ff9a", "#ffd36a", "#e9fff0"],
+      "materials": ["phosphor grid", "glyph density", "terminal captions"],
+      "viewport": "A synthetic implementation scene resolves into requirements, tests, blockers, and readiness as the reviewer changes detail level.",
+      "case": "It signals technical authorship immediately, but speaks less directly to implementation practitioners than the prompt book.",
+      "risk": "A terminal aesthetic can overpower accessibility and product meaning.",
+      "wireframe": {
+        "cols": 12,
+        "rows": 10,
+        "regions": [
+          {
+            "label": "live glyph scene",
+            "x": 0,
+            "y": 0,
+            "w": 8,
+            "h": 10,
+            "accent": true
+          },
+          { "label": "evidence legend", "x": 8, "y": 0, "w": 4, "h": 7 },
+          { "label": "review action", "x": 8, "y": 7, "w": 4, "h": 3 }
+        ]
+      },
+      "comp": ".impeccable/mocks/decision/challenger-ascii.webp",
+      "hero": "https://impeccable.style/worlds/cards/medium-native-ascii-live-scene-render-hero.webp",
+      "board": "https://impeccable.style/worlds/cards/medium-native-ascii-live-scene-render.webp"
+    },
+    {
+      "id": "challenger-fletcher",
+      "label": "Evidence Puns",
+      "verdict": "declined",
+      "lineage": "Alan Fletcher’s cut-paper wit posters",
+      "thesis": "Each proof obligation becomes one visual idea understood before its caption.",
+      "palette": ["#ffffff", "#204ccf", "#4f9f45", "#e64936"],
+      "materials": ["cut paper", "crayon overshoot", "marker lettering"],
+      "viewport": "One oversized proof-and-claim visual pun introduces the reviewer route.",
+      "case": "The wit is memorable, but recurring puns weaken trust and system clarity.",
+      "kept": "A single unmistakable mechanism should own the first viewport.",
+      "risk": "Playfulness could make the evidence model feel glib.",
+      "comp": ".impeccable/mocks/decision/challenger-fletcher.webp",
+      "hero": "https://impeccable.style/worlds/cards/brand-identity-canon-fletcher-wit-poster-hero.webp"
+    },
+    {
+      "id": "challenger-forge",
+      "label": "Forge to Readiness",
+      "verdict": "declined",
+      "lineage": "power-hammer forging and measured state change",
+      "thesis": "Each verified blow visibly changes the implementation until clearance is earned.",
+      "palette": ["#111317", "#777c82", "#ff6a1a", "#fff1d0"],
+      "materials": ["anvil steel", "white-hot iron", "chalk measures"],
+      "viewport": "One requirement is transformed through measured delivery blows into a release-ready state.",
+      "case": "State change is clear, but force and heat distort LaunchPath’s collaborative character.",
+      "kept": "Show the visible before-and-after state produced by each evidence event.",
+      "risk": "The metaphor reads aggressive and manufacturing-specific.",
+      "comp": ".impeccable/mocks/decision/challenger-forge.webp",
+      "hero": "https://impeccable.style/worlds/cards/metal-forging-patina-blacksmith-scale-shower-hero.webp"
+    },
+    {
+      "id": "challenger-teletext",
+      "label": "Numbered Evidence Service",
+      "verdict": "declined",
+      "lineage": "broadcast teletext magazines",
+      "thesis": "Every piece of implementation evidence has a direct page address.",
+      "palette": ["#000000", "#ffffff", "#ffff00", "#00d5ff", "#ff3b30"],
+      "materials": ["bitmap cells", "block mosaics", "broadcast page codes"],
+      "viewport": "Page 100 indexes the rollout with three-digit routes to discovery, migration, UAT, and clearance.",
+      "case": "Direct addressing is excellent, but the rigid retro service competes with the portfolio story.",
+      "kept": "Stable cue numbers should make every record and route directly addressable.",
+      "risk": "The 40-column constraint becomes novelty and compromises responsive reading.",
+      "comp": ".impeccable/mocks/decision/challenger-teletext.webp",
+      "hero": "https://impeccable.style/worlds/cards/broadcast-programming-teletext-service-hero.webp"
+    }
+  ],
+  "reroll": { "registers": ["safer", "bolder"] },
+  "buildPath": { "value": "code", "toggle": true },
+  "canon": true,
+  "canonCard": {
+    "label": "The polished SaaS case study",
+    "thesis": "A familiar hero, product screenshot, proof cards, and clean dashboard shell executed at a high craft level.",
+    "palette": ["#ffffff", "#111827", "#2563eb", "#e5e7eb"],
+    "materials": ["clean grid", "soft panels", "product captures"],
+    "viewport": "A concise promise and CTA sit beside a polished product screenshot, followed by proof sections.",
+    "risk": "It is legible and conventional, but intentionally close to the category—and to ReplyGauge’s current structure.",
+    "wireframe": {
+      "cols": 12,
+      "rows": 10,
+      "regions": [
+        { "label": "hero copy", "x": 0, "y": 0, "w": 6, "h": 6 },
+        {
+          "label": "product screenshot",
+          "x": 6,
+          "y": 0,
+          "w": 6,
+          "h": 6,
+          "accent": true
+        },
+        { "label": "proof cards", "x": 0, "y": 6, "w": 12, "h": 4 }
+      ]
+    },
+    "comp": ".impeccable/mocks/decision/canon.webp"
+  },
+  "steer": true
+}
