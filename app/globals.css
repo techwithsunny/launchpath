@@ -373,6 +373,297 @@ svg {
   color: var(--muted);
 }
 
+.workspace-index,
+.private-workspace {
+  width: min(calc(100% - 2rem), var(--page-width));
+  margin-inline: auto;
+  padding: var(--space-7) 0 var(--space-9);
+}
+
+.workspace-index__masthead,
+.private-workspace__header {
+  max-width: 54rem;
+}
+
+.workspace-index__masthead h1,
+.private-workspace__header h1 {
+  max-width: 12ch;
+  margin: var(--space-4) 0;
+  font-size: clamp(3rem, 7vw, 6.5rem);
+  letter-spacing: -0.05em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.workspace-index__masthead > p,
+.private-workspace__header > p {
+  max-width: 58ch;
+  color: var(--quiet);
+  font-size: 1.1rem;
+}
+
+.workspace-index__identity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line-strong);
+  font-weight: 700;
+}
+
+.workspace-register,
+.workspace-create,
+.permission-register {
+  margin-top: var(--space-8);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.workspace-register__heading,
+.permission-register {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-5);
+}
+
+.workspace-register__heading {
+  color: var(--surface);
+  background: var(--backstage);
+}
+
+.workspace-register__heading h2,
+.workspace-create h2,
+.permission-register h2 {
+  margin: var(--space-2) 0 0;
+  font-size: clamp(1.8rem, 3vw, 2.8rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.workspace-register__heading > strong {
+  color: var(--cue-yellow);
+  font-size: 3rem;
+  line-height: 1;
+}
+
+.workspace-empty {
+  padding: var(--space-6) var(--space-5);
+}
+
+.workspace-empty h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.workspace-list {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.workspace-list li {
+  display: grid;
+  grid-template-columns: 3rem minmax(10rem, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 5.5rem;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.workspace-list h3 {
+  margin: 0;
+}
+
+.workspace-list__number {
+  color: var(--cue-blue);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-weight: 800;
+}
+
+.workspace-list__status {
+  padding: 0.25rem 0.45rem;
+  border: 1px solid currentColor;
+  font-size: 0.72rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.workspace-list__status--active {
+  color: var(--ready);
+  background: var(--ready-soft);
+}
+
+.workspace-list__status--suspended {
+  color: var(--blocked);
+  background: var(--blocked-soft);
+}
+
+.workspace-create {
+  max-width: 54rem;
+  margin-left: auto;
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border-top: 0.4rem solid var(--accent);
+}
+
+.workspace-create > p {
+  max-width: 54ch;
+  color: var(--quiet);
+}
+
+.workspace-create-form {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.workspace-create-form > label:not(.workspace-create-form__safety) {
+  display: grid;
+  gap: var(--space-2);
+  font-size: 0.84rem;
+  font-weight: 750;
+}
+
+.workspace-create-form input[type='text'],
+.workspace-create-form input:not([type]) {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface-strong);
+}
+
+.workspace-create-form__slug {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.78rem;
+}
+
+.workspace-create-form__safety {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--risk);
+  background: var(--risk-soft);
+}
+
+.workspace-create-form__safety input {
+  margin-top: 0.25rem;
+}
+
+.workspace-create-form__safety span {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.private-workspace__header > a {
+  display: inline-block;
+  margin-bottom: var(--space-5);
+}
+
+.workspace-cue-grid {
+  display: grid;
+  gap: 1px;
+  margin-top: var(--space-8);
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+}
+
+.workspace-cue-grid article {
+  position: relative;
+  min-height: 18rem;
+  padding: var(--space-5);
+  background: var(--surface);
+}
+
+.workspace-cue-grid article > span:first-child {
+  color: var(--cue-blue);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.workspace-cue-grid h2 {
+  max-width: 14ch;
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  letter-spacing: -0.045em;
+  line-height: 0.98;
+}
+
+.workspace-cue-grid__state {
+  position: absolute;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  padding: 0.35rem 0.55rem;
+  color: var(--backstage-deep);
+  background: var(--cue-yellow);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.permission-register {
+  align-items: stretch;
+  border-left: 0.4rem solid var(--cue-blue);
+}
+
+.permission-register ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(10rem, 1fr));
+  gap: 1px;
+  min-width: min(100%, 30rem);
+  padding: 1px;
+  margin: 0;
+  background: var(--line);
+  list-style: none;
+}
+
+.permission-register li {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-strong);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+}
+
+@media (min-width: 48rem) {
+  .workspace-cue-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .workspace-list li {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .workspace-list__status,
+  .workspace-list li > a,
+  .workspace-list li > span:last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .workspace-create-form__slug,
+  .permission-register {
+    grid-template-columns: 1fr;
+  }
+
+  .permission-register {
+    display: grid;
+  }
+}
+
 @media (min-width: 56rem) {
   .auth-stage {
     grid-template-columns: minmax(18rem, 0.72fr) minmax(28rem, 1.28fr);

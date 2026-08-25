@@ -20,9 +20,10 @@ the approved authenticated-v1 roadmap beginning at M9:
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
 The public application is live on Vercel with Neon-backed disposable sandboxes.
-WP-9.1 adds the Better Auth session boundary and private workspace entry;
-workspace membership and all private editing remain unavailable until their
-named packets land. Public sandbox uploads, hosted object storage,
+WP-9.1–9.2 add the Better Auth session boundary, application-user mapping,
+private workspace creation, active membership resolution, and enforced role
+permissions. Templates, private projects, and private editing remain unavailable
+until their named packets land. Public sandbox uploads, hosted object storage,
 notifications, and durable hosted telemetry remain planned. Optional WP-8.1 adds
 the approved, versioned, permission-aware corpus and ingestion boundary;
 retrieval, reranking, citations, evaluation, and model calls have not started.

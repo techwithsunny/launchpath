@@ -68,7 +68,7 @@ the exact next packet without starting it.
 | M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
-| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1 implemented; WP-9.2–9.5 approved |
+| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.2 implemented; WP-9.3–9.5 approved |
 | M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
 | M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
