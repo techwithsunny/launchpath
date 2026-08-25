@@ -6,6 +6,8 @@
 **Primary build tool:** Codex  
 **Current release:** v0.7.0-beta.1 public portfolio beta
 **Target release:** v1.0.0 authenticated product
+**Implementation status:** WP-9.1–9.5 implemented in a five-PR review batch;
+not yet released
 
 ## 1. Product summary
 
@@ -201,8 +203,8 @@ not connect to or modify a real production SaaS account.
 
 The first approved v1 tranche is WP-9.1 through WP-9.5: authentication,
 workspace membership, project templates, audited project creation, and editable
-discovery/scope. Capabilities later in the list remain planned until their own
-roadmap packets are complete.
+discovery/scope. Its implementation is complete and under review. Capabilities
+later in the list remain planned until their own roadmap packets are complete.
 
 ## 6. Seeded demo companies
 
@@ -312,16 +314,19 @@ Each project uses the following stable navigation:
 10. **Activity** — immutable human-readable audit history.
 
 Global navigation contains demo projects, the disposable sandbox, a data-safety
-notice, the guided tour, and **About this build**. User-facing project templates
-join the navigation only with the planned authenticated product expansion.
+notice, the guided tour, and **About this build**. The M9 review tranche adds
+authenticated workspace and user-facing project-template navigation without
+changing the anonymous portfolio route.
 
 ## 9. Functional requirements
 
 Sections 9–17 are the durable product and domain contract. For the public
 portfolio beta, canonical project surfaces are read-only and only the controlled
-sandbox mutations in section 5.2 are enabled. General authenticated mutations,
-public uploads, provider integrations, hosted telemetry, notifications, and the
-copilot are planned post-beta behaviour and must not be presented as shipped.
+sandbox mutations in section 5.2 are enabled. M9 authenticated discovery and
+scope mutations are implemented but remain unreleased while their review batch
+is open. Public uploads, provider integrations, hosted telemetry, notifications,
+M10–M12 editing surfaces, and the copilot remain planned behavior and must not
+be presented as shipped.
 
 ### 9.1 Discovery and requirements
 

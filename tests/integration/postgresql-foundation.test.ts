@@ -21,6 +21,7 @@ import type { ApprovedCorpusRecord } from '../../domain/evidence-corpus';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
+import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import { PostgresProjectTemplateRepository } from '../../db/repositories/project-template-repository';
@@ -597,6 +598,439 @@ describe.sequential('PostgreSQL foundation', () => {
         .from(customers)
         .where(eq(customers.id, 'private_customer_duplicate')),
     ).resolves.toEqual([]);
+  });
+
+  it('maintains discovery evidence and traced requirements with optimistic versions', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (owner === undefined || ownedWorkspace === undefined) {
+      throw new Error('Missing fictional discovery context.');
+    }
+
+    const repository = new PostgresPrivateWorkflowsRepository(database().db);
+    const privateWorkspaceId = workspaceId(ownedWorkspace.id);
+    const privateProjectId = entityId<'implementation-project'>(
+      'private_project_atlas',
+    );
+    const initial = await repository.loadDiscovery(
+      privateWorkspaceId,
+      privateProjectId,
+    );
+    expect(initial).not.toBeNull();
+    const question = initial?.questions[0];
+    if (question === undefined) throw new Error('Missing discovery question.');
+    expect(question.response).toBeNull();
+    await expect(
+      repository.loadDiscovery(workspaceId(workspaceAlphaId), privateProjectId),
+    ).resolves.toBeNull();
+
+    const deniedAuditId = entityId<'audit-event'>(
+      'private_audit_response_cross_workspace',
+    );
+    await expect(
+      repository.saveResponse({
+        workspaceId: workspaceId(workspaceAlphaId),
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: deniedAuditId,
+        correlationId: correlationId('private-response-cross-workspace'),
+        occurredAt: isoTimestamp('2026-08-25T14:19:00.000Z'),
+        questionId: question.id,
+        currentResponseId: null,
+        nextResponseId: entityId<'questionnaire-response'>(
+          'private_response_cross_workspace',
+        ),
+        expectedVersion: 0,
+        answer: 'This cross-workspace response must not persist.',
+        clarification: null,
+        intent: 'save',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'forbidden' });
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, deniedAuditId)),
+    ).resolves.toEqual([]);
+
+    const responseId = entityId<'questionnaire-response'>(
+      'private_response_atlas_1',
+    );
+    const responseContext = {
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      actorUserId: entityId<'user'>(owner.id),
+      questionId: question.id,
+      currentResponseId: responseId,
+      nextResponseId: entityId<'questionnaire-response'>(
+        'private_response_atlas_unused',
+      ),
+      answer: 'The fictional operations team can complete one intake workflow.',
+      clarification: null,
+    } as const;
+
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        currentResponseId: null,
+        nextResponseId: responseId,
+        expectedVersion: 0,
+        intent: 'save',
+        auditEventId: entityId<'audit-event'>('private_audit_response_draft'),
+        correlationId: correlationId('private-response-atlas-draft'),
+        occurredAt: isoTimestamp('2026-08-25T14:20:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        expectedVersion: 1,
+        intent: 'submit',
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_response_submitted',
+        ),
+        correlationId: correlationId('private-response-atlas-submitted'),
+        occurredAt: isoTimestamp('2026-08-25T14:21:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        expectedVersion: 2,
+        intent: 'clarify',
+        clarification: 'Name the accountable fictional team.',
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_response_clarification',
+        ),
+        correlationId: correlationId('private-response-atlas-clarification'),
+        occurredAt: isoTimestamp('2026-08-25T14:22:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        expectedVersion: 3,
+        intent: 'submit',
+        answer:
+          'The fictional implementation team can complete one intake workflow.',
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_response_resubmitted',
+        ),
+        correlationId: correlationId('private-response-atlas-resubmitted'),
+        occurredAt: isoTimestamp('2026-08-25T14:23:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        expectedVersion: 4,
+        intent: 'confirm',
+        answer:
+          'The fictional implementation team can complete one intake workflow.',
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_response_confirmed',
+        ),
+        correlationId: correlationId('private-response-atlas-confirmed'),
+        occurredAt: isoTimestamp('2026-08-25T14:24:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const requirementId = entityId<'requirement'>(
+      'private_requirement_atlas_1',
+    );
+    await expect(
+      repository.saveRequirement({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_requirement_saved',
+        ),
+        correlationId: correlationId('private-requirement-atlas-saved'),
+        occurredAt: isoTimestamp('2026-08-25T14:25:00.000Z'),
+        requirementId,
+        expectedVersion: 0,
+        key: 'REQ-001',
+        statement: 'Provide a fictional intake workflow.',
+        rationale: 'Supports the synthetic implementation objective.',
+        acceptanceCriteria: 'A fictional member completes one intake.',
+        priority: 'high',
+        ownerStakeholderId: entityId<'stakeholder'>('private_owner_atlas'),
+        sourceResponseId: responseId,
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const conflictAuditId = entityId<'audit-event'>(
+      'private_audit_requirement_conflict',
+    );
+    await expect(
+      repository.saveRequirement({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: conflictAuditId,
+        correlationId: correlationId('private-requirement-atlas-conflict'),
+        occurredAt: isoTimestamp('2026-08-25T14:26:00.000Z'),
+        requirementId,
+        expectedVersion: 0,
+        key: 'REQ-001',
+        statement: 'Attempt a stale fictional requirement update.',
+        rationale: 'This stale update must be rejected.',
+        acceptanceCriteria: 'No mutation or audit record is committed.',
+        priority: 'high',
+        ownerStakeholderId: entityId<'stakeholder'>('private_owner_atlas'),
+        sourceResponseId: responseId,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'version-conflict' });
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, conflictAuditId)),
+    ).resolves.toEqual([]);
+
+    const revisedResponseId = entityId<'questionnaire-response'>(
+      'private_response_atlas_2',
+    );
+    await expect(
+      repository.saveResponse({
+        ...responseContext,
+        nextResponseId: revisedResponseId,
+        expectedVersion: 5,
+        intent: 'save',
+        answer: 'A revised fictional intake answer.',
+        auditEventId: entityId<'audit-event'>('private_audit_response_revised'),
+        correlationId: correlationId('private-response-atlas-revised'),
+        occurredAt: isoTimestamp('2026-08-25T14:27:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const discovery = await repository.loadDiscovery(
+      privateWorkspaceId,
+      privateProjectId,
+    );
+    expect(discovery?.questions[0]?.response).toEqual(
+      expect.objectContaining({
+        id: revisedResponseId,
+        status: 'draft',
+        supersedesResponseId: responseId,
+        version: 1,
+      }),
+    );
+    expect(discovery?.requirements[0]).toEqual(
+      expect.objectContaining({
+        id: requirementId,
+        sourceResponseId: responseId,
+        version: 1,
+      }),
+    );
+    const [historicalResponse] = await database()
+      .db.select()
+      .from(questionnaireResponses)
+      .where(eq(questionnaireResponses.id, responseId));
+    expect(historicalResponse).toEqual(
+      expect.objectContaining({ status: 'superseded', version: 6 }),
+    );
+  });
+
+  it('publishes immutable scope and opens an audited successor draft', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (owner === undefined || ownedWorkspace === undefined) {
+      throw new Error('Missing fictional scope context.');
+    }
+
+    const repository = new PostgresPrivateWorkflowsRepository(database().db);
+    const privateWorkspaceId = workspaceId(ownedWorkspace.id);
+    const privateProjectId = entityId<'implementation-project'>(
+      'private_project_atlas',
+    );
+    const scope = await repository.loadScope(
+      privateWorkspaceId,
+      privateProjectId,
+    );
+    expect(scope?.currentBaseline).toEqual(
+      expect.objectContaining({
+        versionNumber: 1,
+        status: 'draft',
+        version: 1,
+      }),
+    );
+    expect(scope?.items).toHaveLength(3);
+    const inScopeItem = scope?.items.find((item) => item.type === 'in-scope');
+    if (scope === null || inScopeItem === undefined) {
+      throw new Error('Missing fictional scope item.');
+    }
+
+    await expect(
+      repository.saveScopeItem({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: entityId<'audit-event'>('private_audit_scope_item_saved'),
+        correlationId: correlationId('private-scope-item-atlas-saved'),
+        occurredAt: isoTimestamp('2026-08-25T14:30:00.000Z'),
+        baselineId: scope.currentBaseline.id,
+        scopeItemId: inScopeItem.id,
+        expectedVersion: 1,
+        key: inScopeItem.key,
+        type: inScopeItem.type,
+        statement: 'Synthetic workflow with an explicit fictional owner.',
+        ownerStakeholderId: entityId<'stakeholder'>('private_owner_atlas'),
+        ownerException: null,
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const conflictAuditId = entityId<'audit-event'>(
+      'private_audit_scope_item_conflict',
+    );
+    await expect(
+      repository.saveScopeItem({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: conflictAuditId,
+        correlationId: correlationId('private-scope-item-atlas-conflict'),
+        occurredAt: isoTimestamp('2026-08-25T14:31:00.000Z'),
+        baselineId: scope.currentBaseline.id,
+        scopeItemId: inScopeItem.id,
+        expectedVersion: 1,
+        key: inScopeItem.key,
+        type: inScopeItem.type,
+        statement: 'This stale scope update must not persist.',
+        ownerStakeholderId: entityId<'stakeholder'>('private_owner_atlas'),
+        ownerException: null,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'version-conflict' });
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, conflictAuditId)),
+    ).resolves.toEqual([]);
+
+    await expect(
+      repository.publishScope({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: entityId<'audit-event'>('private_audit_scope_published'),
+        correlationId: correlationId('private-scope-atlas-published'),
+        occurredAt: isoTimestamp('2026-08-25T14:32:00.000Z'),
+        baselineId: scope.currentBaseline.id,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveScopeItem({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: entityId<'audit-event'>(
+          'private_audit_scope_locked_write',
+        ),
+        correlationId: correlationId('private-scope-atlas-locked-write'),
+        occurredAt: isoTimestamp('2026-08-25T14:33:00.000Z'),
+        baselineId: scope.currentBaseline.id,
+        scopeItemId: inScopeItem.id,
+        expectedVersion: 2,
+        key: inScopeItem.key,
+        type: inScopeItem.type,
+        statement: 'Published history cannot be rewritten.',
+        ownerStakeholderId: entityId<'stakeholder'>('private_owner_atlas'),
+        ownerException: null,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'forbidden' });
+
+    const nextBaselineId = entityId<'scope-baseline'>(
+      'private_baseline_atlas_v2',
+    );
+    const staleBaselineAuditId = entityId<'audit-event'>(
+      'private_audit_scope_next_stale',
+    );
+    await expect(
+      repository.openNextScope({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: staleBaselineAuditId,
+        correlationId: correlationId('private-scope-atlas-next-stale'),
+        occurredAt: isoTimestamp('2026-08-25T14:34:00.000Z'),
+        currentBaselineId: scope.currentBaseline.id,
+        currentVersionNumber: 1,
+        expectedVersion: 1,
+        nextBaselineId,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'version-conflict' });
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, staleBaselineAuditId)),
+    ).resolves.toEqual([]);
+    await expect(
+      repository.openNextScope({
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        actorUserId: entityId<'user'>(owner.id),
+        auditEventId: entityId<'audit-event'>('private_audit_scope_next_draft'),
+        correlationId: correlationId('private-scope-atlas-next-draft'),
+        occurredAt: isoTimestamp('2026-08-25T14:35:00.000Z'),
+        currentBaselineId: scope.currentBaseline.id,
+        currentVersionNumber: 1,
+        expectedVersion: 2,
+        nextBaselineId,
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const next = await repository.loadScope(
+      privateWorkspaceId,
+      privateProjectId,
+    );
+    expect(next?.currentBaseline).toEqual(
+      expect.objectContaining({
+        id: nextBaselineId,
+        versionNumber: 2,
+        status: 'draft',
+        version: 1,
+      }),
+    );
+    expect(next?.items).toHaveLength(3);
+    expect(
+      next?.history.map(({ versionNumber, status }) => ({
+        versionNumber,
+        status,
+      })),
+    ).toEqual([
+      { versionNumber: 2, status: 'draft' },
+      { versionNumber: 1, status: 'published' },
+    ]);
+    await expect(
+      database()
+        .db.select()
+        .from(scopeItems)
+        .where(eq(scopeItems.baselineId, scope.currentBaseline.id)),
+    ).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: inScopeItem.id,
+          statement: 'Synthetic workflow with an explicit fictional owner.',
+          version: 2,
+        }),
+      ]),
+    );
   });
 
   it('fails cross-workspace repository reads and writes closed', async () => {

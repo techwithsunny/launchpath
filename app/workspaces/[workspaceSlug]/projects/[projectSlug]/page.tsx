@@ -89,14 +89,27 @@ export default async function PrivateProjectPage({
           <article>
             <span>01 / Discovery</span>
             <h2>Answer, clarify, confirm.</h2>
-            <p>The next packet enables the connected questionnaire workflow.</p>
-            <span className="workspace-cue-grid__state">Queued</span>
+            <p>
+              Maintain response history and trace requirements to confirmed
+              evidence.
+            </p>
+            <Link
+              href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/discovery`}
+            >
+              Open discovery
+            </Link>
           </article>
           <article>
             <span>02 / Scope</span>
             <h2>Shape and publish the baseline.</h2>
-            <p>The next packet enables versioned scope maintenance.</p>
-            <span className="workspace-cue-grid__state">Queued</span>
+            <p>
+              Edit a draft, publish it immutably, then open the next version.
+            </p>
+            <Link
+              href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/scope`}
+            >
+              Open scope
+            </Link>
           </article>
         </section>
       </main>

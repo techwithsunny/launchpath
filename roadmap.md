@@ -68,7 +68,7 @@ the exact next packet without starting it.
 | M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
-| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.4 implemented; WP-9.5 approved |
+| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.5 implemented; five-PR review open |
 | M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
 | M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
@@ -109,8 +109,10 @@ weakening the public portfolio boundary: public canonical seeds stay read-only,
 private access always resolves both identity and workspace membership, and each
 mutation remains explicitly workspace-scoped and audited.
 
-The first review batch is exactly WP-9.1 through WP-9.5. Later packets are
-planned, not shipped, until their individual pull requests are accepted.
+The first review batch is exactly WP-9.1 through WP-9.5. Its implementation is
+complete in five stacked pull requests and remains unreleased until review.
+Later packets are planned, not shipped, until their individual pull requests
+are accepted.
 
 ## 4. M0 — Repository and domain foundation
 
@@ -865,6 +867,10 @@ discovery and scope evidence without weakening the public demo.
   from a published template, then maintain discovery and scope evidence.
 - Public canonical routes and anonymous sandbox behavior remain unchanged.
 - All five packet PRs are independently reviewable in dependency order.
+
+**Implementation status:** Exit-gate behavior is complete in the five-PR M9
+review batch. Acceptance and release remain pending until those pull requests
+are reviewed and merged in dependency order.
 
 ## 14. M10 — Editable data and integration workflows
 
