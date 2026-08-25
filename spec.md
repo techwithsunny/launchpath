@@ -1,10 +1,11 @@
 # LaunchPath product and technical specification
 
-**Version:** 0.2
-**Status:** Accepted for public portfolio beta
+**Version:** 0.3
+**Status:** Accepted for authenticated product expansion
 **Owner:** Sunny Talwar  
 **Primary build tool:** Codex  
-**Target release:** v0.7.0-beta.1 public portfolio beta
+**Current release:** v0.7.0-beta.1 public portfolio beta
+**Target release:** v1.0.0 authenticated product
 
 ## 1. Product summary
 
@@ -130,6 +131,34 @@ not connect to or modify a real production SaaS account.
 - Uploading confidential, regulated, or proprietary customer data to the public
   demo.
 
+### 4.3 Authenticated v1 goals
+
+- A person can create an account, enter only workspaces where they hold an
+  active membership, and sign out without affecting public portfolio access.
+- Workspace roles are enforced by application policy and repository scope, not
+  by hidden navigation or identity-provider metadata.
+- An implementation lead can publish a versioned project template, create a
+  private fictional project from that exact version, and retain its provenance.
+- Discovery responses, requirements, and scope records can be edited with
+  validation, optimistic concurrency, and an audit event in the same
+  transaction.
+- Later v1 milestones complete the data, UAT, sign-off, readiness, export,
+  notification, and production-operations surfaces listed in the approved
+  roadmap.
+- Public canonical projects remain immutable and all repository fixtures remain
+  synthetic even after private workspaces ship.
+
+### 4.4 Authenticated v1 non-goals
+
+- Real customer production data, credentials, or proprietary documents in the
+  repository, demonstrations, or automated tests.
+- Live CRM or production-system mutation before a separately approved provider
+  packet and threat-model review.
+- Billing, revenue recognition, staffing, or general-purpose project
+  management.
+- AI-owned approvals, readiness transitions, or go-live decisions.
+- Real-time collaborative document editing in v1.
+
 ## 5. Release scope
 
 ### 5.1 Demonstration baseline
@@ -156,10 +185,11 @@ not connect to or modify a real production SaaS account.
 - No account, public upload, model call, credential, or live customer-system
   dependency.
 
-### 5.3 Post-beta product expansion — planned
+### 5.3 Authenticated product expansion — approved and in progress
 
-- Authenticated private workspaces for user-created synthetic portfolio demos.
-- User-facing versioned project templates and role-based permissions.
+- Authenticated private workspaces for user-created synthetic implementation
+  projects.
+- User-facing versioned project templates and enforced role-based permissions.
 - Full editable discovery, mapping, validation, UAT, defect, sign-off, risk,
   and readiness workflows.
 - Strictly bounded CSV upload backed by encrypted expiring object storage.
@@ -168,6 +198,11 @@ not connect to or modify a real production SaaS account.
 - The optional read-only implementation copilot described by M8, including
   retrieval, citations, evaluation, and a provider decision. WP-8.1 is only its
   corpus and ingestion foundation.
+
+The first approved v1 tranche is WP-9.1 through WP-9.5: authentication,
+workspace membership, project templates, audited project creation, and editable
+discovery/scope. Capabilities later in the list remain planned until their own
+roadmap packets are complete.
 
 ## 6. Seeded demo companies
 

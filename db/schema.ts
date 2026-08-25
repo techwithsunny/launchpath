@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -216,6 +217,93 @@ export const validationIssueSeverity = pgEnum('validation_issue_severity', [
 export const validationIssueDisposition = pgEnum(
   'validation_issue_disposition',
   ['open', 'mapping-fix', 'accepted-exception', 'resolved'],
+);
+
+export const authUsers = pgTable(
+  'auth_users',
+  {
+    id: identifier('id').primaryKey(),
+    name: varchar('name', { length: 160 }).notNull(),
+    email: varchar('email', { length: 320 }).notNull(),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    image: text('image'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('auth_users_email_unique').on(table.email)],
+);
+
+export const authSessions = pgTable(
+  'auth_sessions',
+  {
+    id: identifier('id').primaryKey(),
+    userId: identifier('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    token: text('token').notNull(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    ipAddress: varchar('ip_address', { length: 128 }),
+    userAgent: text('user_agent'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('auth_sessions_token_unique').on(table.token),
+    index('auth_sessions_user_idx').on(table.userId),
+  ],
+);
+
+export const authAccounts = pgTable(
+  'auth_accounts',
+  {
+    id: identifier('id').primaryKey(),
+    userId: identifier('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    issuer: varchar('issuer', { length: 240 }).notNull(),
+    accountId: varchar('account_id', { length: 320 }).notNull(),
+    providerId: varchar('provider_id', { length: 160 }).notNull(),
+    accessToken: text('access_token'),
+    refreshToken: text('refresh_token'),
+    idToken: text('id_token'),
+    accessTokenExpiresAt: occurredAt('access_token_expires_at'),
+    refreshTokenExpiresAt: occurredAt('refresh_token_expires_at'),
+    scope: text('scope'),
+    password: text('password'),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('auth_accounts_issuer_account_unique').on(
+      table.issuer,
+      table.accountId,
+    ),
+    index('auth_accounts_user_idx').on(table.userId),
+  ],
+);
+
+export const authVerifications = pgTable(
+  'auth_verifications',
+  {
+    id: identifier('id').primaryKey(),
+    identifier: varchar('identifier', { length: 320 }).notNull(),
+    value: text('value').notNull(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    updatedAt: occurredAt('updated_at').notNull().defaultNow(),
+  },
+  (table) => [index('auth_verifications_identifier_idx').on(table.identifier)],
+);
+
+export const authRateLimits = pgTable(
+  'auth_rate_limits',
+  {
+    id: identifier('id').primaryKey(),
+    key: varchar('key', { length: 320 }).notNull(),
+    count: integer('count').notNull(),
+    lastRequest: bigint('last_request', { mode: 'number' }).notNull(),
+  },
+  (table) => [uniqueIndex('auth_rate_limits_key_unique').on(table.key)],
 );
 
 export const users = pgTable(

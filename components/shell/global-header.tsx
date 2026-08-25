@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 type GlobalHeaderProps = Readonly<{
-  current?: 'product' | 'projects' | 'tour' | 'about';
+  current?: 'product' | 'projects' | 'tour' | 'about' | 'workspace';
 }>;
 
 const navigation = [
@@ -9,6 +9,7 @@ const navigation = [
   { key: 'projects', href: '/projects', label: 'Project index' },
   { key: 'tour', href: '/tour', label: 'Guided review' },
   { key: 'about', href: '/about', label: 'Build notes' },
+  { key: 'workspace', href: '/workspaces', label: 'Workspace' },
 ] as const;
 
 export function GlobalHeader({ current }: GlobalHeaderProps) {

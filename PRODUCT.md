@@ -50,9 +50,10 @@ review.
   are append-only events, and readiness must expose all gates and caps.
 - Tenant scope is explicit at every repository boundary, and meaningful
   mutations are committed with audit events.
-- Vercel and Neon host the public portfolio beta. Authentication, hosted object
-  storage, analytics, and error-monitoring providers remain deferred behind
-  documented boundaries.
+- Vercel and Neon host the public portfolio beta. Better Auth is the approved
+  credential/session library for private v1 workspaces behind an
+  application-owned adapter. Hosted object storage, analytics, and
+  error-monitoring providers remain deferred behind documented boundaries.
 
 ## Brand Commitments
 

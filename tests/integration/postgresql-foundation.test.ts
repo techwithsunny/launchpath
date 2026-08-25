@@ -6,6 +6,8 @@ import { eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { createLaunchPathAuth } from '../../adapters/auth/better-auth-factory';
+
 import {
   correlationId,
   entityId,
@@ -22,6 +24,7 @@ import { PostgresProjectRepository } from '../../db/repositories/project-reposit
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import {
   approvalEvents,
+  authAccounts,
   auditEvents,
   changeRequests,
   configurationDecisionOptions,
@@ -174,6 +177,11 @@ describe.sequential('PostgreSQL foundation', () => {
       expect.arrayContaining([
         'audit_events',
         'approval_events',
+        'auth_accounts',
+        'auth_rate_limits',
+        'auth_sessions',
+        'auth_users',
+        'auth_verifications',
         'change_requests',
         'configuration_decision_options',
         'configuration_decision_requirements',
@@ -212,6 +220,38 @@ describe.sequential('PostgreSQL foundation', () => {
         'workspaces',
       ]),
     );
+  });
+
+  it('creates a hashed credential account and database session', async () => {
+    const auth = createLaunchPathAuth(database().db, {
+      baseUrl: 'https://launchpath.example',
+      secret: 'fictional-auth-secret-that-is-at-least-32-characters',
+    });
+
+    const signUp = await auth.api.signUpEmail({
+      body: {
+        name: 'Fictional Workspace Owner',
+        email: 'owner@fictional.test',
+        password: 'synthetic-only-password',
+      },
+    });
+
+    expect(signUp.user.email).toBe('owner@fictional.test');
+    const [account] = await database()
+      .db.select()
+      .from(authAccounts)
+      .where(eq(authAccounts.userId, signUp.user.id));
+    expect(account?.providerId).toBe('credential');
+    expect(account?.password).not.toBe('synthetic-only-password');
+    expect(account?.password).toContain(':');
+
+    const signIn = await auth.api.signInEmail({
+      body: {
+        email: 'owner@fictional.test',
+        password: 'synthetic-only-password',
+      },
+    });
+    expect(signIn.user.id).toBe(signUp.user.id);
   });
 
   it('fails cross-workspace repository reads and writes closed', async () => {
