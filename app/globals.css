@@ -664,6 +664,304 @@ svg {
   }
 }
 
+.private-discovery,
+.private-scope {
+  width: min(calc(100% - 2rem), var(--page-width));
+  margin-inline: auto;
+  padding: var(--space-7) 0 var(--space-9);
+}
+
+.private-workflow-header {
+  max-width: 60rem;
+}
+
+.private-workflow-header > a {
+  display: block;
+  width: fit-content;
+  margin-bottom: var(--space-5);
+}
+
+.private-workflow-header h1 {
+  max-width: 13ch;
+  margin: var(--space-4) 0;
+  font-size: clamp(3.4rem, 8.5vw, 6rem);
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-wrap: balance;
+}
+
+.private-workflow-header > p {
+  max-width: 62ch;
+  color: var(--quiet);
+  font-size: 1rem;
+}
+
+.discovery-private-stack,
+.scope-item-stack {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+}
+
+.discovery-response-record,
+.requirement-editor,
+.scope-item-editor,
+.scope-item-record {
+  display: grid;
+  gap: var(--space-4);
+  padding: clamp(1.25rem, 3vw, 2.25rem);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.discovery-response-record {
+  border-top: 0.35rem solid var(--cue-blue);
+}
+
+.discovery-response-record__heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.discovery-response-record__heading > span:first-child,
+.scope-item-record > span:first-child {
+  color: var(--cue-blue);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
+.discovery-response-record h2 {
+  max-width: 32ch;
+  margin: 0;
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+}
+
+.discovery-response-record label,
+.requirement-editor label,
+.scope-item-editor label {
+  display: grid;
+  gap: var(--space-2);
+  color: var(--quiet);
+  font-size: 0.875rem;
+  font-weight: 750;
+}
+
+.discovery-response-record textarea,
+.requirement-editor input,
+.requirement-editor select,
+.requirement-editor textarea,
+.scope-item-editor input,
+.scope-item-editor select,
+.scope-item-editor textarea {
+  width: 100%;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  background: var(--surface-strong);
+}
+
+.discovery-response-record textarea[readonly] {
+  color: var(--muted);
+  background: var(--canvas);
+}
+
+.workflow-status {
+  display: inline-block;
+  width: fit-content;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid currentColor;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.workflow-status--draft,
+.workflow-status--unanswered,
+.workflow-status--clarification-needed {
+  color: var(--risk);
+  background: var(--risk-soft);
+}
+
+.workflow-status--submitted,
+.workflow-status--published {
+  color: var(--decision);
+  background: var(--decision-soft);
+}
+
+.workflow-status--confirmed {
+  color: var(--ready);
+  background: var(--ready-soft);
+}
+
+.workflow-message {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid currentColor;
+  font-weight: 650;
+}
+
+.workflow-message--success {
+  color: var(--ready);
+  background: var(--ready-soft);
+}
+
+.workflow-message--error {
+  color: var(--blocked);
+  background: var(--blocked-soft);
+}
+
+.discovery-response-record__actions,
+.baseline-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.requirement-workbench,
+.scope-history {
+  margin-top: var(--space-8);
+  background: var(--surface);
+  box-shadow: var(--shadow-raised);
+}
+
+.requirement-workbench > header,
+.scope-history > div:first-child {
+  padding: var(--space-5);
+  color: var(--surface);
+  background: var(--backstage);
+}
+
+.requirement-workbench header h2,
+.scope-history h2,
+.scope-baseline-banner h2 {
+  margin: var(--space-2) 0 0;
+  font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.requirement-workbench header p {
+  max-width: 58ch;
+  color: var(--canvas-deep);
+}
+
+.requirement-workbench__editors {
+  display: grid;
+  gap: 1px;
+  background: var(--line);
+}
+
+.requirement-editor {
+  box-shadow: none;
+}
+
+.requirement-editor__row,
+.scope-item-editor__pair {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.requirement-workbench > ol,
+.scope-history ol {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.requirement-workbench > ol li {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.scope-baseline-banner {
+  display: grid;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-8);
+  padding: var(--space-5);
+  color: var(--surface);
+  background: var(--backstage);
+}
+
+.scope-baseline-banner .record-coordinate {
+  color: var(--cue-yellow);
+}
+
+.scope-baseline-banner .baseline-action {
+  justify-self: start;
+}
+
+.scope-item-editor {
+  border-top: 0.35rem solid var(--accent);
+}
+
+.scope-item-record {
+  box-shadow: none;
+  border: 1px solid var(--line-strong);
+}
+
+.scope-item-record h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.scope-item-record p {
+  margin: 0;
+  color: var(--accent);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.scope-history {
+  display: grid;
+}
+
+.scope-history li {
+  display: grid;
+  grid-template-columns: 4rem 1fr auto;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.scope-history strong {
+  color: var(--cue-blue);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@media (min-width: 48rem) {
+  .requirement-editor__row,
+  .scope-item-editor__pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .scope-baseline-banner {
+    grid-template-columns: 1fr auto auto;
+  }
+
+  .scope-history {
+    grid-template-columns: minmax(14rem, 0.6fr) minmax(20rem, 1.4fr);
+  }
+}
+
+@media (max-width: 47.99rem) {
+  .scope-history li {
+    grid-template-columns: 3rem 1fr;
+  }
+
+  .scope-history li small {
+    grid-column: 2;
+  }
+}
+
 .private-project-index,
 .private-project {
   width: min(calc(100% - 2rem), var(--page-width));
