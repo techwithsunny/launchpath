@@ -1,10 +1,10 @@
 # LaunchPath product and technical specification
 
-**Version:** 0.1  
-**Status:** Draft for implementation  
+**Version:** 0.2
+**Status:** Accepted for public portfolio beta
 **Owner:** Sunny Talwar  
 **Primary build tool:** Codex  
-**Target release:** Public portfolio beta
+**Target release:** v0.7.0-beta.1 public portfolio beta
 
 ## 1. Product summary
 
@@ -88,26 +88,31 @@ not connect to or modify a real production SaaS account.
 
 ## 4. Goals and non-goals
 
-### 4.1 Public-beta goals
+### 4.1 Public portfolio-beta goals
 
 - A visitor can enter a seeded project from the landing page with no account.
 - The overview explains current phase, timeline, owners, critical blockers, and
   go-live readiness in under one screen.
 - Requirements connect to scope items, configuration decisions, UAT cases, and
   training content.
-- A user can map a synthetic CSV to a target schema, preview transformations,
-  inspect row-level errors, and reconcile accepted and rejected totals.
+- A visitor can inspect a deterministic synthetic CSV mapping, transformation
+  preview, row-level validation evidence, and reconciled accepted and rejected
+  totals. A disposable sandbox can change the controlled mapping gate without
+  accepting arbitrary public uploads.
 - Integrations expose ownership, environment, authentication type, webhook or
   API checks, retry expectations, and test evidence without storing secrets.
-- UAT supports test runs, evidence, defects, retests, and formal sign-off.
+- UAT presents requirement-linked test runs, evidence, defects, retests, and
+  formal sign-off; the sandbox can safely change a controlled UAT outcome.
 - Readiness scoring is deterministic, versioned, explainable, and constrained
   by critical gates.
 - Risks, blockers, tasks, milestones, training, and adoption metrics remain
   connected to the implementation timeline.
-- Every meaningful change creates an audit event.
+- Every supported sandbox change creates a session trace event.
 - Two fictional projects demonstrate different complexity levels and outcomes.
 - The repository, CI, seed data, tests, decisions, and deployment are suitable
-  for public GitHub review.
+  for technical review when repository access is granted. The production demo
+  remains public and identifies its source commit while repository visibility
+  remains an explicit owner decision.
 
 ### 4.2 Non-goals for public beta
 
@@ -127,7 +132,7 @@ not connect to or modify a real production SaaS account.
 
 ## 5. Release scope
 
-### 5.1 Demo slice
+### 5.1 Demonstration baseline
 
 - One seeded customer project.
 - Overview, discovery summary, scope, decision log, risks, and milestones.
@@ -136,24 +141,33 @@ not connect to or modify a real production SaaS account.
 - Deterministic readiness score with a visible blocking gate.
 - Read-only public mode.
 
-### 5.2 Minimum viable product
+### 5.2 Public portfolio beta — shipped scope
 
 - Two seeded projects and an anonymous disposable sandbox clone.
-- Full discovery, process, scope, decision, data, integration, UAT, readiness,
-  training, adoption, risk, task, and audit modules.
-- CSV upload for synthetic or user-authorised test data with strict limits and
-  automatic sandbox expiry.
-- Project templates, role-based permissions, and exportable implementation
-  summary.
-- Responsive UI, accessibility checks, test coverage, and deployment.
+- Read-only discovery, process, scope, decision, data, integration, UAT,
+  readiness, training, adoption, risk, task, and audit evidence for both seeds.
+- Controlled sandbox changes to mapping, UAT, and risk outcomes with
+  deterministic readiness recalculation, trace history, reset, deletion, rate
+  limiting, and automatic expiry.
+- Versioned domain policies, workspace-scoped persistence boundaries, and an
+  exportable fictional implementation summary.
+- Responsive UI, accessibility and performance gates, automated tests,
+  operations documentation, and a commit-identifying production deployment.
+- No account, public upload, model call, credential, or live customer-system
+  dependency.
 
-### 5.3 Public beta
+### 5.3 Post-beta product expansion — planned
 
 - Authenticated private workspaces for user-created synthetic portfolio demos.
-- Versioned project templates and readiness policies.
-- Read-only implementation copilot grounded in project evidence.
-- Import/export, richer analytics, notifications inside the product, and
-  operational hardening.
+- User-facing versioned project templates and role-based permissions.
+- Full editable discovery, mapping, validation, UAT, defect, sign-off, risk,
+  and readiness workflows.
+- Strictly bounded CSV upload backed by encrypted expiring object storage.
+- Richer import/export, analytics, in-product notifications, and durable hosted
+  telemetry.
+- The optional read-only implementation copilot described by M8, including
+  retrieval, citations, evaluation, and a provider decision. WP-8.1 is only its
+  corpus and ingestion foundation.
 
 ## 6. Seeded demo companies
 
@@ -219,7 +233,7 @@ not hide blockers.
 7. Open the architecture, test, and GitHub links from an **About this build**
    page.
 
-### 7.2 Implementation lead
+### 7.2 Implementation lead — planned post-beta journey
 
 1. Create a project from a template and set customer, target date, workstream
    owners, and implementation policy.
@@ -236,7 +250,7 @@ not hide blockers.
 9. Review gates and score, record a go/no-go recommendation, and export a
    handover summary.
 
-### 7.3 Customer project owner
+### 7.3 Customer project owner — planned post-beta journey
 
 1. Review assigned discovery questions, decisions, risks, and UAT tests.
 2. Add context or evidence.
@@ -262,10 +276,17 @@ Each project uses the following stable navigation:
 9. **Plan** — milestones, tasks, dependencies, risks, blockers, owners.
 10. **Activity** — immutable human-readable audit history.
 
-Global navigation contains demo projects, project templates, a data-safety
-notice, product documentation, and **About this build**.
+Global navigation contains demo projects, the disposable sandbox, a data-safety
+notice, the guided tour, and **About this build**. User-facing project templates
+join the navigation only with the planned authenticated product expansion.
 
 ## 9. Functional requirements
+
+Sections 9–17 are the durable product and domain contract. For the public
+portfolio beta, canonical project surfaces are read-only and only the controlled
+sandbox mutations in section 5.2 are enabled. General authenticated mutations,
+public uploads, provider integrations, hosted telemetry, notifications, and the
+copilot are planned post-beta behaviour and must not be presented as shipped.
 
 ### 9.1 Discovery and requirements
 
@@ -711,8 +732,10 @@ grounding, citations, permissions, and evaluation are required.
 
 - Explore both seeded projects without signing in.
 - Follow the guided requirement-to-sign-off story.
-- Clone, change a mapping, run validation, and see readiness update.
-- Fail a UAT case, create a defect, retest, and preserve history.
+- Clone a seed, change the controlled mapping, UAT, and risk outcomes, and see
+  readiness plus session history update.
+- Reset and delete the disposable copy while the canonical project remains
+  unchanged.
 - Keyboard navigation, focus order, labels, errors, and responsive layout.
 - Public visitor cannot mutate the canonical seeds.
 
@@ -790,12 +813,15 @@ LaunchPath is ready for a public portfolio beta when:
 - discovery, scope, decisions, mapping, integrations, UAT, readiness, training,
   adoption, risks, timeline, and audit are connected end to end;
 - deterministic rules and state invariants have automated tests;
-- the main browser journeys and accessibility smoke tests pass in CI;
+- the main browser journeys, disposable-sandbox lifecycle, and accessibility
+  smoke tests pass in CI;
 - no feature requires a paid model call or live third-party integration;
 - security, privacy, deployment, and demo limitations are documented;
 - a clean checkout can install, migrate, seed, test, build, and run from the
   README;
 - GitHub Actions is green and the production deployment identifies its commit;
+- the hosted release smoke passes against that commit and the release has an
+  immutable version tag plus published notes;
 - the product makes no unsupported claim about live migrations, AI autonomy, or
   real customer outcomes.
 

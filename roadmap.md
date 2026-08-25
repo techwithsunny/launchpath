@@ -57,17 +57,45 @@ the exact next packet without starting it.
 
 ## 3. Milestone overview
 
-| Milestone | Demonstrable outcome | Target |
-|---|---|---:|
-| M0 | Professional repo, contracts, CI, architecture decisions | Week 1 |
-| M1 | Public seeded project shell and implementation overview | Week 2 |
-| M2 | Discovery-to-scope-to-decision traceability | Week 3 |
-| M3 | CSV mapping, validation, reconciliation, migration preview | Week 4 |
-| M4 | Integration readiness, UAT, defects, retests, sign-off | Week 5 |
-| M5 | Explainable readiness, plan, risks, training, adoption | Week 6 |
-| M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 |
-| M7 | Security, accessibility, observability, deployment, case study | Week 8 |
-| M8 | Optional evaluated RAG implementation copilot | After public beta |
+| Milestone | Demonstrable outcome | Target | Release state |
+|---|---|---:|---|
+| M0 | Professional repo, contracts, CI, architecture decisions | Week 1 | Complete |
+| M1 | Public seeded project shell and implementation overview | Week 2 | Complete |
+| M2 | Discovery-to-scope-to-decision traceability | Week 3 | Complete |
+| M3 | CSV mapping, validation, reconciliation, migration preview | Week 4 | Complete as read-only canonical evidence |
+| M4 | Integration readiness, UAT, defects, retests, sign-off | Week 5 | Complete as read-only canonical evidence |
+| M5 | Explainable readiness, plan, risks, training, adoption | Week 6 | Complete |
+| M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
+| M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
+| M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
+
+### 3.1 Public portfolio-beta boundary
+
+M0–M7 deliver the public portfolio beta defined in specification version 0.2.
+Canonical project pages demonstrate complete, internally consistent evidence in
+read-only form. The anonymous sandbox permits only controlled mapping, UAT, and
+risk outcome changes, then recalculates readiness and records a session trace.
+This release does not claim to be a multi-tenant commercial SaaS product.
+
+The packet build lists below preserve the original implementation plan. Where a
+packet describes general authorised editing, user-driven run creation, or a
+full correction workflow, v0.7 ships the deterministic domain policy and the
+canonical evidence surface only. Those mutation surfaces are transferred to the
+post-beta product expansion below and are not claimed as current behaviour.
+
+The following product expansion remains planned and requires a separately
+approved, versioned roadmap before implementation:
+
+- authentication and user-created private workspaces;
+- user-facing project templates and role-based permissions;
+- full editable discovery, mapping, validation, UAT, defect, sign-off, risk,
+  and readiness workflows;
+- public CSV upload with encrypted expiring hosted object storage;
+- richer analytics, in-product notifications, and durable hosted telemetry.
+
+M8 remains optional. WP-8.1 provides a permission-aware evidence corpus only;
+WP-8.2 and WP-8.3 do not begin without explicit approval and a model/provider
+ADR. None of this deferred scope blocks the public portfolio-beta release.
 
 ## 4. M0 — Repository and domain foundation
 
@@ -365,8 +393,9 @@ mapping, validation, error resolution, and reconciliation.
 
 ### M3 exit gate
 
-- A reviewer can correct Juniper's duplicate issue, rerun validation, reconcile
-  the file, and inspect preserved history.
+- A reviewer can inspect Juniper's preserved duplicate-resolution, validation,
+  reconciliation, and approval history. The disposable sandbox can reintroduce
+  or resolve the controlled mapping gate and show the readiness effect.
 - Transformation and validation rules have high-value unit and integration tests.
 
 ## 8. M4 — Integrations, UAT, defects, and sign-off

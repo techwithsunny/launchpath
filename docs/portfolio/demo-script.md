@@ -56,5 +56,6 @@ honest limitations. End on the deployment commit and GitHub Actions links.
 - **How is public editing safe?** The browser holds only an opaque HTTP-only
   token. The server stores its digest, scopes every mutation to that session,
   rate-limits creation, and removes expired rows plus linked objects.
-- **What is not shipped?** Authenticated workspaces, live provider integrations,
-  public sandbox uploads, production operations, and the optional copilot.
+- **What is not shipped?** Authenticated workspaces, general editing, public
+  sandbox uploads, hosted object storage, durable hosted telemetry, and the
+  optional copilot beyond its WP-8.1 corpus foundation.

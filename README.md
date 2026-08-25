@@ -4,7 +4,7 @@ LaunchPath is a SaaS implementation control tower that connects discovery,
 scope, configuration decisions, data migration, integrations, UAT, defects,
 sign-off, training, adoption, risks, readiness, and go-live handover.
 
-The repository contains a working public-beta release candidate through M7:
+The repository contains the v0.7 public portfolio beta through M7:
 
 - two complete, visibly fictional canonical projects;
 - deterministic, versioned readiness policy with named gates and caps;
@@ -18,12 +18,12 @@ The repository contains a working public-beta release candidate through M7:
 - blocking accessibility, responsive, performance, security, data-safety,
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
-Authenticated workspaces, live provider integrations, public sandbox uploads,
-and durable hosted telemetry export remain planned. Vercel plus Neon is the
-accepted release topology; production promotion waits for reviewed green main
-and hosted environment setup. Optional WP-8.1 adds the approved, versioned,
-permission-aware corpus and ingestion boundary; retrieval, reranking, citations,
-evaluation, and model calls have not started. Core behaviour uses no model API.
+The public application is live on Vercel with Neon-backed disposable sandboxes.
+Authenticated workspaces, general editing, public sandbox uploads, hosted object
+storage, notifications, and durable hosted telemetry remain planned post-beta.
+Optional WP-8.1 adds the approved, versioned, permission-aware corpus and
+ingestion boundary; retrieval, reranking, citations, evaluation, and model calls
+have not started. Core behaviour uses no model API.
 
 ## Start here
 
@@ -39,6 +39,7 @@ evaluation, and model calls have not started. Core behaviour uses no model API.
   [docs/architecture/evidence-corpus.md](docs/architecture/evidence-corpus.md)
 - Interview demo script:
   [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
+- Production: <https://launchpath-navy.vercel.app>
 
 ## Requirements
 
@@ -100,7 +101,8 @@ docs/                Architecture, operations, portfolio, and demo-data guides
 ```
 
 `spec.md` is the product and technical source of truth. `roadmap.md` owns the
-delivery sequence.
+delivery sequence. ADR 0012 defines the shipped portfolio-beta boundary and the
+post-beta product backlog.
 
 ## Data safety
 

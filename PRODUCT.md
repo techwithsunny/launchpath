@@ -42,16 +42,17 @@ review.
 
 - The core product is deterministic and useful without AI; rules own validation,
   transitions, and readiness gates.
-- Canonical public projects are read-only. Future sandboxes are isolated,
-  disposable, and expiring.
+- Canonical public projects are read-only. Shipped sandboxes are isolated,
+  disposable, resettable, and expiring.
 - Public beta must not connect to production customer systems, retain
   credentials, send messages, or execute real migrations.
 - Data mapping is preview-first, UAT requires evidence and retesting, approvals
   are append-only events, and readiness must expose all gates and caps.
 - Tenant scope is explicit at every repository boundary, and meaningful
   mutations are committed with audit events.
-- Hosting, authentication, object storage, analytics, and error-monitoring
-  providers remain behind documented boundaries or open ADR decisions.
+- Vercel and Neon host the public portfolio beta. Authentication, hosted object
+  storage, analytics, and error-monitoring providers remain deferred behind
+  documented boundaries.
 
 ## Brand Commitments
 
@@ -66,10 +67,12 @@ and state change.
 
 - `spec.md` is the product and technical source of truth.
 - `roadmap.md` is the delivery sequence.
-- The repository contains domain contracts, deterministic transition tests,
-  architecture decisions, a PostgreSQL foundation, and GitHub Actions.
-- The Juniper Metrics and Northstar Freight stories in `spec.md` are fictional
-  design and seed specifications; neither seed exists in the product yet.
+- The repository contains the M0–M7 public portfolio beta, deterministic domain
+  policies, PostgreSQL migrations, both fictional seeds, the disposable sandbox,
+  operations evidence, and GitHub Actions.
+- Juniper Metrics and Northstar Freight are implemented canonical public seeds.
+- Production runs on Vercel with Neon-backed sandbox persistence and identifies
+  its source commit.
 - No testimonials, production customer outcomes, commercial benchmarks, or real
   customer assets exist and none may be fabricated.
 

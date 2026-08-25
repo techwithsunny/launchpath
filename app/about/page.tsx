@@ -261,12 +261,11 @@ export default function AboutPage() {
           <article>
             <h2>What is still planned.</h2>
             <p>
-              Authenticated workspaces, live provider integrations, public
-              sandbox uploads, and durable hosted telemetry export are not
-              claimed here. The public Vercel release and Neon database are
-              live. M8.1 provides an approved, permission-aware evidence corpus;
-              retrieval, citations, evaluation, and every model call remain
-              unbuilt.
+              Accounts, general editing, public uploads, notifications, and
+              durable hosted telemetry are not part of this portfolio beta.
+              Vercel and Neon are live. M8.1 provides only a permission-aware
+              evidence corpus; retrieval, citations, evaluation, the copilot
+              interface, and every model call remain unbuilt.
             </p>
             <a
               className="link-with-mark"
