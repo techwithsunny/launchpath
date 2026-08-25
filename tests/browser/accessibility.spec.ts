@@ -13,6 +13,8 @@ const primaryRoutes = [
   '/tour',
   '/about',
   '/about/interface',
+  '/auth/sign-in',
+  '/workspaces',
 ] as const;
 
 for (const route of primaryRoutes) {
@@ -91,7 +93,13 @@ test('primary controls meet a 44px touch-target floor', async ({ page }) => {
 for (const width of [320, 390, 640]) {
   test(`primary pages do not overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['/projects/northstar-freight', '/sandbox', '/about']) {
+    for (const route of [
+      '/projects/northstar-freight',
+      '/sandbox',
+      '/about',
+      '/auth/sign-in',
+      '/workspaces',
+    ]) {
       await page.goto(route);
       const dimensions = await page.evaluate(() => ({
         clientWidth: document.documentElement.clientWidth,

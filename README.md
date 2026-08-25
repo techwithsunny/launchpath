@@ -4,7 +4,8 @@ LaunchPath is a SaaS implementation control tower that connects discovery,
 scope, configuration decisions, data migration, integrations, UAT, defects,
 sign-off, training, adoption, risks, readiness, and go-live handover.
 
-The repository contains the v0.7 public portfolio beta through M7:
+The repository contains the released v0.7 public portfolio beta through M7 and
+the approved authenticated-v1 roadmap beginning at M9:
 
 - two complete, visibly fictional canonical projects;
 - deterministic, versioned readiness policy with named gates and caps;
@@ -19,11 +20,13 @@ The repository contains the v0.7 public portfolio beta through M7:
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
 The public application is live on Vercel with Neon-backed disposable sandboxes.
-Authenticated workspaces, general editing, public sandbox uploads, hosted object
-storage, notifications, and durable hosted telemetry remain planned post-beta.
-Optional WP-8.1 adds the approved, versioned, permission-aware corpus and
-ingestion boundary; retrieval, reranking, citations, evaluation, and model calls
-have not started. Core behaviour uses no model API.
+WP-9.1 adds the Better Auth session boundary and private workspace entry;
+workspace membership and all private editing remain unavailable until their
+named packets land. Public sandbox uploads, hosted object storage,
+notifications, and durable hosted telemetry remain planned. Optional WP-8.1 adds
+the approved, versioned, permission-aware corpus and ingestion boundary;
+retrieval, reranking, citations, evaluation, and model calls have not started.
+Core behaviour uses no model API.
 
 ## Start here
 

@@ -68,6 +68,10 @@ the exact next packet without starting it.
 | M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
+| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1 implemented; WP-9.2–9.5 approved |
+| M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
+| M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
+| M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
 
 ### 3.1 Public portfolio-beta boundary
 
@@ -96,6 +100,17 @@ approved, versioned roadmap before implementation:
 M8 remains optional. WP-8.1 provides a permission-aware evidence corpus only;
 WP-8.2 and WP-8.3 do not begin without explicit approval and a model/provider
 ADR. None of this deferred scope blocks the public portfolio-beta release.
+
+### 3.2 Authenticated v1 boundary
+
+ADR 0012 required a separately approved roadmap before authenticated product
+work. This version supplies that sequence. M9–M12 expand the product without
+weakening the public portfolio boundary: public canonical seeds stay read-only,
+private access always resolves both identity and workspace membership, and each
+mutation remains explicitly workspace-scoped and audited.
+
+The first review batch is exactly WP-9.1 through WP-9.5. Later packets are
+planned, not shipped, until their individual pull requests are accepted.
 
 ## 4. M0 — Repository and domain foundation
 
@@ -744,7 +759,134 @@ complete. This milestone is optional and must be explicitly approved.
 - The feature qualifies as RAG: retrieval, grounding, citations, permissions,
   and evaluation are all implemented—not just a prompt over database text.
 
-## 13. Verification command baseline
+## 13. M9 — Authenticated workspace foundation
+
+### Objective
+
+Let an implementation lead enter a private tenant, select an authorised
+workspace, create a project from a versioned template, and maintain its
+discovery and scope evidence without weakening the public demo.
+
+### WP-9.1 — Authentication and trusted session foundation
+
+**Build**
+
+- Approve and version the authenticated v1 roadmap and specification boundary.
+- Integrate Better Auth behind an application-owned adapter with exact dependency
+  pinning and explicit environment validation.
+- Custom sign-in, account creation, sign-out, protected workspace entry, and
+  safe local return paths.
+- Provider-neutral application session contracts, failure states, threat-model
+  update, and provider ADR.
+
+**Acceptance criteria**
+
+- Public portfolio routes remain available without authentication.
+- Missing, partial, malformed, or unavailable auth configuration fails closed
+  on private routes without breaking the public build.
+- Provider SDK types do not enter `domain/` or permission policy.
+- Session cookies are secure, signed, HTTP-only provider cookies and secrets are
+  never exposed to client code or repository records.
+
+### WP-9.2 — Workspace memberships and enforced role permissions
+
+**Build**
+
+- Resolve provider subjects to application users and active workspace
+  memberships.
+- Deterministic role/action policy for owner, implementation lead, contributor,
+  and viewer.
+- Authenticated workspace selection and workspace shell with honest empty,
+  forbidden, and unavailable states.
+- Repository and route guards requiring explicit workspace scope.
+
+**Acceptance criteria**
+
+- An authenticated user with no membership sees no private workspace data.
+- Cross-workspace and insufficient-role access fail closed in domain,
+  repository, route, and integration tests.
+- Hidden controls never substitute for server-side authorization.
+
+### WP-9.3 — Versioned project templates
+
+**Build**
+
+- Workspace-owned template and immutable template-version persistence.
+- Draft, publish, retire, and clone policies with deterministic version numbers.
+- Template index and editor for metadata, workstreams, discovery questions, and
+  initial scope structure.
+- Audited mutations and an explicitly synthetic starter template.
+
+**Acceptance criteria**
+
+- Published versions are immutable and projects can cite the exact source
+  version.
+- Only permitted roles can change or publish templates.
+- Retiring a template does not alter projects created from older versions.
+
+### WP-9.4 — Audited project creation from template
+
+**Build**
+
+- Validated project-creation flow for fictional customer, objective, target
+  date, source template version, and owners.
+- One transaction creates the customer/project structure, template provenance,
+  initial workstreams, questionnaire, and audit event.
+- Workspace project index and private project shell.
+
+**Acceptance criteria**
+
+- Partial project creation cannot survive a failed transaction.
+- User input cannot mark a project as a canonical public seed.
+- Created records remain inside the selected workspace and expose template
+  provenance.
+
+### WP-9.5 — Editable discovery and scope workflows
+
+**Build**
+
+- Workspace-scoped response, requirement, scope-baseline, and scope-item
+  editors over existing deterministic policies.
+- Confirmation, clarification, publication, supersession, and change-control
+  transitions with optimistic concurrency.
+- Source traceability, validation errors, empty states, and audited mutations.
+
+**Acceptance criteria**
+
+- Every write re-checks session, membership, role, workspace, record version,
+  and canonical-read-only status.
+- Confirmed requirements cannot cite missing/inaccessible sources and published
+  baselines remain historical records.
+- Meaningful mutations and their redacted audit events commit together.
+
+### M9 exit gate
+
+- A real authenticated member can create and open a private fictional project
+  from a published template, then maintain discovery and scope evidence.
+- Public canonical routes and anonymous sandbox behavior remain unchanged.
+- All five packet PRs are independently reviewable in dependency order.
+
+## 14. M10 — Editable data and integration workflows
+
+Planned packets: bounded encrypted upload storage; target-schema and mapping
+editing; validation and reconciliation runs; integration-check editing; import
+and export lifecycle controls. Public arbitrary upload remains disabled until
+the storage packet and updated abuse review are accepted.
+
+## 15. M11 — Editable assurance and go-live workflows
+
+Planned packets: UAT authoring and runs; defect/retest workflow; configurable
+sign-off; risks/tasks/milestones; deterministic readiness recalculation;
+training/adoption; versioned handover export.
+
+## 16. M12 — Product operations and v1 release
+
+Planned packets: membership invitations and lifecycle; in-product
+notifications; durable privacy-safe telemetry and error reporting; account and
+workspace administration; authenticated threat-model, accessibility,
+performance, backup/restore, incident, deployment, and release gates.
+
+## 17. Verification command baseline
 
 The exact commands are established in WP-0.1 and kept stable. The intended
 root suite is:
@@ -762,7 +904,7 @@ pnpm build
 Packets that do not require a database or browser may run the relevant subset
 during iteration, but each milestone exit runs the complete suite.
 
-## 14. Suggested issue labels
+## 18. Suggested issue labels
 
 - `work-packet`
 - `domain`
@@ -779,7 +921,7 @@ during iteration, but each milestone exit runs the complete suite.
 - `adr-needed`
 - `rag-optional`
 
-## 15. Recommended build order discipline
+## 19. Recommended build order discipline
 
 The most important portfolio proof appears in M2–M5. Do not spend the early
 weeks on an AI assistant, animation showcase, complex permissions UI, real CRM
