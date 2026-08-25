@@ -1,14 +1,14 @@
 import Link from 'next/link';
 
 type GlobalHeaderProps = Readonly<{
-  current?: 'product' | 'projects' | 'about';
+  current?: 'product' | 'projects' | 'tour' | 'about';
 }>;
 
 const navigation = [
-  { key: 'product', href: '/', label: 'Product' },
-  { key: 'projects', href: '/projects', label: 'Demo projects' },
-  { key: 'safety', href: '/#data-safety', label: 'Data safety' },
-  { key: 'about', href: '/about', label: 'About this build' },
+  { key: 'product', href: '/', label: 'Prompt book' },
+  { key: 'projects', href: '/projects', label: 'Project index' },
+  { key: 'tour', href: '/tour', label: 'Guided review' },
+  { key: 'about', href: '/about', label: 'Build notes' },
 ] as const;
 
 export function GlobalHeader({ current }: GlobalHeaderProps) {
@@ -21,7 +21,10 @@ export function GlobalHeader({ current }: GlobalHeaderProps) {
         <span className="wordmark__mark" aria-hidden="true">
           LP
         </span>
-        LaunchPath
+        <span className="wordmark__copy">
+          <strong>LaunchPath</strong>
+          <small>Go-live prompt book</small>
+        </span>
       </Link>
 
       <nav className="desktop-navigation" aria-label="Global navigation">
@@ -58,14 +61,16 @@ export function SiteFooter() {
   return (
     <footer className="site-footer">
       <div>
-        <span className="wordmark">LaunchPath</span>
-        <p>Implementation evidence, connected.</p>
+        <span className="site-footer__cue">End cue / public review</span>
+        <strong>LaunchPath</strong>
+        <p>Implementation evidence, connected from discovery to clearance.</p>
       </div>
       <div className="site-footer__links">
-        <Link href="/about">About this build</Link>
+        <Link href="/tour">Run the guided review</Link>
+        <Link href="/about">Inspect the build</Link>
         <Link href="/#data-safety">Data safety</Link>
-        <span>Fictional data only</span>
       </div>
+      <span className="site-footer__safety">Fictional data only</span>
     </footer>
   );
 }

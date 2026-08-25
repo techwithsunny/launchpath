@@ -1,147 +1,115 @@
 import Link from 'next/link';
 
+import { PromptBookPreview } from '@/components/home/prompt-book-preview';
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
-import { StatusBadge } from '@/components/ui/status-badge';
+import { Icon } from '@/components/ui/icon';
 
-const evidenceStages = [
+const reviewerCues = [
   {
-    number: '01',
-    title: 'Discovery confirms the need',
-    detail: 'Source, owner, acceptance criteria',
+    cue: '100',
+    title: 'Start with the source',
+    body: 'Read the fictional customer answer, then follow it into a confirmed requirement with an owner and acceptance evidence.',
+    href: '/projects/juniper-metrics/discovery',
+    link: 'Open discovery',
   },
   {
-    number: '02',
-    title: 'Scope records the decision',
-    detail: 'Baseline, rationale, approval history',
+    cue: '200',
+    title: 'Watch the choice become scope',
+    body: 'Compare the available options, the selected path, the published baseline, and the append-only approval history.',
+    href: '/projects/juniper-metrics/scope-decisions',
+    link: 'Open scope and decisions',
   },
   {
-    number: '03',
-    title: 'Delivery produces evidence',
-    detail: 'Mappings, integration checks, UAT retests',
+    cue: '300–400',
+    title: 'Demand delivery evidence',
+    body: 'Inspect validation issues, integration checks, requirement coverage, defects, and the retest that changes an outcome.',
+    href: '/projects/juniper-metrics/data-migration/validation',
+    link: 'Open delivery evidence',
   },
   {
-    number: '04',
-    title: 'Rules explain readiness',
-    detail: 'Weighted checks, gates, sign-offs',
-  },
-] as const;
-
-const productMoves = [
-  {
-    marker: 'Trace',
-    title: 'Keep the reason attached to the work.',
-    body: 'Requirements stay connected to scope, configuration, test coverage, training, and the decision history that shaped them.',
-  },
-  {
-    marker: 'Prove',
-    title: 'Make completed mean evidenced.',
-    body: 'Migration previews reconcile, integration checks retain their results, and a failed UAT case cannot quietly become a pass.',
-  },
-  {
-    marker: 'Decide',
-    title: 'Show the gate, not just the score.',
-    body: 'Versioned policy calculates readiness deterministically and keeps critical blockers visible when an average looks healthy.',
+    cue: '500',
+    title: 'Read the decision, not a dashboard',
+    body: 'See the versioned readiness policy, every weighted dimension, the active gates, and the final handover record.',
+    href: '/projects/juniper-metrics/go-live',
+    link: 'Open go-live readiness',
   },
 ] as const;
 
 export default function Home() {
   return (
-    <div className="site-frame">
+    <div className="site-frame site-frame--prompt-book">
       <GlobalHeader current="product" />
       <main id="main-content">
-        <section className="landing-hero" aria-labelledby="page-title">
-          <div className="landing-hero__copy">
-            <h1 id="page-title">Every go-live claim should have receipts.</h1>
+        <section className="prompt-hero" aria-labelledby="page-title">
+          <div className="prompt-hero__copy">
+            <h1 id="page-title">Go-live should never be improvised.</h1>
             <p>
-              LaunchPath connects customer requirements to the decisions,
-              delivery evidence, retests, and approvals that make SaaS
-              implementation readiness defensible.
+              LaunchPath connects requirements, decisions, delivery evidence,
+              retests, approvals, and deterministic readiness in one reviewable
+              implementation story.
             </p>
-            <div className="button-row">
+            <div className="prompt-hero__actions">
+              <Link className="button button--primary" href="/tour">
+                Run the five-minute review
+                <Icon className="link-mark" name="arrow-right" />
+              </Link>
               <Link
-                className="button button--primary"
+                className="button button--secondary"
                 href="/projects/juniper-metrics"
               >
-                Explore the Juniper rollout
-                <span aria-hidden="true">↗</span>
-              </Link>
-              <Link className="text-link" href="/about">
-                About this build <span aria-hidden="true">→</span>
+                Open the Juniper rollout
               </Link>
             </div>
-            <p className="availability-note">
-              Juniper Metrics is a complete fictional, synthetic rollout. Its
-              canonical public records are read-only.
+            <p className="prompt-hero__safety">
+              Two complete fictional projects. No account, customer data, live
+              integration, or model decision required.
             </p>
           </div>
-
-          <div
-            className="evidence-spine"
-            aria-label="LaunchPath evidence model"
-          >
-            <div className="evidence-spine__header">
-              <span>Implementation evidence</span>
-              <StatusBadge tone="planned">Product model</StatusBadge>
-            </div>
-            <ol>
-              {evidenceStages.map((stage) => (
-                <li key={stage.number}>
-                  <span className="evidence-spine__number" aria-hidden="true">
-                    {stage.number}
-                  </span>
-                  <span>
-                    <strong>{stage.title}</strong>
-                    <small>{stage.detail}</small>
-                  </span>
-                  <span className="evidence-spine__mark" aria-hidden="true">
-                    ✓
-                  </span>
-                </li>
-              ))}
-            </ol>
-            <p>
-              Rules decide. AI may assist later, but it never owns a readiness
-              transition.
-            </p>
-          </div>
-        </section>
-
-        <section className="product-story" aria-labelledby="story-title">
-          <div className="section-heading">
-            <h2 id="story-title">
-              From a stated need to a decision you can defend.
-            </h2>
-            <p>
-              The work stays readable as a project narrative first. Dense data
-              appears only where comparison and reconciliation need it.
-            </p>
-          </div>
-          <div className="product-story__steps">
-            {productMoves.map((move, index) => (
-              <article key={move.marker}>
-                <span className="product-story__index">
-                  {String(index + 1).padStart(2, '0')} / {move.marker}
-                </span>
-                <h3>{move.title}</h3>
-                <p>{move.body}</p>
-              </article>
-            ))}
-          </div>
+          <PromptBookPreview />
         </section>
 
         <section
-          className="safety-band"
+          className="reviewer-route"
+          aria-labelledby="reviewer-route-title"
+        >
+          <header>
+            <h2 id="reviewer-route-title">
+              Five cues. One defensible decision.
+            </h2>
+            <p>
+              The fastest portfolio route follows one requirement from its
+              source to go-live clearance. Each stop opens the working product,
+              not a concept render.
+            </p>
+          </header>
+          <ol>
+            {reviewerCues.map((cue) => (
+              <li key={cue.cue}>
+                <span className="reviewer-route__cue">Cue {cue.cue}</span>
+                <div>
+                  <h3>{cue.title}</h3>
+                  <p>{cue.body}</p>
+                  <Link className="link-with-mark" href={cue.href}>
+                    {cue.link}
+                    <Icon className="link-mark" name="arrow-right" />
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
+          className="prompt-safety"
           id="data-safety"
           aria-labelledby="safety-title"
         >
           <div>
-            <h2 id="safety-title">
-              A public demo with a hard safety boundary.
-            </h2>
+            <h2 id="safety-title">The public copy has hard stops.</h2>
             <p>
-              LaunchPath uses only visibly fictional, synthetic records. The
-              public experience cannot contact customer systems, store live
-              credentials, send messages, or execute a production migration.
+              LaunchPath uses visibly fictional, synthetic records. Canonical
+              seeds cannot be edited, provider calls are simulated, and
+              rules—not AI—own every readiness transition.
             </p>
           </div>
           <dl>
@@ -154,27 +122,37 @@ export default function Home() {
               <dd>Never called</dd>
             </div>
             <div>
-              <dt>Readiness decisions</dt>
-              <dd>Deterministic</dd>
+              <dt>Readiness</dt>
+              <dd>Versioned policy</dd>
             </div>
           </dl>
         </section>
 
-        <section className="build-note" aria-labelledby="build-title">
+        <section className="build-call" aria-labelledby="build-title">
           <div>
-            <StatusBadge tone="progress">WP-1.2 in this branch</StatusBadge>
-            <h2 id="build-title">The foundation is inspectable.</h2>
+            <h2 id="build-title">
+              The implementation is part of the case study.
+            </h2>
+            <p>
+              The live build includes strict domain policies, workspace-scoped
+              PostgreSQL repositories, audited transactions, disposable
+              sandboxes, release operations, and an approved evidence corpus for
+              the planned read-only copilot.
+            </p>
           </div>
-          <p>
-            Strict domain policies, PostgreSQL workspace boundaries, audited
-            transactions, locked dependencies, and shared interface primitives
-            are already part of the repository. The Juniper overview derives its
-            figures from deterministic seed records rather than placeholder
-            metrics.
-          </p>
-          <Link className="text-link" href="/about">
-            Inspect the build record <span aria-hidden="true">→</span>
-          </Link>
+          <div className="build-call__actions">
+            <Link className="button button--primary" href="/about">
+              Inspect the build notes
+              <Icon className="link-mark" name="arrow-right" />
+            </Link>
+            <a
+              className="text-link"
+              href="https://github.com/techwithsunny/launchpath"
+            >
+              Read the source on GitHub
+              <Icon className="link-mark" name="arrow-up-right" />
+            </a>
+          </div>
         </section>
       </main>
       <SiteFooter />

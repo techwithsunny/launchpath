@@ -1,7 +1,14 @@
 import type { ReactNode, SVGProps } from 'react';
 
 export type IconName =
-  'alert' | 'arrow-right' | 'check' | 'close' | 'decision' | 'menu' | 'planned';
+  | 'alert'
+  | 'arrow-right'
+  | 'arrow-up-right'
+  | 'check'
+  | 'close'
+  | 'decision'
+  | 'menu'
+  | 'planned';
 
 const paths: Record<IconName, ReactNode> = {
   alert: (
@@ -11,6 +18,7 @@ const paths: Record<IconName, ReactNode> = {
     </>
   ),
   'arrow-right': <path d="M5 12h14m-5-5 5 5-5 5" />,
+  'arrow-up-right': <path d="M7 17 17 7M8 7h9v9" />,
   check: <path d="m5 12 4 4L19 6" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
   decision: (

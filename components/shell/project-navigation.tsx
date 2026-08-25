@@ -6,16 +6,16 @@ import { useId, useRef, useState } from 'react';
 import { Icon } from '@/components/ui/icon';
 
 const projectItems = [
-  ['overview', 'Overview'],
-  ['discovery', 'Discovery'],
-  ['scope-decisions', 'Scope & decisions'],
-  ['data-migration', 'Data migration'],
-  ['integrations', 'Integrations'],
-  ['uat', 'UAT'],
-  ['go-live', 'Go-live'],
-  ['training-adoption', 'Training & adoption'],
-  ['plan', 'Plan'],
-  ['activity', 'Activity'],
+  ['overview', 'Overview', '000'],
+  ['discovery', 'Discovery', '100'],
+  ['scope-decisions', 'Scope & decisions', '200'],
+  ['data-migration', 'Data migration', '300'],
+  ['integrations', 'Integrations', '340'],
+  ['uat', 'UAT', '400'],
+  ['go-live', 'Go-live', '500'],
+  ['training-adoption', 'Training & adoption', '520'],
+  ['plan', 'Plan', '600'],
+  ['activity', 'Activity', '900'],
 ] as const;
 
 export type ProjectNavigationItem = (typeof projectItems)[number][0];
@@ -48,7 +48,7 @@ export function ProjectNavigation({
 
   const links = (
     <>
-      {projectItems.map(([slug, label]) => {
+      {projectItems.map(([slug, label, cue]) => {
         const unavailable = !available.has(slug);
         return unavailable ? (
           <span
@@ -56,7 +56,10 @@ export function ProjectNavigation({
             className="project-nav__planned"
             key={slug}
           >
-            <span>{label}</span>
+            <span>
+              <small>Cue {cue}</small>
+              {label}
+            </span>
             <small>Planned</small>
           </span>
         ) : (
@@ -66,7 +69,10 @@ export function ProjectNavigation({
             key={slug}
             onClick={closeNavigation}
           >
-            {label}
+            <span>
+              <small>Cue {cue}</small>
+              {label}
+            </span>
           </Link>
         );
       })}
@@ -90,7 +96,7 @@ export function ProjectNavigation({
       </button>
 
       <aside className="project-nav" aria-label="Project navigation">
-        <div className="project-nav__label">Project workspace</div>
+        <div className="project-nav__label">Implementation cues</div>
         <nav>{links}</nav>
       </aside>
 
@@ -103,7 +109,7 @@ export function ProjectNavigation({
       >
         <div className="project-nav-drawer__panel">
           <div className="project-nav-drawer__header">
-            <strong>Project workspace</strong>
+            <strong>Implementation cues</strong>
             <button
               aria-label="Close project navigation"
               className="icon-button"

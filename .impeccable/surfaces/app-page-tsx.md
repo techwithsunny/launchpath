@@ -2,41 +2,47 @@
 version: 1
 slug: 'app-page-tsx'
 primary_target: 'app/page.tsx'
-related_targets: ['app/layout.tsx', 'app/globals.css']
+related_targets:
+  [
+    'app/layout.tsx',
+    'app/globals.css',
+    'components/shell/global-header.tsx',
+    'components/shell/project-navigation.tsx',
+  ]
 ---
 
 ## Scope and mode
 
-Public landing page and shared application shell for first-time visitors.
-Persuade at the landing route; operate/read inside the project-shell preview.
+Public landing page, shared shell, and the portfolio review path through the
+fictional project workspace. Persuade at entry; operate and read inside records.
 
 ## Audience and job
 
-An implementation practitioner or portfolio reviewer needs to understand the
-product's evidence chain, know the demo is safe, and find the product/build
-details without an account.
+Portfolio reviewers and recruiters should understand Sunny's product thinking,
+technical execution, and evidence model within one deliberate reviewer route.
+Implementation practitioners still need efficient, familiar task navigation.
 
 ## Action and proof
 
-Primary action: inspect the project-shell preview. Proof: the traceable
-discovery-to-go-live model, visible safety constraints, repository foundations,
-and clearly labelled planned states.
+Primary action: run the Juniper Metrics implementation story. Proof: each
+numbered cue binds a claim to requirements, decisions, delivery evidence,
+retests, approvals, blockers, and deterministic readiness.
 
 ## Constraints
 
-No seeded project exists until WP-1.2. Do not imply production integrations,
-customer outcomes, or AI decisions. Work at 360 px, high zoom, keyboard, screen
-reader, and reduced motion. Status includes a glyph and text.
+Preserve all product truth and working routes. Canonical projects stay fictional
+and read-only. Work at 360 px, 200% zoom, keyboard, screen reader, reduced
+motion, and forced colors. Status never relies on color alone.
 
 ## Direction
 
-Extend the incumbent warm-neutral and evergreen world into an implementation
-ledger: editorial scale at entry, ruled evidence rows, quiet panels, compact
-work controls. The memorable moment is the evidence spine in the first viewport.
-Signature interaction: the compact project navigation becomes an explicit drawer
-on narrow screens.
+The Go-Live Prompt Book replaces the incumbent ledger world. A two-page working
+spread pairs the implementation sequence with its active proof, fluorescent cue
+tabs provide direct route addresses, and carbon-copy records distinguish durable
+evidence from navigation. The memorable moment is advancing the reviewer cue
+while the claim, evidence, blocker, and next action stay visibly connected.
 
 ## Unresolved
 
-Deployment and public source URLs remain placeholders until those providers are
-selected.
+None for the redesign. Later authenticated editing must inherit the same cue
+grammar without turning every task into a theatrical animation.
