@@ -20,6 +20,7 @@ import {
 
 import type { RedactedAuditSummary } from '../domain/contracts';
 import type { SandboxSnapshot } from '../domain/demo-sandbox';
+import type { ProjectTemplateContent } from '../domain/project-template';
 
 const identifier = (name: string) => text(name);
 const occurredAt = (name: string) => timestamp(name, { withTimezone: true });
@@ -39,6 +40,12 @@ export const membershipRole = pgEnum('membership_role', [
 export const membershipStatus = pgEnum('membership_status', [
   'active',
   'suspended',
+]);
+
+export const projectTemplateStatus = pgEnum('project_template_status', [
+  'draft',
+  'published',
+  'retired',
 ]);
 
 export const projectPhase = pgEnum('project_phase', [
@@ -388,6 +395,86 @@ export const workspaceAccessEvents = pgTable(
     check(
       'workspace_access_events_action_not_empty',
       sql`length(trim(${table.action})) > 0`,
+    ),
+  ],
+);
+
+export const projectTemplates = pgTable(
+  'project_templates',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    slug: varchar('slug', { length: 80 }).notNull(),
+    name: varchar('name', { length: 160 }).notNull(),
+    description: text('description').notNull(),
+    status: projectTemplateStatus('status').notNull().default('draft'),
+    draftContent: jsonb('draft_content')
+      .$type<ProjectTemplateContent>()
+      .notNull(),
+    latestPublishedVersion: integer('latest_published_version'),
+    createdByUserId: identifier('created_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    unique('project_templates_workspace_slug_unique').on(
+      table.workspaceId,
+      table.slug,
+    ),
+    unique('project_templates_workspace_id_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
+    index('project_templates_workspace_idx').on(table.workspaceId),
+    check('project_templates_version_positive', sql`${table.version} > 0`),
+    check(
+      'project_templates_latest_version_positive',
+      sql`${table.latestPublishedVersion} is null or ${table.latestPublishedVersion} > 0`,
+    ),
+  ],
+);
+
+export const projectTemplateVersions = pgTable(
+  'project_template_versions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    templateId: identifier('template_id').notNull(),
+    versionNumber: integer('version_number').notNull(),
+    name: varchar('name', { length: 160 }).notNull(),
+    description: text('description').notNull(),
+    content: jsonb('content').$type<ProjectTemplateContent>().notNull(),
+    publishedAt: occurredAt('published_at').notNull(),
+    publishedByUserId: identifier('published_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'project_template_versions_workspace_template_fk',
+      columns: [table.workspaceId, table.templateId],
+      foreignColumns: [projectTemplates.workspaceId, projectTemplates.id],
+    }).onDelete('cascade'),
+    unique('project_template_versions_workspace_id_id_unique').on(
+      table.workspaceId,
+      table.id,
+    ),
+    unique('project_template_versions_number_unique').on(
+      table.workspaceId,
+      table.templateId,
+      table.versionNumber,
+    ),
+    index('project_template_versions_workspace_template_idx').on(
+      table.workspaceId,
+      table.templateId,
+    ),
+    check(
+      'project_template_versions_number_positive',
+      sql`${table.versionNumber} > 0`,
     ),
   ],
 );
