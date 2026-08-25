@@ -20,6 +20,7 @@ import { deterministicId } from '../../domain/determinism';
 import type { ApprovedCorpusRecord } from '../../domain/evidence-corpus';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
+import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import { PostgresProjectTemplateRepository } from '../../db/repositories/project-template-repository';
@@ -451,6 +452,151 @@ describe.sequential('PostgreSQL foundation', () => {
         .from(projectTemplates)
         .where(eq(projectTemplates.workspaceId, ownedWorkspace.id)),
     ).toHaveLength(2);
+  });
+
+  it('creates a complete private project atomically from one template version', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (owner === undefined || ownedWorkspace === undefined) {
+      throw new Error('Missing fictional project-creation context.');
+    }
+
+    const repository = new PostgresPrivateProjectRepository(database().db);
+    const result = await repository.createFromTemplate({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      actorUserId: entityId<'user'>(owner.id),
+      projectId: entityId<'implementation-project'>('private_project_atlas'),
+      customerId: entityId<'customer'>('private_customer_atlas'),
+      implementationOwnerId: entityId<'stakeholder'>('private_owner_atlas'),
+      customerOwnerId: entityId<'stakeholder'>('private_customer_owner_atlas'),
+      questionnaireTemplateId: entityId<'questionnaire-template'>(
+        'private_questionnaire_atlas',
+      ),
+      questionnaireRunId: entityId<'questionnaire-run'>('private_run_atlas'),
+      baselineId: entityId<'scope-baseline'>('private_baseline_atlas'),
+      auditEventId: entityId<'audit-event'>('private_audit_atlas_created'),
+      correlationId: correlationId('private-project-atlas-created'),
+      templateVersionId:
+        entityId<'project-template-version'>('template_version_1'),
+      slug: 'fictional-atlas-rollout',
+      name: 'Fictional Atlas Rollout',
+      objective: 'Validate one synthetic workflow from discovery to scope.',
+      customerName: 'Fictional Atlas Company',
+      implementationOwnerName: 'Fictional Implementation Lead',
+      customerOwnerName: 'Fictional Operations Owner',
+      targetGoLiveDate: '2026-12-01',
+      occurredAt: isoTimestamp('2026-08-25T14:00:00.000Z'),
+    });
+
+    expect(result).toEqual({
+      ok: true,
+      project: expect.objectContaining({
+        slug: 'fictional-atlas-rollout',
+        templateVersion: 1,
+        workstreamCount: 1,
+        questionCount: 1,
+        scopeItemCount: 3,
+      }),
+    });
+    const [storedProject] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, 'private_project_atlas'));
+    expect(storedProject).toEqual(
+      expect.objectContaining({
+        isCanonicalSeed: false,
+        sourceTemplateVersionId: 'template_version_1',
+      }),
+    );
+    expect(
+      await database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, 'private_audit_atlas_created')),
+    ).toHaveLength(1);
+
+    const unavailable = await repository.createFromTemplate({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      actorUserId: entityId<'user'>(owner.id),
+      projectId: entityId<'implementation-project'>('private_project_missing'),
+      customerId: entityId<'customer'>('private_customer_missing'),
+      implementationOwnerId: entityId<'stakeholder'>('private_owner_missing'),
+      customerOwnerId: entityId<'stakeholder'>(
+        'private_customer_owner_missing',
+      ),
+      questionnaireTemplateId: entityId<'questionnaire-template'>(
+        'private_questionnaire_missing',
+      ),
+      questionnaireRunId: entityId<'questionnaire-run'>('private_run_missing'),
+      baselineId: entityId<'scope-baseline'>('private_baseline_missing'),
+      auditEventId: entityId<'audit-event'>('private_audit_missing'),
+      correlationId: correlationId('private-project-missing'),
+      templateVersionId:
+        entityId<'project-template-version'>('missing-version'),
+      slug: 'fictional-missing-rollout',
+      name: 'Fictional Missing Rollout',
+      objective: 'Prove unavailable templates leave no partial project.',
+      customerName: 'Fictional Missing Company',
+      implementationOwnerName: 'Fictional Lead',
+      customerOwnerName: 'Fictional Owner',
+      targetGoLiveDate: null,
+      occurredAt: isoTimestamp('2026-08-25T14:05:00.000Z'),
+    });
+    expect(unavailable).toEqual({
+      ok: false,
+      reason: 'template-unavailable',
+    });
+    await expect(
+      database()
+        .db.select()
+        .from(customers)
+        .where(eq(customers.id, 'private_customer_missing')),
+    ).resolves.toEqual([]);
+
+    const duplicate = await repository.createFromTemplate({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      actorUserId: entityId<'user'>(owner.id),
+      projectId: entityId<'implementation-project'>(
+        'private_project_duplicate',
+      ),
+      customerId: entityId<'customer'>('private_customer_duplicate'),
+      implementationOwnerId: entityId<'stakeholder'>('private_owner_duplicate'),
+      customerOwnerId: entityId<'stakeholder'>(
+        'private_customer_owner_duplicate',
+      ),
+      questionnaireTemplateId: entityId<'questionnaire-template'>(
+        'private_questionnaire_duplicate',
+      ),
+      questionnaireRunId: entityId<'questionnaire-run'>(
+        'private_run_duplicate',
+      ),
+      baselineId: entityId<'scope-baseline'>('private_baseline_duplicate'),
+      auditEventId: entityId<'audit-event'>('private_audit_duplicate'),
+      correlationId: correlationId('private-project-duplicate'),
+      templateVersionId:
+        entityId<'project-template-version'>('template_version_1'),
+      slug: 'fictional-atlas-rollout',
+      name: 'Duplicate Fictional Atlas Rollout',
+      objective: 'Prove duplicate slugs roll back the entire transaction.',
+      customerName: 'Duplicate Fictional Atlas Company',
+      implementationOwnerName: 'Fictional Duplicate Lead',
+      customerOwnerName: 'Fictional Duplicate Owner',
+      targetGoLiveDate: null,
+      occurredAt: isoTimestamp('2026-08-25T14:10:00.000Z'),
+    });
+    expect(duplicate).toEqual({ ok: false, reason: 'slug-taken' });
+    await expect(
+      database()
+        .db.select()
+        .from(customers)
+        .where(eq(customers.id, 'private_customer_duplicate')),
+    ).resolves.toEqual([]);
   });
 
   it('fails cross-workspace repository reads and writes closed', async () => {

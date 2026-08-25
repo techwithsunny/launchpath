@@ -84,8 +84,10 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           <article>
             <span>02 / Projects</span>
             <h2>Open an implementation record.</h2>
-            <p>Project creation will preserve its exact template provenance.</p>
-            <span className="workspace-cue-grid__state">Queued</span>
+            <p>Create a complete starting record from an immutable template.</p>
+            <Link href={`/workspaces/${workspaceSlug}/projects`}>
+              Open projects
+            </Link>
           </article>
         </section>
 
