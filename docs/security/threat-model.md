@@ -1,6 +1,6 @@
 # LaunchPath threat model
 
-- Status: implemented controls reviewed through WP-9.1
+- Status: implemented controls reviewed through WP-9.2
 - Scope: public demo, anonymous sandbox, future uploads, exports, future
   workspace authorization, tenant isolation, and the approved evidence corpus
 - Data classification: public synthetic demo data; opaque session secrets;
@@ -36,6 +36,7 @@
 | Upload boundary       | Disguised binary, archive bomb, invalid encoding, excessive dimensions, or path traversal | CSV extension/MIME, uncompressed signature, fatal UTF-8, NUL, byte/row/column/cell limits, synthetic-data declaration, safe display name, opaque object key                         | upload-abuse and local-storage tests            |
 | Export                | Spreadsheet formula injection or automated scraping                                       | formula-prefix neutralisation, fictional-data header row, fixed-window export limit, `nosniff`, attachment disposition, no-store                                                    | export tests and route headers                  |
 | Authentication        | Session fixation, weak cookies, credential leakage, open redirect, privilege bypass       | Better Auth scrypt hashes, rotating database sessions, signed HTTP-only cache, CSRF/origin checks, database request limits, local-only returns; identity grants no workspace access | auth boundary, schema, and provider smoke tests |
+| Workspace access      | Identity-only access, suspended membership, role escalation, or workspace enumeration     | application-user mapping grants no access; active same-workspace membership and deterministic role/action policy are checked server-side; inaccessible rooms return no record       | permission unit and PostgreSQL membership tests |
 | Tenant isolation      | Cross-workspace query or reference                                                        | repository methods require workspace scope; composite foreign keys reject cross-workspace records; audited mutations are atomic                                                     | PostgreSQL isolation suite                      |
 | Audit/public records  | Secret or private comment disclosure                                                      | allowlisted scalar summaries, sensitive-value rejection, database check, no raw body logging                                                                                        | redaction and PostgreSQL tests                  |
 | Browser               | Framing, MIME sniffing, referrer leakage, or unnecessary device APIs                      | CSP, frame ancestors, COOP/CORP, `nosniff`, no-referrer, restrictive permissions policy                                                                                             | security-header tests                           |

@@ -36,6 +36,11 @@ export const membershipRole = pgEnum('membership_role', [
   'viewer',
 ]);
 
+export const membershipStatus = pgEnum('membership_status', [
+  'active',
+  'suspended',
+]);
+
 export const projectPhase = pgEnum('project_phase', [
   'draft',
   'discovery',
@@ -310,10 +315,14 @@ export const users = pgTable(
   'users',
   {
     id: identifier('id').primaryKey(),
+    authSubject: varchar('auth_subject', { length: 240 }),
     displayName: varchar('display_name', { length: 160 }).notNull(),
     ...mutableRecordColumns(),
   },
-  (table) => [check('users_version_positive', sql`${table.version} > 0`)],
+  (table) => [
+    uniqueIndex('users_auth_subject_unique').on(table.authSubject),
+    check('users_version_positive', sql`${table.version} > 0`),
+  ],
 );
 
 export const workspaces = pgTable(
@@ -338,6 +347,7 @@ export const workspaceMemberships = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     role: membershipRole('role').notNull(),
+    status: membershipStatus('status').notNull().default('active'),
     ...mutableRecordColumns(),
   },
   (table) => [
@@ -351,6 +361,34 @@ export const workspaceMemberships = pgTable(
     ),
     index('workspace_memberships_workspace_idx').on(table.workspaceId),
     check('workspace_memberships_version_positive', sql`${table.version} > 0`),
+  ],
+);
+
+export const workspaceAccessEvents = pgTable(
+  'workspace_access_events',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    actorUserId: identifier('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    action: varchar('action', { length: 160 }).notNull(),
+    occurredAt: occurredAt('occurred_at').notNull(),
+    afterSummary: jsonb('after_summary').$type<RedactedAuditSummary>(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    index('workspace_access_events_workspace_order_idx').on(
+      table.workspaceId,
+      table.occurredAt,
+      table.id,
+    ),
+    check(
+      'workspace_access_events_action_not_empty',
+      sql`length(trim(${table.action})) > 0`,
+    ),
   ],
 );
 

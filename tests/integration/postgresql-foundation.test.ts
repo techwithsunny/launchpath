@@ -22,6 +22,7 @@ import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
+import { PostgresWorkspaceAccessRepository } from '../../db/repositories/workspace-access-repository';
 import {
   approvalEvents,
   authAccounts,
@@ -46,6 +47,9 @@ import {
   targetFields,
   targetObjects,
   tasks,
+  users,
+  workspaceAccessEvents,
+  workspaceMemberships,
   workspaces,
 } from '../../db/schema';
 import { CorpusIngestionService } from '../../modules/copilot/corpus-ingestion';
@@ -216,6 +220,7 @@ describe.sequential('PostgreSQL foundation', () => {
         'target_fields',
         'target_objects',
         'users',
+        'workspace_access_events',
         'workspace_memberships',
         'workspaces',
       ]),
@@ -252,6 +257,79 @@ describe.sequential('PostgreSQL foundation', () => {
       },
     });
     expect(signIn.user.id).toBe(signUp.user.id);
+  });
+
+  it('maps an identity and atomically creates only its owned workspace access', async () => {
+    const repository = new PostgresWorkspaceAccessRepository(database().db);
+    const user = await repository.ensureApplicationUser({
+      authSubject: 'fictional-auth-subject-owner',
+      displayName: 'Fictional Workspace Owner',
+      occurredAt: isoTimestamp('2026-08-25T12:00:00.000Z'),
+      principalId: principalId('principal-fictional-owner'),
+    });
+    const ownedWorkspaceId = deterministicId<'workspace'>(
+      'workspace',
+      'fictional-auth-subject-owner:fictional-owner-room',
+    );
+
+    const result = await repository.createOwnedWorkspace({
+      id: workspaceId(ownedWorkspaceId),
+      eventId: entityId<'workspace-access-event'>('access_event_owner_room'),
+      membershipId: entityId<'workspace-membership'>('membership_owner_room'),
+      ownerUserId: user.id,
+      name: 'Fictional Owner Room',
+      slug: 'fictional-owner-room',
+      occurredAt: isoTimestamp('2026-08-25T12:01:00.000Z'),
+    });
+
+    expect(result.created).toBe(true);
+    await expect(repository.listForUser(user.id)).resolves.toEqual([
+      expect.objectContaining({
+        id: ownedWorkspaceId,
+        role: 'owner',
+        slug: 'fictional-owner-room',
+        status: 'active',
+      }),
+    ]);
+    await expect(
+      repository.findForUserBySlug(user.id, 'fictional-beta'),
+    ).resolves.toBeNull();
+
+    const duplicate = await repository.createOwnedWorkspace({
+      id: workspaceId('workspace_duplicate_owner_room'),
+      eventId: entityId<'workspace-access-event'>('access_event_duplicate'),
+      membershipId: entityId<'workspace-membership'>('membership_duplicate'),
+      ownerUserId: user.id,
+      name: 'Duplicate Fictional Owner Room',
+      slug: 'fictional-owner-room',
+      occurredAt: isoTimestamp('2026-08-25T12:02:00.000Z'),
+    });
+    expect(duplicate).toEqual({ created: false, reason: 'slug-taken' });
+    await expect(
+      database()
+        .db.select()
+        .from(workspaceMemberships)
+        .where(eq(workspaceMemberships.id, 'membership_duplicate')),
+    ).resolves.toEqual([]);
+    await expect(
+      database()
+        .db.select()
+        .from(workspaceAccessEvents)
+        .where(eq(workspaceAccessEvents.id, 'access_event_duplicate')),
+    ).resolves.toEqual([]);
+    expect(
+      await database()
+        .db.select()
+        .from(users)
+        .where(eq(users.authSubject, 'fictional-auth-subject-owner')),
+    ).toHaveLength(1);
+
+    await expect(
+      database()
+        .db.update(workspaceAccessEvents)
+        .set({ action: 'workspace.rewritten' })
+        .where(eq(workspaceAccessEvents.id, 'access_event_owner_room')),
+    ).rejects.toThrow();
   });
 
   it('fails cross-workspace repository reads and writes closed', async () => {

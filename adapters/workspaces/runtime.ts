@@ -1,0 +1,50 @@
+import { resolveApplicationSession } from '../auth/better-auth';
+import { readAuthConfiguration } from '../auth/configuration';
+import { isoTimestamp } from '../../domain/contracts';
+import { createDatabaseClient, type DatabaseClient } from '../../db/client';
+import { PostgresWorkspaceAccessRepository } from '../../db/repositories/workspace-access-repository';
+import type { ApplicationSession } from '../../domain/authentication';
+import type { ApplicationUser } from '../../modules/workspaces/repository';
+
+export type WorkspaceRuntimeResolution =
+  | Readonly<{ state: 'anonymous' | 'unavailable' | 'unconfigured' }>
+  | Readonly<{
+      state: 'authenticated';
+      session: ApplicationSession;
+      user: ApplicationUser;
+      repository: PostgresWorkspaceAccessRepository;
+      close: DatabaseClient['close'];
+    }>;
+
+export async function openWorkspaceRuntime(): Promise<WorkspaceRuntimeResolution> {
+  const sessionResolution = await resolveApplicationSession();
+  if (sessionResolution.state !== 'authenticated') return sessionResolution;
+
+  try {
+    const configuration = readAuthConfiguration();
+    if (configuration === null) return { state: 'unconfigured' };
+
+    const client = createDatabaseClient(configuration.databaseUrl);
+    const repository = new PostgresWorkspaceAccessRepository(client.db);
+    try {
+      const user = await repository.ensureApplicationUser({
+        authSubject: sessionResolution.session.principal.providerSubject,
+        displayName: sessionResolution.session.principal.displayName,
+        occurredAt: isoTimestamp(new Date().toISOString()),
+        principalId: sessionResolution.session.principal.principalId,
+      });
+      return {
+        state: 'authenticated',
+        session: sessionResolution.session,
+        user,
+        repository,
+        close: client.close,
+      };
+    } catch (error) {
+      await client.close();
+      throw error;
+    }
+  } catch {
+    return { state: 'unavailable' };
+  }
+}
