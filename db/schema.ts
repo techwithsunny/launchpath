@@ -505,10 +505,16 @@ export const implementationProjects = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: 'cascade' }),
     customerId: identifier('customer_id').notNull(),
+    slug: varchar('slug', { length: 80 }),
     name: varchar('name', { length: 200 }).notNull(),
     objective: text('objective').notNull(),
     phase: projectPhase('phase').notNull().default('draft'),
     targetGoLiveDate: date('target_go_live_date', { mode: 'string' }),
+    sourceTemplateVersionId: identifier('source_template_version_id'),
+    createdByUserId: identifier('created_by_user_id').references(
+      () => users.id,
+      { onDelete: 'restrict' },
+    ),
     isCanonicalSeed: boolean('is_canonical_seed').notNull().default(false),
     ...mutableRecordColumns(),
   },
@@ -518,6 +524,18 @@ export const implementationProjects = pgTable(
       columns: [table.workspaceId, table.customerId],
       foreignColumns: [customers.workspaceId, customers.id],
     }).onDelete('restrict'),
+    foreignKey({
+      name: 'implementation_projects_workspace_template_version_fk',
+      columns: [table.workspaceId, table.sourceTemplateVersionId],
+      foreignColumns: [
+        projectTemplateVersions.workspaceId,
+        projectTemplateVersions.id,
+      ],
+    }).onDelete('restrict'),
+    unique('implementation_projects_workspace_slug_unique').on(
+      table.workspaceId,
+      table.slug,
+    ),
     unique('implementation_projects_workspace_id_id_unique').on(
       table.workspaceId,
       table.id,

@@ -169,6 +169,13 @@
       "when": 1787668387242,
       "tag": "0023_versioned_project_templates",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1787668897169,
+      "tag": "0024_audited_project_creation",
+      "breakpoints": true
     }
   ]
 }
