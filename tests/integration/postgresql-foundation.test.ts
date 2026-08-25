@@ -22,6 +22,7 @@ import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
+import { PostgresProjectTemplateRepository } from '../../db/repositories/project-template-repository';
 import { PostgresWorkspaceAccessRepository } from '../../db/repositories/workspace-access-repository';
 import {
   approvalEvents,
@@ -38,6 +39,8 @@ import {
   implementationProjects,
   processStepRevisions,
   processSteps,
+  projectTemplateVersions,
+  projectTemplates,
   questionnaireResponses,
   questionnaireTemplates,
   requirements,
@@ -205,6 +208,8 @@ describe.sequential('PostgreSQL foundation', () => {
         'process_step_requirements',
         'process_step_revisions',
         'process_steps',
+        'project_template_versions',
+        'project_templates',
         'questionnaire_questions',
         'questionnaire_responses',
         'questionnaire_runs',
@@ -330,6 +335,122 @@ describe.sequential('PostgreSQL foundation', () => {
         .set({ action: 'workspace.rewritten' })
         .where(eq(workspaceAccessEvents.id, 'access_event_owner_room')),
     ).rejects.toThrow();
+  });
+
+  it('publishes immutable sequential template versions and clones an exact source', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    if (owner === undefined) throw new Error('Missing fictional owner.');
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (ownedWorkspace === undefined)
+      throw new Error('Missing fictional workspace.');
+
+    const repository = new PostgresProjectTemplateRepository(database().db);
+    const templateId = entityId<'project-template'>('template_synthetic_saas');
+    const initialContent = {
+      workstreams: ['Discovery'],
+      discoveryQuestions: ['What fictional outcome defines success?'],
+      initialScope: {
+        inScope: ['Synthetic workflow'],
+        outOfScope: ['Production migration'],
+        assumptions: ['Fictional data only'],
+      },
+    } as const;
+    const created = await repository.createDraft({
+      id: templateId,
+      workspaceId: workspaceId(ownedWorkspace.id),
+      slug: 'synthetic-saas',
+      name: 'Synthetic SaaS implementation',
+      description: 'A fictional starter template.',
+      content: initialContent,
+      actorUserId: entityId<'user'>(owner.id),
+      eventId: entityId<'workspace-access-event'>('event_template_created'),
+      occurredAt: isoTimestamp('2026-08-25T13:00:00.000Z'),
+    });
+    expect(created.ok).toBe(true);
+
+    const publishedOne = await repository.publish({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      templateId,
+      versionId: entityId<'project-template-version'>('template_version_1'),
+      expectedVersion: 1,
+      actorUserId: entityId<'user'>(owner.id),
+      eventId: entityId<'workspace-access-event'>('event_template_published_1'),
+      occurredAt: isoTimestamp('2026-08-25T13:05:00.000Z'),
+    });
+    expect(publishedOne.ok).toBe(true);
+
+    const changedContent = {
+      ...initialContent,
+      workstreams: ['Discovery', 'Configuration'],
+    } as const;
+    const updated = await repository.updateDraft({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      templateId,
+      expectedVersion: 2,
+      name: 'Synthetic SaaS implementation',
+      description: 'A fictional starter template with configuration.',
+      content: changedContent,
+      actorUserId: entityId<'user'>(owner.id),
+      eventId: entityId<'workspace-access-event'>('event_template_updated'),
+      occurredAt: isoTimestamp('2026-08-25T13:10:00.000Z'),
+    });
+    expect(updated.ok).toBe(true);
+
+    const publishedTwo = await repository.publish({
+      workspaceId: workspaceId(ownedWorkspace.id),
+      templateId,
+      versionId: entityId<'project-template-version'>('template_version_2'),
+      expectedVersion: 3,
+      actorUserId: entityId<'user'>(owner.id),
+      eventId: entityId<'workspace-access-event'>('event_template_published_2'),
+      occurredAt: isoTimestamp('2026-08-25T13:15:00.000Z'),
+    });
+    expect(publishedTwo.ok).toBe(true);
+    if (!publishedTwo.ok) throw new Error('Second template publish failed.');
+    expect(publishedTwo.publishedVersion.versionNumber).toBe(2);
+
+    const versions = await repository.listVersions(
+      workspaceId(ownedWorkspace.id),
+      templateId,
+    );
+    expect(versions.map((version) => version.versionNumber)).toEqual([2, 1]);
+    expect(versions[1]?.content.workstreams).toEqual(['Discovery']);
+
+    const clone = await repository.cloneVersion({
+      id: entityId<'project-template'>('template_synthetic_clone'),
+      workspaceId: workspaceId(ownedWorkspace.id),
+      slug: 'synthetic-saas-clone',
+      name: 'Synthetic SaaS clone',
+      description: 'Cloned from the first immutable version.',
+      content: initialContent,
+      sourceTemplateId: templateId,
+      sourceVersionNumber: 1,
+      actorUserId: entityId<'user'>(owner.id),
+      eventId: entityId<'workspace-access-event'>('event_template_cloned'),
+      occurredAt: isoTimestamp('2026-08-25T13:20:00.000Z'),
+    });
+    expect(clone.ok).toBe(true);
+    if (!clone.ok) throw new Error('Template clone failed.');
+    expect(clone.template.draftContent.workstreams).toEqual(['Discovery']);
+
+    await expect(
+      database()
+        .db.update(projectTemplateVersions)
+        .set({ name: 'Rewritten immutable version' })
+        .where(eq(projectTemplateVersions.id, 'template_version_1')),
+    ).rejects.toThrow();
+    expect(
+      await database()
+        .db.select()
+        .from(projectTemplates)
+        .where(eq(projectTemplates.workspaceId, ownedWorkspace.id)),
+    ).toHaveLength(2);
   });
 
   it('fails cross-workspace repository reads and writes closed', async () => {

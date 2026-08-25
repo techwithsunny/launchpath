@@ -76,8 +76,10 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
           <article>
             <span>01 / Templates</span>
             <h2>Start from a versioned playbook.</h2>
-            <p>Template authoring arrives in the next review packet.</p>
-            <span className="workspace-cue-grid__state">Queued</span>
+            <p>Draft, publish, retire, and clone immutable starting points.</p>
+            <Link href={`/workspaces/${workspaceSlug}/templates`}>
+              Open templates
+            </Link>
           </article>
           <article>
             <span>02 / Projects</span>

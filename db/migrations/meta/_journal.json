@@ -162,6 +162,13 @@
       "when": 1787667820264,
       "tag": "0022_workspace_permissions",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1787668387242,
+      "tag": "0023_versioned_project_templates",
+      "breakpoints": true
     }
   ]
 }

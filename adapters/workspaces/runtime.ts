@@ -12,6 +12,7 @@ export type WorkspaceRuntimeResolution =
       state: 'authenticated';
       session: ApplicationSession;
       user: ApplicationUser;
+      database: DatabaseClient['db'];
       repository: PostgresWorkspaceAccessRepository;
       close: DatabaseClient['close'];
     }>;
@@ -37,6 +38,7 @@ export async function openWorkspaceRuntime(): Promise<WorkspaceRuntimeResolution
         state: 'authenticated',
         session: sessionResolution.session,
         user,
+        database: client.db,
         repository,
         close: client.close,
       };
