@@ -1,19 +1,21 @@
 # Product documentation
 
 `spec.md` is the product source of truth. `roadmap.md` sequences its delivery.
-This directory will hold focused guides for implemented workflows as they
-arrive.
+ADR 0012 defines the v0.7 public portfolio-beta boundary. The shipped product
+contains two complete fictional canonical projects, read-only evidence from
+discovery through go-live, deterministic readiness and state policies, safe
+handover exports, a guided reviewer route, and an isolated 24-hour sandbox.
 
-Current product behaviour includes the responsive application shell, the WP-1.2
-Juniper Metrics overview, and its WP-1.3 audit history. The overview exposes
-phase, target date, owner, readiness placeholder, blockers, decisions, customer
-actions, milestones, workstreams, risks, stakeholders, and recent evidence
-through a typed, deterministic view model. Juniper Metrics and all related
-records are fictional, synthetic, canonical, and read-only. Editable project
-workflows remain planned.
+The sandbox permits controlled mapping, UAT, and risk outcome changes. Each
+change recalculates readiness and appends a session trace; reset, immediate
+delete, rate limiting, and expiry preserve the canonical read-only seeds.
 
-The Activity destination renders append-only events as a human chronology. Each
-event shows actor, UTC timestamp, reason, source, correlation ID, a safe public
-record reference, and an allow-listed before/after summary. Matching timestamps
-use the stable event identifier as a secondary order. Unpublished and
-cross-project record references remain unlinked.
+Authenticated private workspaces, user-created templates, general editing,
+public uploads, notifications, hosted telemetry, and the evaluated copilot are
+planned post-beta behaviour. They must not be described as current merely
+because a domain contract, table, fixture, or WP-8.1 corpus boundary exists.
+
+Activity destinations render bounded human chronologies with actor, UTC
+timestamp, reason, source, correlation ID, safe public record references, and
+allow-listed summaries. Unpublished and cross-project references remain
+unlinked.

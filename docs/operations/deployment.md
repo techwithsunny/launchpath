@@ -1,9 +1,10 @@
 # Deployment and public release
 
-ADR 0010 selects Vercel plus Neon for the public portfolio beta. This repository
-contains the deploy configuration and release gates; account connection,
-secrets, domain ownership, environment protection, and promotion are external
-state and must be recorded during release.
+ADR 0010 selects Vercel plus Neon for the public portfolio beta. Production is
+available at <https://launchpath-navy.vercel.app>. This repository contains the
+deploy configuration and release gates; account connection, secrets, domain
+ownership, environment protection, and promotion remain external state and must
+be verified during each release.
 
 ## One-time hosted setup
 
@@ -17,9 +18,11 @@ state and must be recorded during release.
 3. Configure production `NEXT_PUBLIC_SITE_URL` with the final HTTPS origin and a
    random `CRON_SECRET` of at least 16 characters. Enable Vercel system
    environment variables so `VERCEL_GIT_COMMIT_SHA` is rendered in `/about`.
-4. Configure the GitHub `production` environment with required reviewers. In
-   Vercel, require the uniquely named GitHub CI/security checks before
-   production domain promotion.
+4. Configure the GitHub `production` environment with required reviewers when
+   the repository plan supports it. The current private-repository plan does not
+   expose that enforcement; ADR 0012 accepts reviewed PR evidence plus green
+   CI/Security checks for the portfolio beta only. Require the uniquely named
+   GitHub checks before production promotion wherever the provider permits it.
 5. Attach the final domain, then verify HTTPS, `robots.txt`, `sitemap.xml`, the
    manifest, icon, social preview, and no-index decisions for preview URLs.
 
@@ -40,7 +43,7 @@ Vercel creates a commit-specific deployment for each PR branch. Before review:
 
 Preview data is synthetic and disposable. Never point a preview at production.
 
-## Protected production promotion
+## Controlled production promotion
 
 1. Merge only a reviewed stack whose CI and Security workflows are green.
 2. Record the exact green `main` SHA and create the Vercel production build from
@@ -49,11 +52,14 @@ Preview data is synthetic and disposable. Never point a preview at production.
    seed only canonical synthetic records.
 4. Confirm the deployment’s `/about` commit matches the recorded SHA.
 5. Dispatch the `Release smoke` GitHub workflow with the HTTPS production URL
-   and expected SHA. The job uses the protected `production` environment.
+   and expected SHA. The job records its evidence against the `production`
+   environment even when plan-level reviewer enforcement is unavailable.
 6. Promote only after health, both public seeds, deterministic readiness,
    metadata, cron authorization, and the demo checklist pass.
-7. Create the signed `v0.7.0-beta.1` tag from that same main SHA and publish the
-   release notes.
+7. Create the annotated `v0.7.0-beta.1` tag from that same main SHA and publish
+   the GitHub Release from `docs/releases/v0.7.0-beta.1.md`. Do not claim a
+   cryptographic tag signature unless a signing identity is configured and the
+   signature is verified.
 
 The repository remains private because that was the explicit construction
 decision. Changing visibility is a separate action requiring explicit approval

@@ -16,6 +16,7 @@ earlier one instead of rewriting its history.
 | [0009](0009-license-and-visibility.md)           | License and repository visibility | Accepted                  |
 | [0010](0010-vercel-neon-release-topology.md)     | Vercel and Neon release topology  | Accepted for public beta  |
 | [0011](0011-permission-aware-evidence-corpus.md) | Permission-aware evidence corpus  | Accepted                  |
+| [0012](0012-public-portfolio-beta-boundary.md)   | Portfolio-beta scope and controls | Accepted                  |
 
 Provider selection is deliberately deferred where no provider is used by the
 current packet. The relevant ADR defines the port that a future adapter must
