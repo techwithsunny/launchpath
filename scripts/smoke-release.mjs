@@ -18,7 +18,7 @@ async function expectPage(path, marker) {
     throw new Error(`${path} failed release smoke (${response.status}).`);
 }
 
-await expectPage('/', 'implementation readiness defensible');
+await expectPage('/', 'Go-live should never be improvised.');
 await expectPage('/projects/juniper-metrics', 'Juniper Metrics');
 await expectPage('/projects/northstar-freight', 'Northstar Freight');
 await expectPage('/projects/juniper-metrics/go-live', 'Final readiness score');
