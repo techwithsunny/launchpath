@@ -6,9 +6,14 @@
 - [Observability, health checks, and runtime triage](observability.md)
 - [Deployment, promotion, smoke, and rollback](deployment.md)
 
-LaunchPath has no hosted runtime or production data. Local and preview-capable
-operational contracts distinguish the application, PostgreSQL, object storage,
-and worker, while unconfigured dependencies remain explicitly disabled.
+LaunchPath uses Vercel and Neon for the synthetic-data deployment. WP-10.1 adds
+an optional, fail-closed private S3-compatible dependency for authenticated
+fictional CSV uploads. Runtime contracts distinguish the application,
+PostgreSQL, private object storage, and cleanup worker. Missing credentials fail
+closed. Configured credentials without a retained control-review identifier
+report storage as degraded and pause only new reservation/grant issuance;
+completion, deletion, and cleanup remain available for existing reservations. A
+healthy state also requires the live reachability probe.
 
 ## Current checks
 

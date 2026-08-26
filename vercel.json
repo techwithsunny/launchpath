@@ -7,6 +7,10 @@
     {
       "path": "/api/jobs/sandbox-cleanup",
       "schedule": "17 3 * * *"
+    },
+    {
+      "path": "/api/jobs/private-upload-cleanup",
+      "schedule": "47 4 * * *"
     }
   ]
 }

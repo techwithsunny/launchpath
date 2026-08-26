@@ -3,6 +3,8 @@ import { access } from 'node:fs/promises';
 
 import { createDatabaseClient } from '../../db/client';
 import type { ComponentHealth } from '../../domain/observability';
+import { readS3PrivateUploadConfiguration } from '../storage/s3-private-upload-configuration';
+import { S3CompatiblePrivateObjectStorage } from '../storage/s3-private-object-storage';
 
 type Check = () => Promise<ComponentHealth>;
 
@@ -46,6 +48,7 @@ export function createRuntimeHealthChecks(
 ): readonly Check[] {
   const database = environment.DATABASE_URL;
   const storageRoot = environment.OBJECT_STORAGE_ROOT;
+  const privateStorage = readS3PrivateUploadConfiguration(environment);
   const workerUrl = environment.WORKER_HEALTH_URL;
   return [
     async () => ({
@@ -67,13 +70,28 @@ export function createRuntimeHealthChecks(
             }
           })
       : async () => disabled('database'),
-    storageRoot
-      ? () =>
-          timedCheck('storage', true, async () => {
-            await access(storageRoot, constants.R_OK | constants.W_OK);
-            return 'storage_reachable';
+    privateStorage
+      ? privateStorage.controlEvidenceId === undefined
+        ? async () => ({
+            component: 'storage',
+            required: true,
+            state: 'degraded',
+            latencyMs: 0,
+            code: 'private_storage_controls_unverified',
           })
-      : async () => disabled('storage'),
+        : () =>
+            timedCheck('storage', true, () =>
+              new S3CompatiblePrivateObjectStorage(
+                privateStorage,
+              ).verifyReachable(),
+            )
+      : storageRoot
+        ? () =>
+            timedCheck('storage', true, async () => {
+              await access(storageRoot, constants.R_OK | constants.W_OK);
+              return 'storage_reachable';
+            })
+        : async () => disabled('storage'),
     workerUrl
       ? () =>
           timedCheck('worker', true, async () => {

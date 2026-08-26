@@ -25,9 +25,29 @@ be verified during each release.
    GitHub checks before production promotion wherever the provider permits it.
 5. Attach the final domain, then verify HTTPS, `robots.txt`, `sitemap.xml`, the
    manifest, icon, social preview, and no-index decisions for preview URLs.
+6. Create a dedicated **private** S3 bucket in `us-east-1`. Enable Block Public
+   Access, bucket-owner-enforced ownership, default SSE-S3, a bucket policy that
+   denies non-TLS/non-`AES256` writes, and a one-day Lifecycle expiration rule;
+   keep versioning and Object Lock disabled so deletion removes content rather
+   than leaving a retained version. Grant one restricted application identity
+   GetObject, PutObject, DeleteObject, and bucket-level ListBucket solely so the
+   readiness HeadBucket probe can run. Configure exact browser origins in bucket
+   CORS for `PUT` with `Content-Type`, `If-None-Match`, and
+   `x-amz-server-side-encryption` headers. Set the `AWS_*`, `S3_UPLOAD_*`, and
+   bounded `UPLOAD_*` values from `.env.example` in Vercel without printing
+   credentials. For another S3-compatible provider, set the explicit HTTPS
+   endpoint only after verifying every ADR 0014 compatibility control. Record
+   the retained review under a safe `S3_UPLOAD_CONTROL_EVIDENCE_ID`; without it
+   readiness remains degraded and all new reservation/grant issuance stays
+   paused even when credentials parse. Existing completion, deletion, and
+   cleanup remain enabled. Keep `UPLOAD_GLOBAL_DAILY_LIMIT` at or below its hard
+   maximum of 800 so the 1,000-record cleanup drain retains retry capacity.
+   Confirm `/api/jobs/private-upload-cleanup` appears as a daily cron and that
+   `CRON_SECRET` protects manual invocation.
 
-No provider SDK enters the product. Vercel reads `vercel.json`; the existing
-Postgres adapter receives Neon’s standard pooled URL.
+The AWS SDK stays behind storage adapters; no provider type crosses the
+application-owned object-store boundary. Vercel reads `vercel.json`; the
+existing Postgres adapter receives Neon’s standard pooled URL.
 
 ## Preview deployment
 
@@ -35,8 +55,9 @@ Vercel creates a commit-specific deployment for each PR branch. Before review:
 
 1. apply all migrations to the isolated preview database;
 2. run `pnpm db:seed` against that branch;
-3. verify `/api/health/ready` names application and database as healthy while
-   unused storage/worker dependencies remain explicitly disabled;
+3. verify `/api/health/ready` names application and database as healthy and
+   private object storage as degraded until its isolated bucket control review
+   is recorded, then reachable only after the live HeadBucket probe succeeds;
 4. run the critical public journey with
    `RELEASE_BASE_URL=<https-origin> pnpm release:smoke`;
 5. review desktop/mobile layout and the Vercel build/source commit.
@@ -55,7 +76,19 @@ Preview data is synthetic and disposable. Never point a preview at production.
    and expected SHA. The job records its evidence against the `production`
    environment even when plan-level reviewer enforcement is unavailable.
 6. Promote only after health, both public seeds, deterministic readiness,
-   metadata, cron authorization, and the demo checklist pass.
+   metadata, cron authorization, and the demo checklist pass. For WP-10.1, also
+   upload and remove one visibly synthetic CSV, confirm no presigned URL is
+   rendered after the PUT or persisted, retry deletion after the five-minute
+   grant expiry, and exercise the cleanup endpoint against an expired preview
+   reservation. Alert on the cleanup endpoint's `attention-required` response;
+   it exposes retry counts and `backlogRemaining` after draining up to 1,000
+   records per run.
+
+The configured authenticated upload/delete journey in step 6 is a deployment
+smoke requirement. Repository browser checks cover the anonymous/public denial,
+responsive intake layout, and accessibility, but do not claim to have exercised
+live hosted credentials, bucket CORS, private policy, encryption, or Lifecycle.
+
 7. Create the annotated `v0.7.0-beta.1` tag from that same main SHA and publish
    the GitHub Release from `docs/releases/v0.7.0-beta.1.md`. Do not claim a
    cryptographic tag signature unless a signing identity is configured and the
@@ -75,6 +108,9 @@ after the history, licence, and data-safety gates are reviewed.
   database restore decision, and do not promote until the restore is verified.
 - Rotate `CRON_SECRET` or database credentials if either boundary may be
   exposed.
+- Revoke the S3 identity, disable private upload issuance, and inspect the
+  dedicated bucket if object-store access may be exposed. Keep cleanup retry
+  evidence; never paste a presigned URL or credential into an incident record.
 
 After rollback, rerun release smoke against the restored production URL and
 record both deployed SHA and recovery decision.

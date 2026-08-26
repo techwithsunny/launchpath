@@ -89,7 +89,6 @@ export async function seedJuniperDataMigration(
         workspaceId,
         projectId,
         dataSourceId: file.sourceId,
-        originalFilename: file.filename,
         safeFilename: file.filename,
         storageKey: file.storageKey,
         mimeType: 'text/csv',
@@ -99,8 +98,12 @@ export async function seedJuniperDataMigration(
         checksum: file.checksum,
         expiresAt: new Date(file.expiresAt),
         syntheticDataDeclared: file.syntheticDataDeclared,
+        processingAuthorityDeclared: true,
         status: 'validated' as const,
+        lifecycleOutcome: 'canonical-synthetic-fixture',
+        validatedAt: appliedAt,
         createdAt: appliedAt,
+        updatedAt: appliedAt,
       })),
     );
     await transaction.insert(seedVersions).values({

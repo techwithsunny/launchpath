@@ -30,7 +30,11 @@ describe('local expiring object storage', () => {
       byteSize: bytes.byteLength,
       checksum: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
     });
-    await expect(storage.read('upload_12345678')).resolves.toEqual(bytes);
+    await expect(storage.read('upload_12345678')).resolves.toMatchObject({
+      key: 'upload_12345678',
+      bytes,
+      byteSize: bytes.byteLength,
+    });
     await storage.delete('upload_12345678');
     await expect(storage.read('upload_12345678')).resolves.toBeNull();
   });

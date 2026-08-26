@@ -5,16 +5,35 @@ export type StoredObjectMetadata = Readonly<{
   expiresAt: string;
 }>;
 
+export type StoredObjectContent = Readonly<{
+  key: string;
+  bytes: Uint8Array;
+  byteSize: number;
+  contentType: string;
+}>;
+
 export interface ExpiringObjectStorage {
   put(
     input: Readonly<{ key: string; bytes: Uint8Array; expiresAt: string }>,
   ): Promise<StoredObjectMetadata>;
-  read(key: string): Promise<Uint8Array | null>;
+  read(key: string, maximumBytes?: number): Promise<StoredObjectContent | null>;
   delete(key: string): Promise<void>;
 }
 
-export interface HostedObjectStorageFactory {
-  create(
-    config: Readonly<{ bucket: string; region: string; endpoint?: string }>,
-  ): ExpiringObjectStorage;
+export type DirectUploadGrant = Readonly<{
+  uploadUrl: string;
+  requiredHeaders: Readonly<Record<string, string>>;
+  validUntil: string;
+}>;
+
+export interface HostedDirectUploadIssuer {
+  issue(
+    input: Readonly<{
+      key: string;
+      contentType: 'text/csv' | 'application/csv';
+      byteSize: number;
+      issuedAt: string;
+      validForSeconds: number;
+    }>,
+  ): Promise<DirectUploadGrant>;
 }

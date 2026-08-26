@@ -6,7 +6,7 @@ export const operationalComponents = [
 ] as const;
 
 export type OperationalComponent = (typeof operationalComponents)[number];
-export type OperationalState = 'ok' | 'failed' | 'disabled';
+export type OperationalState = 'ok' | 'degraded' | 'failed' | 'disabled';
 
 export type ComponentHealth = Readonly<{
   component: OperationalComponent;

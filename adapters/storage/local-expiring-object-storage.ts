@@ -32,9 +32,17 @@ export class LocalExpiringObjectStorage implements ExpiringObjectStorage {
     };
   }
 
-  async read(key: string): Promise<Uint8Array | null> {
+  async read(key: string, maximumBytes?: number) {
     try {
-      return new Uint8Array(await readFile(this.resolve(key)));
+      const bytes = new Uint8Array(await readFile(this.resolve(key)));
+      if (maximumBytes !== undefined && bytes.byteLength > maximumBytes)
+        throw new Error('Stored object exceeds the configured read limit.');
+      return {
+        key,
+        bytes,
+        byteSize: bytes.byteLength,
+        contentType: 'text/csv',
+      };
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
       throw error;

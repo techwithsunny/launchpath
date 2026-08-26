@@ -209,9 +209,20 @@ export const targetFieldType = pgEnum('target_field_type', [
 ]);
 
 export const dataUploadStatus = pgEnum('data_upload_status', [
+  'pending',
   'validated',
+  'delete-pending',
+  'deleted',
   'expired',
   'rejected',
+  'cleanup-failed',
+]);
+
+export const dataUploadCleanupOutcome = pgEnum('data_upload_cleanup_outcome', [
+  'user-deleted',
+  'expired',
+  'rejected',
+  'compensated',
 ]);
 
 export const mappingSetStatus = pgEnum('mapping_set_status', [
@@ -1768,18 +1779,37 @@ export const dataUploads = pgTable(
     workspaceId: identifier('workspace_id').notNull(),
     projectId: identifier('project_id').notNull(),
     dataSourceId: identifier('data_source_id').notNull(),
-    originalFilename: varchar('original_filename', { length: 255 }).notNull(),
-    safeFilename: varchar('safe_filename', { length: 120 }).notNull(),
-    storageKey: varchar('storage_key', { length: 160 }).notNull(),
-    mimeType: varchar('mime_type', { length: 80 }).notNull(),
+    createdByUserId: identifier('created_by_user_id').references(
+      () => users.id,
+      { onDelete: 'restrict' },
+    ),
+    safeFilename: varchar('safe_filename', { length: 120 }),
+    storageKey: varchar('storage_key', { length: 160 }),
+    mimeType: varchar('mime_type', { length: 80 }),
     byteSize: integer('byte_size').notNull(),
-    rowCount: integer('row_count').notNull(),
-    columnCount: integer('column_count').notNull(),
-    checksum: varchar('checksum', { length: 80 }).notNull(),
+    rowCount: integer('row_count'),
+    columnCount: integer('column_count'),
+    checksum: varchar('checksum', { length: 80 }),
     expiresAt: occurredAt('expires_at').notNull(),
+    grantExpiresAt: occurredAt('grant_expires_at'),
+    validationClaimId: identifier('validation_claim_id'),
+    validationLeaseExpiresAt: occurredAt('validation_lease_expires_at'),
     syntheticDataDeclared: boolean('synthetic_data_declared').notNull(),
-    status: dataUploadStatus('status').notNull(),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    processingAuthorityDeclared: boolean('processing_authority_declared')
+      .notNull()
+      .default(false),
+    status: dataUploadStatus('status').notNull().default('pending'),
+    lifecycleOutcome: varchar('lifecycle_outcome', { length: 80 })
+      .notNull()
+      .default('reserved'),
+    cleanupOutcome: dataUploadCleanupOutcome('cleanup_outcome'),
+    cleanupNotBefore: occurredAt('cleanup_not_before'),
+    validatedAt: occurredAt('validated_at'),
+    deleteRequestedAt: occurredAt('delete_requested_at'),
+    deletedAt: occurredAt('deleted_at'),
+    lastCleanupAttemptAt: occurredAt('last_cleanup_attempt_at'),
+    cleanupAttempts: integer('cleanup_attempts').notNull().default(0),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
@@ -1797,25 +1827,65 @@ export const dataUploads = pgTable(
       table.id,
     ),
     unique('data_uploads_storage_key_unique').on(table.storageKey),
+    index('data_uploads_identity_rate_idx').on(
+      table.createdByUserId,
+      table.createdAt,
+    ),
+    index('data_uploads_workspace_rate_idx').on(
+      table.workspaceId,
+      table.createdAt,
+    ),
     index('data_uploads_project_expiry_idx').on(
       table.workspaceId,
       table.projectId,
       table.expiresAt,
     ),
+    index('data_uploads_cleanup_queue_idx').on(
+      table.status,
+      table.cleanupNotBefore,
+      table.lastCleanupAttemptAt,
+    ),
     check('data_uploads_size_positive', sql`${table.byteSize} > 0`),
-    check('data_uploads_rows_positive', sql`${table.rowCount} > 0`),
-    check('data_uploads_columns_positive', sql`${table.columnCount} > 0`),
+    check(
+      'data_uploads_rows_positive',
+      sql`${table.rowCount} is null or ${table.rowCount} > 0`,
+    ),
+    check(
+      'data_uploads_columns_positive',
+      sql`${table.columnCount} is null or ${table.columnCount} > 0`,
+    ),
     check(
       'data_uploads_synthetic_declared',
       sql`${table.syntheticDataDeclared} = true`,
     ),
     check(
+      'data_uploads_authority_declared',
+      sql`${table.processingAuthorityDeclared} = true`,
+    ),
+    check(
       'data_uploads_checksum_sha256',
-      sql`${table.checksum} ~ '^sha256:[0-9a-f]{64}$'`,
+      sql`${table.checksum} is null or ${table.checksum} ~ '^sha256:[0-9a-f]{64}$'`,
     ),
     check(
       'data_uploads_storage_key_opaque',
-      sql`position('/' in ${table.storageKey}) = 0 AND position('.' in ${table.storageKey}) = 0 AND position(chr(92) in ${table.storageKey}) = 0`,
+      sql`${table.storageKey} is null or ${table.storageKey} ~ '^(upl_[0-9a-f]{32}|stored_object_[0-9a-f]{16})$'`,
+    ),
+    check(
+      'data_uploads_cleanup_attempts_nonnegative',
+      sql`${table.cleanupAttempts} >= 0`,
+    ),
+    check('data_uploads_version_positive', sql`${table.version} > 0`),
+    check(
+      'data_uploads_hosted_grant_expiry',
+      sql`${table.createdByUserId} is null or ${table.grantExpiresAt} is not null`,
+    ),
+    check(
+      'data_uploads_cleanup_metadata',
+      sql`${table.status} not in ('delete-pending', 'cleanup-failed') or (${table.cleanupOutcome} is not null and ${table.cleanupNotBefore} is not null)`,
+    ),
+    check(
+      'data_uploads_validation_lease_pair',
+      sql`((${table.validationClaimId} is null) = (${table.validationLeaseExpiresAt} is null)) and (${table.validationClaimId} is null or ${table.status} = 'pending')`,
     ),
   ],
 );

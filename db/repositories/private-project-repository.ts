@@ -39,6 +39,7 @@ type ProjectAggregate = Readonly<{
   objective: string;
   phase: typeof implementationProjects.$inferSelect.phase;
   targetGoLiveDate: string | null;
+  version: number;
   templateName: string;
   templateVersion: number;
 }>;
@@ -112,6 +113,7 @@ async function toSummary(
     objective: row.objective,
     phase: row.phase,
     targetGoLiveDate: row.targetGoLiveDate,
+    version: row.version,
     templateName: row.templateName,
     templateVersion: row.templateVersion,
     ...(await countsFor(
@@ -177,6 +179,7 @@ export class PostgresPrivateProjectRepository implements PrivateProjectRepositor
         objective: implementationProjects.objective,
         phase: implementationProjects.phase,
         targetGoLiveDate: implementationProjects.targetGoLiveDate,
+        version: implementationProjects.version,
         templateName: projectTemplateVersions.name,
         templateVersion: projectTemplateVersions.versionNumber,
       })
@@ -447,6 +450,7 @@ export class PostgresPrivateProjectRepository implements PrivateProjectRepositor
             objective: input.objective,
             phase: 'discovery',
             targetGoLiveDate: input.targetGoLiveDate,
+            version: 1,
             templateName: source.version.name,
             templateVersion: source.version.versionNumber,
             workstreamCount: source.version.content.workstreams.length,

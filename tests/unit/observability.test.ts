@@ -8,6 +8,7 @@ import {
 import { serializeOperationalLog } from '../../modules/observability/logger';
 import { OperationalMetrics } from '../../modules/observability/metrics';
 import { traceOperation } from '../../modules/observability/trace';
+import { createRuntimeHealthChecks } from '../../adapters/observability/runtime-health';
 
 const healthyComponents: readonly ComponentHealth[] = [
   {
@@ -72,6 +73,37 @@ describe('observability policy', () => {
         expect.objectContaining({ component: 'database', state: 'failed' }),
       ]),
     });
+  });
+
+  it('reports configured private storage as degraded without external control evidence', async () => {
+    const checks = createRuntimeHealthChecks({
+      NODE_ENV: 'test',
+      AWS_ACCESS_KEY_ID: 'synthetic-access-key',
+      AWS_SECRET_ACCESS_KEY: 'synthetic-secret-key',
+      S3_UPLOAD_BUCKET: 'launchpath-synthetic-private',
+      S3_UPLOAD_REGION: 'us-east-1',
+      S3_UPLOAD_LIFECYCLE_DAYS: '1',
+    });
+    const storage = await checks[2]?.();
+
+    expect(storage).toMatchObject({
+      component: 'storage',
+      required: true,
+      state: 'degraded',
+      code: 'private_storage_controls_unverified',
+    });
+    expect(
+      buildHealthReport({
+        checkedAt: '2026-08-26T00:00:00.000Z',
+        correlationId: 'corr_health_storage_123',
+        components: [
+          healthyComponents[0]!,
+          healthyComponents[1]!,
+          storage!,
+          healthyComponents[3]!,
+        ],
+      }),
+    ).toMatchObject({ status: 'not-ready' });
   });
 
   it('serializes only an explicit safe log schema', () => {

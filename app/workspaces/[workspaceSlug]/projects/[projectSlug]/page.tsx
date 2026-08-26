@@ -111,6 +111,19 @@ export default async function PrivateProjectPage({
               Open scope
             </Link>
           </article>
+          <article>
+            <span>03 / Data intake</span>
+            <h2>Stage a bounded synthetic CSV.</h2>
+            <p>
+              Declare authority, validate strict limits, and retain private
+              content only for its configured window.
+            </p>
+            <Link
+              href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data`}
+            >
+              Open data room
+            </Link>
+          </article>
         </section>
       </main>
       <SiteFooter />

@@ -23,6 +23,7 @@ export type PrivateProjectSummary = Readonly<{
   objective: string;
   phase: 'draft' | 'discovery';
   targetGoLiveDate: string | null;
+  version: number;
   templateName: string;
   templateVersion: number;
   workstreamCount: number;

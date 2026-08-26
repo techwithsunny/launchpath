@@ -1186,6 +1186,120 @@ svg {
   line-height: 0.98;
 }
 
+.private-upload-room {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-6);
+}
+
+.private-upload-intake,
+.private-upload-ledger {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--paper);
+}
+
+.private-upload-intake {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.private-upload-intake h2,
+.private-upload-ledger h2 {
+  margin: var(--space-2) 0;
+}
+
+.private-upload-form {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-radius: var(--radius-medium);
+  background: var(--canvas-muted);
+}
+
+.private-upload-form > label:first-child {
+  display: grid;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+
+.private-upload-form input[type='file'] {
+  width: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-small);
+  color: var(--ink);
+  background: var(--paper);
+}
+
+.private-upload-ledger__heading,
+.private-upload-list__title {
+  display: flex;
+  gap: var(--space-4);
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.private-upload-list {
+  display: grid;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.private-upload-list > li {
+  padding: var(--space-4);
+  border-top: 2px solid var(--ink);
+  background: var(--canvas-muted);
+}
+
+.private-upload-list__title > span {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.private-upload-list dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.private-upload-list dt {
+  color: var(--ink-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+}
+
+.private-upload-list dd {
+  margin: var(--space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+
+.private-upload__delete {
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.private-upload__inline-message {
+  color: var(--ink-muted);
+  font-size: 0.875rem;
+}
+
+.private-upload-empty {
+  margin-top: var(--space-4);
+  padding: var(--space-5);
+  border: 1px dashed var(--line-strong);
+  color: var(--ink-muted);
+}
+
 @media (min-width: 48rem) {
   .project-brief-form__pair {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1195,6 +1309,14 @@ svg {
   .project-origin-strip,
   .private-project-cues {
     grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .private-upload-intake {
+    grid-template-columns: minmax(0, 0.85fr) minmax(20rem, 1.15fr);
+  }
+
+  .private-upload-list dl {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .private-project-cues {

@@ -24,6 +24,9 @@ export const workspaceActions = [
   'scope:view',
   'scope:edit',
   'scope:publish',
+  'data:view',
+  'data:upload',
+  'data:delete',
 ] as const;
 
 export type WorkspaceAction = (typeof workspaceActions)[number];
@@ -41,6 +44,7 @@ const viewActions: readonly WorkspaceAction[] = [
   'project:view',
   'discovery:view',
   'scope:view',
+  'data:view',
 ];
 
 const roleActions: Readonly<Record<WorkspaceRole, readonly WorkspaceAction[]>> =
@@ -49,7 +53,13 @@ const roleActions: Readonly<Record<WorkspaceRole, readonly WorkspaceAction[]>> =
     'implementation-lead': workspaceActions.filter(
       (action) => action !== 'workspace:manage-members',
     ),
-    contributor: [...viewActions, 'discovery:edit', 'scope:edit'],
+    contributor: [
+      ...viewActions,
+      'discovery:edit',
+      'scope:edit',
+      'data:upload',
+      'data:delete',
+    ],
     viewer: viewActions,
   };
 

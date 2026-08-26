@@ -1,4 +1,16 @@
 import {
+  copyFile,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
@@ -18,9 +30,14 @@ import {
 } from '../../domain/contracts';
 import { deterministicId } from '../../domain/determinism';
 import type { ApprovedCorpusRecord } from '../../domain/evidence-corpus';
+import {
+  DEFAULT_PRIVATE_CSV_LIMITS,
+  DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
+} from '../../domain/private-csv-upload';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
+import { PostgresPrivateUploadRepository } from '../../db/repositories/private-upload-repository';
 import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
@@ -103,6 +120,29 @@ const projectBetaId = deterministicId<'implementation-project'>(
   'Fictional Beta rollout',
 );
 
+async function migrationSlice(maximumIndex: number): Promise<string> {
+  const source = join(process.cwd(), 'db/migrations');
+  const target = await mkdtemp(join(tmpdir(), 'launchpath-migrations-'));
+  await mkdir(join(target, 'meta'));
+  for (const filename of await readdir(source)) {
+    const match = /^(\d{4})_.+\.sql$/u.exec(filename);
+    if (match !== null && Number(match[1]) <= maximumIndex)
+      await copyFile(join(source, filename), join(target, filename));
+  }
+  const journal = JSON.parse(
+    await readFile(join(source, 'meta/_journal.json'), 'utf8'),
+  ) as { entries: Array<{ idx: number }> };
+  await writeFile(
+    join(target, 'meta/_journal.json'),
+    JSON.stringify({
+      ...journal,
+      entries: journal.entries.filter(({ idx }) => idx <= maximumIndex),
+    }),
+    'utf8',
+  );
+  return target;
+}
+
 describe.sequential('PostgreSQL foundation', () => {
   let container: StartedPostgreSqlContainer | undefined;
   let client: DatabaseClient | undefined;
@@ -173,6 +213,117 @@ describe.sequential('PostgreSQL foundation', () => {
 
     return client;
   }
+
+  it('upgrades a seeded 0024 database through 0025 without weakening canonical triggers', async () => {
+    if (container === undefined)
+      throw new Error('PostgreSQL upgrade container was not started.');
+    const databaseName = 'launchpath_upgrade_0025';
+    const databaseUrl = new URL(container.getConnectionUri());
+    databaseUrl.pathname = `/${databaseName}`;
+    const migrations24 = await migrationSlice(24);
+    const migrations25 = await migrationSlice(25);
+    let upgradeClient: DatabaseClient | undefined;
+    try {
+      await database().sql.unsafe(`create database "${databaseName}"`);
+      upgradeClient = createDatabaseClient(databaseUrl.toString());
+      await migrate(upgradeClient.db, { migrationsFolder: migrations24 });
+      await upgradeClient.sql`
+          insert into workspaces (id, slug, name)
+          values ('workspace_upgrade_fixture', 'upgrade-fixture', 'Fictional Upgrade Workspace')
+        `;
+      await upgradeClient.sql`
+          insert into customers (id, workspace_id, name, is_fictional)
+          values ('customer_upgrade_fixture', 'workspace_upgrade_fixture', 'Fictional Upgrade Company', true)
+        `;
+      await upgradeClient.sql`
+          insert into implementation_projects (
+            id, workspace_id, customer_id, slug, name, objective, is_canonical_seed
+          ) values (
+            'project_upgrade_fixture',
+            'workspace_upgrade_fixture',
+            'customer_upgrade_fixture',
+            'upgrade-fixture',
+            'Fictional Upgrade Project',
+            'Verify the canonical migration upgrade path.',
+            true
+          )
+        `;
+      await upgradeClient.sql`
+          insert into data_sources (
+            id, workspace_id, project_id, name, format, is_synthetic
+          ) values (
+            'source_upgrade_fixture',
+            'workspace_upgrade_fixture',
+            'project_upgrade_fixture',
+            'Fictional upgrade source',
+            'csv',
+            true
+          )
+        `;
+      await upgradeClient.sql`
+          insert into data_uploads (
+            id, workspace_id, project_id, data_source_id, original_filename,
+            safe_filename, storage_key, mime_type, byte_size, row_count,
+            column_count, checksum, expires_at, synthetic_data_declared, status
+          ) values (
+            'upload_upgrade_fixture',
+            'workspace_upgrade_fixture',
+            'project_upgrade_fixture',
+            'source_upgrade_fixture',
+            'Fictional-Upgrade.csv',
+            'Fictional-Upgrade.csv',
+            'stored_object_aaaaaaaaaaaaaaaa',
+            'text/csv',
+            64,
+            1,
+            2,
+            'sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+            '2026-08-27T00:00:00.000Z',
+            true,
+            'validated'
+          )
+        `;
+
+      await migrate(upgradeClient.db, { migrationsFolder: migrations25 });
+
+      const [upgraded] = await upgradeClient.sql<
+        Array<{
+          processing_authority_declared: boolean;
+          lifecycle_outcome: string;
+        }>
+      >`
+          select processing_authority_declared, lifecycle_outcome
+          from data_uploads
+          where id = 'upload_upgrade_fixture'
+        `;
+      expect(upgraded).toEqual({
+        processing_authority_declared: true,
+        lifecycle_outcome: 'pre-wp10-synthetic-fixture',
+      });
+      await expect(
+        upgradeClient.sql`
+            update data_uploads
+            set lifecycle_outcome = 'unsafe-trigger-bypass'
+            where id = 'upload_upgrade_fixture'
+          `,
+      ).rejects.toThrow('canonical public project records are read-only');
+      const [trigger] = await upgradeClient.sql<Array<{ tgenabled: string }>>`
+          select tgenabled
+          from pg_trigger
+          where tgname = 'data_uploads_canonical_read_only'
+        `;
+      expect(trigger?.tgenabled).toBe('O');
+    } finally {
+      await upgradeClient?.close();
+      await database().sql.unsafe(
+        `drop database if exists "${databaseName}" with (force)`,
+      );
+      await Promise.all([
+        rm(migrations24, { recursive: true, force: true }),
+        rm(migrations25, { recursive: true, force: true }),
+      ]);
+    }
+  }, 120_000);
 
   it('applies the initial migration to an empty PostgreSQL database', async () => {
     const rows = await database().sql<{ table_name: string }[]>`
@@ -598,6 +749,645 @@ describe.sequential('PostgreSQL foundation', () => {
         .from(customers)
         .where(eq(customers.id, 'private_customer_duplicate')),
     ).resolves.toEqual([]);
+  });
+
+  it('reserves, audits, validates, retries, and tombstones a bounded private upload', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (owner === undefined || ownedWorkspace === undefined)
+      throw new Error('Missing fictional private upload context.');
+
+    const repository = new PostgresPrivateUploadRepository(database().db);
+    await expect(
+      repository.listCleanupCandidates(
+        new Date('2026-08-26T00:00:00.000Z'),
+        100,
+      ),
+    ).resolves.toEqual({ uploads: [], hasMore: false });
+    const privateWorkspaceId = workspaceId(ownedWorkspace.id);
+    const privateProjectId = entityId<'implementation-project'>(
+      'private_project_atlas',
+    );
+    const actorUserId = entityId<'user'>(owner.id);
+    const uploadId = entityId<'data-upload'>('private_upload_synthetic_atlas');
+    const dataSourceId = entityId<'data-source'>(
+      'private_upload_source_synthetic_atlas',
+    );
+    const storageKey = `upl_${'a'.repeat(32)}`;
+    const byteSize = new TextEncoder().encode(
+      'id,name\n1,Fictional Person\n',
+    ).byteLength;
+    const reservationInput = {
+      uploadId,
+      dataSourceId,
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_synthetic_reserved',
+      ),
+      correlationId: correlationId('private-upload-synthetic-reserved'),
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      actorUserId,
+      expectedProjectVersion: 1,
+      storageKey,
+      safeFilename: 'Synthetic-Contacts.csv',
+      mimeType: 'text/csv',
+      declaredBytes: byteSize,
+      syntheticDataDeclared: true,
+      processingAuthorityDeclared: true,
+      expiresAt: isoTimestamp('2026-08-26T14:20:00.000Z'),
+      grantExpiresAt: isoTimestamp('2026-08-25T14:25:00.000Z'),
+      occurredAt: isoTimestamp('2026-08-25T14:20:00.000Z'),
+      csvLimits: DEFAULT_PRIVATE_CSV_LIMITS,
+      abuseLimits: DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
+    } as const;
+
+    const reserved = await repository.reserve(reservationInput);
+    expect(reserved).toEqual({
+      ok: true,
+      reservation: expect.objectContaining({
+        storageKey,
+        upload: expect.objectContaining({
+          id: uploadId,
+          status: 'pending',
+          version: 1,
+        }),
+      }),
+    });
+
+    const [reservedAudit] = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.id, 'private_upload_audit_synthetic_reserved'));
+    expect(reservedAudit).toEqual(
+      expect.objectContaining({
+        action: 'data-upload.reserved',
+        entityId: uploadId,
+        afterSummary: {
+          status: 'pending',
+          outcome: 'reserved',
+          version: 1,
+        },
+      }),
+    );
+    expect(JSON.stringify(reservedAudit)).not.toContain('Synthetic-Contacts');
+    expect(JSON.stringify(reservedAudit)).not.toContain(storageKey);
+
+    const firstClaimId = entityId<'validation-claim'>(
+      'private_validation_claim_first',
+    );
+    const recoveredClaimId = entityId<'validation-claim'>(
+      'private_validation_claim_recovered',
+    );
+    await expect(
+      repository.claimValidation({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId: firstClaimId,
+        occurredAt: isoTimestamp('2026-08-25T14:20:15.000Z'),
+        leaseExpiresAt: isoTimestamp('2026-08-25T14:22:15.000Z'),
+      }),
+    ).resolves.toMatchObject({ state: 'claimed', claimId: firstClaimId });
+    await expect(
+      repository.claimValidation({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId: entityId<'validation-claim'>(
+          'private_validation_claim_concurrent',
+        ),
+        occurredAt: isoTimestamp('2026-08-25T14:21:00.000Z'),
+        leaseExpiresAt: isoTimestamp('2026-08-25T14:23:00.000Z'),
+      }),
+    ).resolves.toEqual({ state: 'busy' });
+    const expiredLeaseAuditId = entityId<'audit-event'>(
+      'private_upload_audit_expired_lease',
+    );
+    await expect(
+      repository.finalize({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId: firstClaimId,
+        checksum: `sha256:${'2'.repeat(64)}`,
+        validated: {
+          safeFilename: 'Synthetic-Contacts.csv',
+          byteSize,
+          rowCount: 1,
+          columnCount: 2,
+        },
+        occurredAt: isoTimestamp('2026-08-25T14:22:15.000Z'),
+        auditEventId: expiredLeaseAuditId,
+        correlationId: correlationId('private-upload-expired-lease'),
+        actorId: actorUserId,
+        actorKind: 'authenticated-member',
+        auditSource: 'application',
+      }),
+    ).resolves.toBe('claim-lost');
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, expiredLeaseAuditId)),
+    ).resolves.toEqual([]);
+    await expect(
+      repository.claimValidation({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId: recoveredClaimId,
+        occurredAt: isoTimestamp('2026-08-25T14:22:16.000Z'),
+        leaseExpiresAt: isoTimestamp('2026-08-25T14:24:16.000Z'),
+      }),
+    ).resolves.toMatchObject({
+      state: 'claimed',
+      claimId: recoveredClaimId,
+    });
+    const [beforeStaleCleanup] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    await expect(
+      repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        validationClaimId: firstClaimId,
+        occurredAt: isoTimestamp('2026-08-25T14:22:17.000Z'),
+        outcome: 'rejected',
+      }),
+    ).resolves.toEqual({ state: 'claim-lost' });
+    const [afterStaleCleanup] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    expect(afterStaleCleanup).toEqual(beforeStaleCleanup);
+
+    const stale = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_stale'),
+      dataSourceId: entityId<'data-source'>('private_upload_source_stale'),
+      auditEventId: entityId<'audit-event'>('private_upload_audit_stale'),
+      correlationId: correlationId('private-upload-stale'),
+      expectedProjectVersion: 99,
+      storageKey: `upl_${'b'.repeat(32)}`,
+    });
+    expect(stale).toEqual({
+      ok: false,
+      reason: 'project-version-conflict',
+    });
+    await expect(
+      database()
+        .db.select()
+        .from(dataSources)
+        .where(eq(dataSources.id, 'private_upload_source_stale')),
+    ).resolves.toEqual([]);
+
+    const crossWorkspace = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_cross_workspace'),
+      dataSourceId: entityId<'data-source'>(
+        'private_upload_source_cross_workspace',
+      ),
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_cross_workspace',
+      ),
+      correlationId: correlationId('private-upload-cross-workspace'),
+      workspaceId: workspaceBetaId,
+      storageKey: `upl_${'c'.repeat(32)}`,
+    });
+    expect(crossWorkspace).toEqual({ ok: false, reason: 'not-found' });
+
+    const identityRateLimited = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_identity_rate'),
+      dataSourceId: entityId<'data-source'>(
+        'private_upload_source_identity_rate',
+      ),
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_identity_rate',
+      ),
+      correlationId: correlationId('private-upload-identity-rate'),
+      storageKey: `upl_${'d'.repeat(32)}`,
+      abuseLimits: {
+        ...DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
+        identityUploadsPerHour: 1,
+      },
+    });
+    expect(identityRateLimited).toEqual({
+      ok: false,
+      reason: 'identity-rate-limit',
+    });
+
+    const globalDailyLimited = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_global_daily'),
+      dataSourceId: entityId<'data-source'>(
+        'private_upload_source_global_daily',
+      ),
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_global_daily',
+      ),
+      correlationId: correlationId('private-upload-global-daily'),
+      workspaceId: workspaceBetaId,
+      projectId: projectBetaId,
+      storageKey: `upl_${'9'.repeat(32)}`,
+      abuseLimits: {
+        ...DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
+        globalUploadsPerDay: 1,
+      },
+    });
+    expect(globalDailyLimited).toEqual({
+      ok: false,
+      reason: 'global-daily-rate-limit',
+    });
+
+    const quotaLimited = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_quota'),
+      dataSourceId: entityId<'data-source'>('private_upload_source_quota'),
+      auditEventId: entityId<'audit-event'>('private_upload_audit_quota'),
+      correlationId: correlationId('private-upload-quota'),
+      storageKey: `upl_${'e'.repeat(32)}`,
+      abuseLimits: {
+        ...DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
+        workspaceStoredBytes: byteSize,
+      },
+    });
+    expect(quotaLimited).toEqual({
+      ok: false,
+      reason: 'workspace-storage-quota',
+    });
+
+    await database().db.insert(implementationProjects).values({
+      id: 'private_upload_canonical_fixture',
+      workspaceId: workspaceAlphaId,
+      customerId: customerAlphaId,
+      slug: 'private-upload-canonical-fixture',
+      name: 'Fictional canonical upload fixture',
+      objective: 'Prove canonical project uploads remain disabled.',
+      isCanonicalSeed: true,
+    });
+    const canonical = await repository.reserve({
+      ...reservationInput,
+      uploadId: entityId<'data-upload'>('private_upload_canonical'),
+      dataSourceId: entityId<'data-source'>('private_upload_source_canonical'),
+      auditEventId: entityId<'audit-event'>('private_upload_audit_canonical'),
+      correlationId: correlationId('private-upload-canonical'),
+      workspaceId: workspaceAlphaId,
+      projectId: entityId<'implementation-project'>(
+        'private_upload_canonical_fixture',
+      ),
+      storageKey: `upl_${'f'.repeat(32)}`,
+    });
+    expect(canonical).toEqual({
+      ok: false,
+      reason: 'canonical-project',
+    });
+
+    const checksum = `sha256:${'1'.repeat(64)}`;
+    await expect(
+      repository.finalize({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId: recoveredClaimId,
+        checksum,
+        validated: {
+          safeFilename: 'Synthetic-Contacts.csv',
+          byteSize,
+          rowCount: 1,
+          columnCount: 2,
+        },
+        occurredAt: isoTimestamp('2026-08-25T14:23:00.000Z'),
+        auditEventId: entityId<'audit-event'>(
+          'private_upload_audit_synthetic_validated',
+        ),
+        correlationId: correlationId('private-upload-synthetic-validated'),
+        actorId: actorUserId,
+        actorKind: 'authenticated-member',
+        auditSource: 'application',
+      }),
+    ).resolves.toBe('finalized');
+    const [validatedUpload] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    expect(validatedUpload).toEqual(
+      expect.objectContaining({
+        status: 'validated',
+        validationClaimId: null,
+        validationLeaseExpiresAt: null,
+      }),
+    );
+
+    expect(
+      await repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        expectedVersion: 2,
+        occurredAt: isoTimestamp('2026-08-25T14:23:10.000Z'),
+        outcome: 'user-deleted',
+      }),
+    ).toEqual({
+      state: 'ready',
+      storageKey,
+      version: 3,
+      outcome: 'user-deleted',
+      cleanupNotBefore: new Date('2026-08-25T14:25:00.000Z'),
+    });
+    await repository.recordCleanupFailure({
+      uploadId,
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      occurredAt: isoTimestamp('2026-08-25T14:23:20.000Z'),
+      outcome: 'user-deleted',
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_synthetic_retry',
+      ),
+      correlationId: correlationId('private-upload-synthetic-retry'),
+      actorId: actorUserId,
+      actorKind: 'authenticated-member',
+      auditSource: 'application',
+    });
+    expect(
+      await repository.listCleanupCandidates(
+        new Date('2026-08-25T14:23:30.000Z'),
+        100,
+      ),
+    ).toEqual({
+      uploads: [
+        expect.objectContaining({
+          id: uploadId,
+          status: 'cleanup-failed',
+          cleanupOutcome: 'user-deleted',
+        }),
+      ],
+      hasMore: false,
+    });
+    expect(
+      await repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        occurredAt: isoTimestamp('2026-08-25T14:23:30.000Z'),
+        outcome: 'user-deleted',
+      }),
+    ).toEqual({
+      state: 'ready',
+      storageKey,
+      version: 5,
+      outcome: 'user-deleted',
+      cleanupNotBefore: new Date('2026-08-25T14:25:00.000Z'),
+    });
+    await repository.recordCleanupDeferred({
+      uploadId,
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      occurredAt: isoTimestamp('2026-08-25T14:23:40.000Z'),
+      outcome: 'user-deleted',
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_synthetic_deferred',
+      ),
+      correlationId: correlationId('private-upload-synthetic-deferred'),
+      actorId: actorUserId,
+      actorKind: 'authenticated-member',
+      auditSource: 'application',
+    });
+    const [deferred] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    expect(deferred).toEqual(
+      expect.objectContaining({
+        storageKey,
+        status: 'delete-pending',
+        cleanupOutcome: 'user-deleted',
+        lifecycleOutcome: 'user-deleted-awaiting-grant-expiry',
+      }),
+    );
+    await expect(
+      repository.listCleanupCandidates(
+        new Date('2026-08-25T14:24:00.000Z'),
+        100,
+      ),
+    ).resolves.toEqual({ uploads: [], hasMore: false });
+    await expect(
+      repository.listCleanupCandidates(
+        new Date('2026-08-25T14:25:00.000Z'),
+        100,
+      ),
+    ).resolves.toMatchObject({
+      uploads: [
+        {
+          id: uploadId,
+          status: 'delete-pending',
+          cleanupOutcome: 'user-deleted',
+        },
+      ],
+      hasMore: false,
+    });
+    expect(
+      await repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        occurredAt: isoTimestamp('2026-08-25T14:25:00.000Z'),
+        outcome: 'expired',
+      }),
+    ).toEqual({
+      state: 'ready',
+      storageKey,
+      version: 7,
+      outcome: 'user-deleted',
+      cleanupNotBefore: new Date('2026-08-25T14:25:00.000Z'),
+    });
+    await repository.completeCleanup({
+      uploadId,
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      occurredAt: isoTimestamp('2026-08-25T14:25:01.000Z'),
+      outcome: 'expired',
+      auditEventId: entityId<'audit-event'>(
+        'private_upload_audit_synthetic_deleted',
+      ),
+      correlationId: correlationId('private-upload-synthetic-deleted'),
+      actorId: actorUserId,
+      actorKind: 'authenticated-member',
+      auditSource: 'application',
+    });
+
+    const [tombstone] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    expect(tombstone).toEqual(
+      expect.objectContaining({
+        safeFilename: null,
+        storageKey: null,
+        mimeType: null,
+        checksum,
+        byteSize,
+        rowCount: 1,
+        columnCount: 2,
+        status: 'deleted',
+        lifecycleOutcome: 'user-deleted',
+        cleanupOutcome: 'user-deleted',
+        cleanupAttempts: 3,
+        version: 8,
+      }),
+    );
+    expect(
+      await repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        occurredAt: isoTimestamp('2026-08-25T14:24:00.000Z'),
+        outcome: 'user-deleted',
+      }),
+    ).toEqual({ state: 'complete' });
+    const [redactedSource] = await database()
+      .db.select()
+      .from(dataSources)
+      .where(eq(dataSources.id, dataSourceId));
+    expect(redactedSource?.name).toBe('Removed synthetic CSV');
+  });
+
+  it('rejects finalization after logical expiry while the claim lease is live', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    if (owner === undefined || ownedWorkspace === undefined)
+      throw new Error('Missing fictional private upload context.');
+
+    const privateWorkspaceId = workspaceId(ownedWorkspace.id);
+    const privateProjectId = entityId<'implementation-project'>(
+      'private_project_atlas',
+    );
+    const uploadId = entityId<'data-upload'>('private_upload_logical_expiry');
+    const dataSourceId = entityId<'data-source'>(
+      'private_upload_source_logical_expiry',
+    );
+    const storageKey = `upl_${'8'.repeat(32)}`;
+    const actorUserId = entityId<'user'>(owner.id);
+    const claimId = entityId<'validation-claim'>(
+      'private_validation_claim_logical_expiry',
+    );
+    const byteSize = new TextEncoder().encode(
+      'id,name\n1,Fictional Person\n',
+    ).byteLength;
+    await database().db.insert(dataSources).values({
+      id: dataSourceId,
+      workspaceId: privateWorkspaceId,
+      projectId: privateProjectId,
+      name: 'Fictional logical-expiry source',
+      format: 'csv',
+      isSynthetic: true,
+    });
+    await database()
+      .db.insert(dataUploads)
+      .values({
+        id: uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        dataSourceId,
+        createdByUserId: actorUserId,
+        safeFilename: 'Synthetic-Expiry.csv',
+        storageKey,
+        mimeType: 'text/csv',
+        byteSize,
+        expiresAt: new Date('2026-08-25T14:30:30.000Z'),
+        grantExpiresAt: new Date('2026-08-25T14:30:20.000Z'),
+        syntheticDataDeclared: true,
+        processingAuthorityDeclared: true,
+        createdAt: new Date('2026-08-25T14:30:00.000Z'),
+        updatedAt: new Date('2026-08-25T14:30:00.000Z'),
+      });
+    const repository = new PostgresPrivateUploadRepository(database().db);
+    await expect(
+      repository.claimValidation({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId,
+        occurredAt: isoTimestamp('2026-08-25T14:30:10.000Z'),
+        leaseExpiresAt: isoTimestamp('2026-08-25T14:32:10.000Z'),
+      }),
+    ).resolves.toMatchObject({ state: 'claimed', claimId });
+
+    const expiredAuditId = entityId<'audit-event'>(
+      'private_upload_audit_logical_expiry',
+    );
+    await expect(
+      repository.finalize({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        storageKey,
+        claimId,
+        checksum: `sha256:${'3'.repeat(64)}`,
+        validated: {
+          safeFilename: 'Synthetic-Expiry.csv',
+          byteSize,
+          rowCount: 1,
+          columnCount: 2,
+        },
+        occurredAt: isoTimestamp('2026-08-25T14:30:30.000Z'),
+        auditEventId: expiredAuditId,
+        correlationId: correlationId('private-upload-logical-expiry'),
+        actorId: actorUserId,
+        actorKind: 'authenticated-member',
+        auditSource: 'application',
+      }),
+    ).resolves.toBe('claim-lost');
+    const [expiredUpload] = await database()
+      .db.select()
+      .from(dataUploads)
+      .where(eq(dataUploads.id, uploadId));
+    expect(expiredUpload).toEqual(
+      expect.objectContaining({
+        status: 'pending',
+        version: 1,
+        validationClaimId: claimId,
+      }),
+    );
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, expiredAuditId)),
+    ).resolves.toEqual([]);
+    await expect(
+      repository.beginCleanup({
+        uploadId,
+        workspaceId: privateWorkspaceId,
+        projectId: privateProjectId,
+        occurredAt: isoTimestamp('2026-08-25T14:30:31.000Z'),
+        outcome: 'expired',
+      }),
+    ).resolves.toMatchObject({
+      state: 'ready',
+      storageKey,
+      outcome: 'expired',
+    });
   });
 
   it('maintains discovery evidence and traced requirements with optimistic versions', async () => {
@@ -1567,7 +2357,9 @@ describe.sequential('PostgreSQL foundation', () => {
     expect(
       uploads.every(
         (upload) =>
-          upload.syntheticDataDeclared && upload.checksum.startsWith('sha256:'),
+          upload.syntheticDataDeclared &&
+          upload.processingAuthorityDeclared &&
+          upload.checksum?.startsWith('sha256:') === true,
       ),
     ).toBe(true);
 
@@ -1593,7 +2385,6 @@ describe.sequential('PostgreSQL foundation', () => {
           workspaceId: JUNIPER_WORKSPACE_ID,
           projectId: JUNIPER_PROJECT_ID,
           dataSourceId: sources[0]?.id ?? 'missing',
-          originalFilename: '../../unsafe.csv',
           safeFilename: 'unsafe.csv',
           storageKey: '../../unsafe.csv',
           mimeType: 'text/csv',
@@ -1603,6 +2394,7 @@ describe.sequential('PostgreSQL foundation', () => {
           checksum: `sha256:${'0'.repeat(64)}`,
           expiresAt: new Date('2026-08-23T08:00:00.000Z'),
           syntheticDataDeclared: true,
+          processingAuthorityDeclared: true,
           status: 'validated',
         }),
     ).rejects.toThrow();

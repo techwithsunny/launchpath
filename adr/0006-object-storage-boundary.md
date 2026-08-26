@@ -1,6 +1,7 @@
 # ADR 0006: Object-storage boundary
 
-- Status: Accepted; storage vendor deferred
+- Status: Superseded for hosted private uploads by ADR 0014; local boundary
+  retained
 - Date: 2026-08-22
 - Packet: WP-0.2
 
@@ -27,6 +28,10 @@ filesystem adapter for development. Hosted selection remains deferred behind a
 factory interface. The sandbox contract accepts only UTF-8 CSV, uses a 5 MB
 limit, stores under opaque keys, records SHA-256 checksum metadata, and expires
 objects after 24 hours by default. Filenames remain display metadata only.
+
+WP-10.1 selects a private S3-compatible store in ADR 0014. The application-owned
+port and local adapter remain; hosted credentials, SDK types, presigned URLs,
+and lifecycle details stay inside the S3 adapter.
 
 ## Consequences
 
