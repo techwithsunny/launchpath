@@ -68,7 +68,7 @@ the exact next packet without starting it.
 | M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
-| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.5 implemented; five-PR review open |
+| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | Complete on `main` through PRs #38–#42 |
 | M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
 | M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
@@ -87,14 +87,13 @@ full correction workflow, v0.7 ships the deterministic domain policy and the
 canonical evidence surface only. Those mutation surfaces are transferred to the
 post-beta product expansion below and are not claimed as current behaviour.
 
-The following product expansion remains planned and requires a separately
-approved, versioned roadmap before implementation:
+The separately approved authenticated roadmap now governs the product
+expansion. M9 is released on `main`; the following work remains planned in
+M10–M12:
 
-- authentication and user-created private workspaces;
-- user-facing project templates and role-based permissions;
-- full editable discovery, mapping, validation, UAT, defect, sign-off, risk,
-  and readiness workflows;
-- public CSV upload with encrypted expiring hosted object storage;
+- editable mapping, validation, integration, UAT, defect, sign-off, risk, and
+  readiness workflows;
+- private-workspace CSV upload with encrypted expiring hosted object storage;
 - richer analytics, in-product notifications, and durable hosted telemetry.
 
 M8 remains optional. WP-8.1 provides a permission-aware evidence corpus only;
@@ -109,10 +108,10 @@ weakening the public portfolio boundary: public canonical seeds stay read-only,
 private access always resolves both identity and workspace membership, and each
 mutation remains explicitly workspace-scoped and audited.
 
-The first review batch is exactly WP-9.1 through WP-9.5. Its implementation is
-complete in five stacked pull requests and remains unreleased until review.
-Later packets are planned, not shipped, until their individual pull requests
-are accepted.
+The first release batch was exactly WP-9.1 through WP-9.5. PRs #38 through #42
+were reviewed and merged to `main` in dependency order, so M9 is implemented and
+released. Later packets remain planned, not shipped, until their individual
+pull requests are accepted and merged.
 
 ## 4. M0 — Repository and domain foundation
 
@@ -868,16 +867,231 @@ discovery and scope evidence without weakening the public demo.
 - Public canonical routes and anonymous sandbox behavior remain unchanged.
 - All five packet PRs are independently reviewable in dependency order.
 
-**Implementation status:** Exit-gate behavior is complete in the five-PR M9
-review batch. Acceptance and release remain pending until those pull requests
-are reviewed and merged in dependency order.
+**Implementation status:** Complete and released on `main`. PRs #38 through #42
+were reviewed and merged in dependency order, and the exit-gate behavior is
+covered by the M9 verification suite.
 
 ## 14. M10 — Editable data and integration workflows
 
-Planned packets: bounded encrypted upload storage; target-schema and mapping
-editing; validation and reconciliation runs; integration-check editing; import
-and export lifecycle controls. Public arbitrary upload remains disabled until
-the storage packet and updated abuse review are accepted.
+### Objective
+
+Let an authorised private-workspace member move synthetic CSV data from a
+bounded upload through deterministic mapping, validation, reconciliation, and a
+simulated import, while maintaining integration-readiness evidence without
+storing credentials or calling a production customer system.
+
+Every packet in M10 is planned until its pull request is accepted and merged.
+Public arbitrary upload remains disabled throughout this milestone; M10 upload
+behavior belongs only to authenticated, workspace-scoped fictional projects.
+
+### WP-10.1 — Bounded encrypted expiring CSV upload storage and abuse controls
+
+**Objective**
+
+Accept explicitly authorised synthetic CSV files for private projects without
+weakening tenant isolation, the public canonical boundary, or the repository's
+data-safety rules.
+
+**Build**
+
+- Workspace- and project-scoped upload flow requiring a trusted session, active
+  membership, permitted role, optimistic project version, and an explicit
+  synthetic-data and processing-authority declaration.
+- Provider-neutral hosted object-store adapter using opaque keys, encryption in
+  transit and at rest, checksum and expiry metadata, automatic lifecycle expiry,
+  and application cleanup evidence; provider SDK types stay in `adapters/`.
+- Hosted-provider ADR update covering region, retention, encryption, lifecycle,
+  access, cleanup, and partial-failure behavior before provider adoption.
+- Bounded streaming validation for CSV extension, MIME type, file signature,
+  UTF-8 encoding, byte size, row count, column count, cell length, and
+  decompression behavior, with safe display filenames that never become paths.
+- Per-identity and per-workspace rate limits, storage quotas, and idempotent
+  delete and expiry cleanup that removes the object and raw content while
+  retaining only a minimal redacted provenance tombstone and append-only audit.
+  Neither retained record contains raw rows, filenames, object keys, signed
+  URLs, session tokens, or object-store credentials.
+
+**Acceptance criteria**
+
+- Cross-workspace, insufficient-role, canonical-project, expired-session, and
+  stale-version upload attempts fail closed before object access is granted.
+- Invalid or abusive files are rejected within the configured bounds, and no
+  rejected content or original filename controls a storage path.
+- Expiry or user deletion revokes access and removes the object and raw parsing
+  artifacts idempotently, while preserving the upload identifier, checksum,
+  workspace/project scope, lifecycle timestamps and outcome needed for immutable
+  run lineage, plus its append-only redacted audit event. Partial-failure retry
+  is covered by tests.
+- Hosted storage proves encryption, opaque keys, bounded access, and automatic
+  expiry without exposing provider types or credentials outside the adapter,
+  and the accepted ADR records the provider decision and operating controls.
+- Public canonical projects and anonymous sandboxes still accept no arbitrary
+  upload.
+
+### WP-10.2 — Editable versioned target schemas, mappings, and deterministic transforms
+
+**Objective**
+
+Let permitted members define how one immutable upload version maps into a
+versioned target schema with deterministic, reviewable transformations.
+
+**Build**
+
+- Workspace-owned target objects, fields, and immutable published schema
+  versions for Organisation, Contact, Deal, Location, and User.
+- Draft, publish, supersede, and clone lifecycle for mapping sets tied to an
+  exact upload checksum and target-schema version.
+- Editors for direct copy, rename, fixed value, date normalisation, enum
+  mapping, concatenate, split, trim, case normalisation, and synthetic-reference
+  lookup rules.
+- Bounded sample previews with per-field source and rule explanations,
+  optimistic concurrency, workspace-scoped authorization, and atomic redacted
+  audit events.
+
+**Acceptance criteria**
+
+- The same upload checksum, schema version, mapping version, and transform
+  policy produce the same preview.
+- Invalid rule composition, missing fields, inaccessible references, and stale
+  edits fail before a mapping can be published.
+- Published schema and mapping versions are immutable; corrections create a new
+  version without changing prior run provenance.
+- Every transformed field identifies its source and applied rule versions, and
+  canonical public evidence remains read-only.
+
+### WP-10.3 — Immutable validation and reconciliation runs with simulated approval
+
+**Objective**
+
+Produce reproducible validation and reconciliation evidence, then require an
+explicit approval or rejection that can mark the exact preview eligible for the
+later simulated-import lifecycle in WP-10.5.
+
+**Build**
+
+- Immutable validation runs pinned to upload checksum, target-schema version,
+  mapping version, validator version, configured limits, actor, and timestamps.
+- Required, type, format, enum, uniqueness, reference, relationship, and
+  business-rule validators with bounded execution, safe issue aggregates, and
+  redacted row-level previews.
+- A mutually exclusive reconciliation partition of accepted, rejected, and
+  intentionally skipped rows whose sum must equal the input-row count.
+  Duplicate, warning, and exception counts are non-additive annotations or
+  subsets and never extra terms in the balancing equation.
+- Explicit approve or reject events for a simulated migration preview; approval
+  marks only that exact preview eligible for WP-10.5, while reruns and
+  corrections create new evidence instead of overwriting prior results.
+
+**Acceptance criteria**
+
+- Run totals and issues are reproducible from the pinned versions, and a rerun
+  never mutates the evidence of an earlier run.
+- An unbalanced accepted/rejected/intentionally-skipped partition, unresolved
+  blocking issue, inaccessible source, or stale approval target cannot be
+  approved; overlapping annotations cannot inflate the partition totals.
+- Approval records the permitted actor, exact evidence versions, statement, and
+  audit event atomically.
+- WP-10.3 records no simulated-import execution or outcome; those belong only to
+  WP-10.5. Approval cannot send records to, or mutate, an external production
+  system.
+
+### WP-10.4 — Workspace-scoped integration readiness editor with deterministic mock evidence
+
+**Objective**
+
+Let permitted members maintain integration plans and deterministic test
+evidence while keeping credential values and live customer calls outside
+LaunchPath.
+
+**Build**
+
+- Workspace-scoped integration inventory and editor for the checklist fields in
+  specification section 9.4, with role checks, optimistic concurrency, and
+  atomic redacted audit events.
+- Authentication method names and required scopes as descriptive metadata only;
+  reject credential values, secret-bearing URLs, tokens, passwords, private
+  keys, and webhook secrets at every runtime boundary.
+- Versioned deterministic mock fixtures and immutable runs for connectivity,
+  authentication contract, schema, happy path, malformed payload, timeout,
+  retry, duplicate delivery, rate limit, and signature failure checks. Each run
+  pins the integration-plan, fixture, check-policy, and runner versions plus
+  actor and execution timestamps.
+- Deterministic readiness calculation that names missing or failing required
+  evidence and links each state to the exact mock run. Evidence is current only
+  when a passing immutable run is pinned to the current integration-plan version
+  and the required fixture, check-policy, and runner versions.
+
+**Acceptance criteria**
+
+- Cross-workspace and insufficient-role reads or writes fail closed, including
+  evidence links and referenced project records.
+- A credential-like value is rejected and never enters storage, logs, audit
+  summaries, mock fixtures, or rendered error details.
+- An integration cannot become Ready while a required check lacks passing,
+  current evidence under the pinned-version rule; any integration-plan or
+  required fixture/check-policy/runner version change makes older evidence
+  historical, and reruns preserve previous results.
+- Tests use only deterministic mock servers or fixtures, and no application path
+  calls a live customer endpoint.
+
+### WP-10.5 — Safe import and export lifecycle controls
+
+**Objective**
+
+Close the M10 data-workflow lifecycle with a non-production simulated import and
+bounded, expiring interim data and integration exports that preserve provenance
+and prevent data leakage. The full implementation handover brief in
+specification section 9.9 remains planned for M11.
+
+**Build**
+
+- Deterministic simulated-import lifecycle that consumes only an approved,
+  balanced migration preview and records the exact upload, schema, mapping,
+  validator, reconciliation, approval, and result versions. WP-10.5 exclusively
+  records simulated-import execution and outcome.
+- Workspace-scoped interim export requests for allowlisted data and integration
+  evidence, with generated time, project/version identifiers, limitations, and
+  a prominent fictional-data notice. These exports do not include or claim the
+  full scope, decision, UAT, defect, readiness, risk, training, adoption, and
+  sign-off handover brief reserved for M11.
+- Formula-prefix neutralisation, safe filenames, fixed record and byte limits,
+  rate limits, opaque expiring download references, no-store responses, and
+  explicit revoke, delete, and expiry states.
+- Atomic lifecycle and audit metadata plus idempotent cleanup that removes
+  generated artifacts without placing raw export content in logs or audit
+  events.
+
+**Acceptance criteria**
+
+- A simulated import cannot start from missing, rejected, unbalanced,
+  superseded, stale, or cross-workspace evidence and cannot call an external
+  production system.
+- Interim exports expose no credential, hidden database identifier, unapproved
+  field, or unescaped spreadsheet-formula prefix and cannot be represented as a
+  complete implementation handover brief.
+- Only a current permitted workspace member can create or download an export;
+  revocation, deletion, and expiry fail closed and are idempotent.
+- Every import and export state resolves to immutable source versions and a
+  redacted audit trail, while public canonical behavior remains unchanged.
+
+### M10 exit gate
+
+- An authorised private-workspace member can upload a bounded synthetic CSV,
+  publish a versioned schema and mapping, run immutable validation and
+  reconciliation, approve its preview in WP-10.3, execute the eligible simulated
+  import in WP-10.5, maintain deterministic mock integration evidence, and
+  generate a safe expiring interim data/integration export.
+- Every read and mutation is workspace-scoped; meaningful mutations and
+  redacted audit events commit together; immutable run evidence is never
+  overwritten.
+- Public canonical seeds remain read-only, anonymous sandbox behavior remains
+  unchanged, and no M10 path stores credentials, accepts real customer data, or
+  calls a live customer system.
+- The full repository verification suite, upload-abuse suite, tenant-isolation
+  suite, lifecycle-cleanup tests, deterministic mock contracts, and primary
+  browser workflows pass.
+- M10 is complete only after WP-10.1 through WP-10.5 are each reviewed and
+  merged in dependency order.
 
 ## 15. M11 — Editable assurance and go-live workflows
 

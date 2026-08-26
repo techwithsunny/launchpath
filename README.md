@@ -4,8 +4,9 @@ LaunchPath is a SaaS implementation control tower that connects discovery,
 scope, configuration decisions, data migration, integrations, UAT, defects,
 sign-off, training, adoption, risks, readiness, and go-live handover.
 
-The repository contains the released v0.7 public portfolio beta through M7 and
-the approved authenticated-v1 roadmap beginning at M9:
+The repository contains the released v0.7 public portfolio beta through M7, the
+optional WP-8.1 evidence-corpus foundation, and the M9 authenticated-v1
+foundation released on `main`:
 
 - two complete, visibly fictional canonical projects;
 - deterministic, versioned readiness policy with named gates and caps;
@@ -20,16 +21,17 @@ the approved authenticated-v1 roadmap beginning at M9:
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
 The public application is live on Vercel with Neon-backed disposable sandboxes.
-The five-PR M9 review batch implements the Better Auth session boundary,
-application-user mapping, private workspace creation, active membership
-resolution, enforced role permissions, audited versioned project templates,
-atomic private project creation with immutable provenance, and editable
-discovery and scope with traceable sources and immutable published baselines.
-This authenticated tranche is in review and is not yet a v1 release. Public
-sandbox uploads, hosted object storage, notifications, and durable hosted
-telemetry remain planned. Optional WP-8.1 adds the approved, versioned,
-permission-aware corpus and ingestion boundary; retrieval, reranking, citations,
-evaluation, and model calls have not started. Core behaviour uses no model API.
+M9 PRs #38 through #42 were merged to `main` in dependency order. They implement
+the Better Auth session boundary, application-user mapping, private workspace
+creation, active membership resolution, enforced role permissions, audited
+versioned project templates, atomic private project creation with immutable
+provenance, and editable discovery and scope with traceable sources and
+immutable published baselines. This authenticated tranche is released on `main`,
+but it is not the complete v1. M10–M12 data, integration, assurance,
+notification, administration, and production-hardening work remains planned.
+Optional WP-8.1 provides the approved, versioned, permission-aware corpus and
+ingestion boundary; retrieval, reranking, citations, evaluation, and model calls
+have not started. Core behaviour uses no model API.
 
 ## Start here
 

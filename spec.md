@@ -4,10 +4,11 @@
 **Status:** Accepted for authenticated product expansion
 **Owner:** Sunny Talwar  
 **Primary build tool:** Codex  
-**Current release:** v0.7.0-beta.1 public portfolio beta
+**Current tagged public release:** v0.7.0-beta.1 public portfolio beta
 **Target release:** v1.0.0 authenticated product
-**Implementation status:** WP-9.1–9.5 implemented in a five-PR review batch;
-not yet released
+**Implementation status:** M9 (WP-9.1–9.5) is released on `main`; PRs #38
+through #42 were reviewed and merged in dependency order. M10–M12 remain
+planned.
 
 ## 1. Product summary
 
@@ -203,8 +204,13 @@ not connect to or modify a real production SaaS account.
 
 The first approved v1 tranche is WP-9.1 through WP-9.5: authentication,
 workspace membership, project templates, audited project creation, and editable
-discovery/scope. Its implementation is complete and under review. Capabilities
-later in the list remain planned until their own roadmap packets are complete.
+discovery/scope. PRs #38 through #42 were reviewed and merged to `main` in
+dependency order, so M9 is released. The five M10 packets map the next tranche
+to sections 9.3, 9.4, 12, 15, and 16 plus only the bounded interim data and
+integration export controls from section 9.9. The full section 9.9
+implementation handover brief remains planned for M11. M10 and all later
+capabilities remain planned until their own roadmap packets are reviewed and
+merged.
 
 ## 6. Seeded demo companies
 
@@ -314,7 +320,7 @@ Each project uses the following stable navigation:
 10. **Activity** — immutable human-readable audit history.
 
 Global navigation contains demo projects, the disposable sandbox, a data-safety
-notice, the guided tour, and **About this build**. The M9 review tranche adds
+notice, the guided tour, and **About this build**. The released M9 tranche adds
 authenticated workspace and user-facing project-template navigation without
 changing the anonymous portfolio route.
 
@@ -323,10 +329,9 @@ changing the anonymous portfolio route.
 Sections 9–17 are the durable product and domain contract. For the public
 portfolio beta, canonical project surfaces are read-only and only the controlled
 sandbox mutations in section 5.2 are enabled. M9 authenticated discovery and
-scope mutations are implemented but remain unreleased while their review batch
-is open. Public uploads, provider integrations, hosted telemetry, notifications,
-M10–M12 editing surfaces, and the copilot remain planned behavior and must not
-be presented as shipped.
+scope mutations are released on `main`. Public uploads, provider integrations,
+hosted telemetry, notifications, M10–M12 editing surfaces, and the copilot
+remain planned behavior and must not be presented as shipped.
 
 ### 9.1 Discovery and requirements
 
