@@ -23,3 +23,8 @@ audit event in the same PostgreSQL transaction.
 Accepted and proposed choices are indexed in `adr/README.md`. An ADR records why
 a boundary exists; it does not make an unimplemented provider or workflow
 available.
+
+The authenticated data-migration boundary is documented in
+[`versioned-private-mappings.md`](./versioned-private-mappings.md). It records
+the WP-10.2 lifecycle and the deliberate stop before validation, approval, or
+simulated import.

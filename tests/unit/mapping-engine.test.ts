@@ -61,6 +61,7 @@ describe('versioned mapping engine', () => {
               {
                 kind: 'lookup',
                 source: 'code',
+                syntheticReference: true,
                 table: { GB: 'United Kingdom' },
               },
             ],
@@ -109,5 +110,80 @@ describe('versioned mapping engine', () => {
       }),
     ).toMatchObject({ ok: false });
     expect(previewMapping(deal, [], 101)).toMatchObject({ ok: false });
+  });
+
+  it('uses only owned enum and lookup entries for prototype-shaped keys', () => {
+    const keys = ['toString', 'constructor', '__proto__'];
+    const explicitValues = Object.assign(
+      Object.create(null) as Record<string, string>,
+      Object.fromEntries(keys.map((key) => [key, `enum:${key}`])),
+    );
+    const explicitTable = Object.assign(
+      Object.create(null) as Record<string, string>,
+      Object.fromEntries(keys.map((key) => [key, `lookup:${key}`])),
+    );
+    for (const key of keys) {
+      expect(
+        transformRow(
+          {
+            id: 'prototype-safe',
+            version: 1,
+            objectKey: 'organisation',
+            mappings: [
+              {
+                target: 'enum_value',
+                rules: [
+                  {
+                    kind: 'enum',
+                    source: 'source_value',
+                    values: explicitValues,
+                  },
+                ],
+              },
+              {
+                target: 'lookup_value',
+                rules: [
+                  {
+                    kind: 'lookup',
+                    source: 'source_value',
+                    syntheticReference: true,
+                    table: explicitTable,
+                  },
+                ],
+              },
+            ],
+          },
+          { source_value: key },
+        ),
+      ).toEqual({
+        ok: true,
+        value: {
+          enum_value: `enum:${key}`,
+          lookup_value: `lookup:${key}`,
+        },
+      });
+    }
+    expect(
+      transformRow(
+        {
+          id: 'prototype-inherited',
+          version: 1,
+          objectKey: 'organisation',
+          mappings: [
+            {
+              target: 'enum_value',
+              rules: [
+                {
+                  kind: 'enum',
+                  source: 'source_value',
+                  values: { A: 'Alpha' },
+                },
+              ],
+            },
+          ],
+        },
+        { source_value: 'toString' },
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'missing-evidence' } });
   });
 });

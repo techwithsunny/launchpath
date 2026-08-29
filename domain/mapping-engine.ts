@@ -34,6 +34,7 @@ export type MappingRule =
   | Readonly<{
       kind: 'lookup';
       source: string;
+      syntheticReference: true;
       table: Readonly<Record<string, string>>;
     }>;
 
@@ -52,7 +53,7 @@ export type MappingSet = Readonly<{
 export type MappingRow = Readonly<Record<string, string>>;
 
 function read(row: MappingRow, source: string): DomainResult<string> {
-  return source in row
+  return Object.hasOwn(row, source)
     ? success(row[source] ?? '')
     : failure('missing-evidence', `Source field "${source}" is missing.`);
 }
@@ -174,8 +175,13 @@ function applyRule(rule: MappingRule, row: MappingRow): DomainResult<string> {
           `"${source.value}" is not a valid ${rule.input} date.`,
         );
   }
-  const value =
-    rule.kind === 'enum' ? rule.values[source.value] : rule.table[source.value];
+  const values = rule.kind === 'enum' ? rule.values : rule.table;
+  if (!Object.hasOwn(values, source.value))
+    return failure(
+      'missing-evidence',
+      `No ${rule.kind} value exists for "${source.value}".`,
+    );
+  const value = values[source.value];
   return value === undefined
     ? failure(
         'missing-evidence',

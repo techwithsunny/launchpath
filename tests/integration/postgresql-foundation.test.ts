@@ -14,7 +14,7 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -37,6 +37,7 @@ import {
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
+import { PostgresPrivateMappingRepository } from '../../db/repositories/private-mapping-repository';
 import { PostgresPrivateUploadRepository } from '../../db/repositories/private-upload-repository';
 import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
@@ -56,6 +57,8 @@ import {
   dataSources,
   dataUploads,
   implementationProjects,
+  mappingRules,
+  mappingSets,
   processStepRevisions,
   processSteps,
   projectTemplateVersions,
@@ -79,6 +82,7 @@ import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from '../../db/seeds/juniper-data-migration';
 import { seedJuniperMetrics } from '../../db/seeds/juniper-metrics';
+import { seedJuniperMappings } from '../../db/seeds/juniper-mappings';
 import { seedJuniperProcessMap } from '../../db/seeds/juniper-process-map';
 import { seedJuniperScope } from '../../db/seeds/juniper-scope';
 import { withAuditedTransaction } from '../../db/transactions/with-audited-transaction';
@@ -90,6 +94,7 @@ import {
 import { juniperDiscoverySeed } from '../../fixtures/juniper-discovery';
 import { juniperConfigurationDecisionsSeed } from '../../fixtures/juniper-configuration-decisions';
 import { juniperDataMigrationSeed } from '../../fixtures/juniper-data-migration';
+import { juniperMappingSeed } from '../../fixtures/juniper-mappings';
 import { juniperProcessMapSeed } from '../../fixtures/juniper-process-map';
 import { juniperScopeSeed } from '../../fixtures/juniper-scope';
 
@@ -321,6 +326,166 @@ describe.sequential('PostgreSQL foundation', () => {
       await Promise.all([
         rm(migrations24, { recursive: true, force: true }),
         rm(migrations25, { recursive: true, force: true }),
+      ]);
+    }
+  }, 120_000);
+
+  it('upgrades seeded 0025 mapping evidence through 0026 and retains canonical triggers', async () => {
+    if (container === undefined)
+      throw new Error('PostgreSQL upgrade container was not started.');
+    const databaseName = 'launchpath_upgrade_0026';
+    const databaseUrl = new URL(container.getConnectionUri());
+    databaseUrl.pathname = `/${databaseName}`;
+    const migrations25 = await migrationSlice(25);
+    const migrations26 = await migrationSlice(26);
+    let upgradeClient: DatabaseClient | undefined;
+    try {
+      await database().sql.unsafe(`create database "${databaseName}"`);
+      upgradeClient = createDatabaseClient(databaseUrl.toString());
+      await migrate(upgradeClient.db, { migrationsFolder: migrations25 });
+      await upgradeClient.sql`
+        insert into workspaces (id, slug, name)
+        values ('workspace_mapping_upgrade', 'mapping-upgrade', 'Fictional Mapping Upgrade')
+      `;
+      await upgradeClient.sql`
+        insert into customers (id, workspace_id, name, is_fictional)
+        values ('customer_mapping_upgrade', 'workspace_mapping_upgrade', 'Fictional Mapping Company', true)
+      `;
+      await upgradeClient.sql`
+        insert into implementation_projects (
+          id, workspace_id, customer_id, slug, name, objective, is_canonical_seed
+        ) values (
+          'project_mapping_upgrade', 'workspace_mapping_upgrade',
+          'customer_mapping_upgrade', 'mapping-upgrade', 'Fictional Mapping Project',
+          'Retain immutable mapping evidence through upgrade.', true
+        )
+      `;
+      await upgradeClient.sql`
+        insert into target_objects (
+          id, workspace_id, project_id, key, name, version_number, status,
+          published_at, created_at
+        ) values
+        (
+          'target_mapping_upgrade_v1', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'organisation', 'Fictional Organisation',
+          1, 'superseded', '2026-08-25T09:00:00.000Z', '2026-08-25T09:00:00.000Z'
+        ),
+        (
+          'target_mapping_upgrade', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'organisation', 'Fictional Organisation',
+          2, 'published', '2026-08-25T10:00:00.000Z', '2026-08-25T10:00:00.000Z'
+        )
+      `;
+      await upgradeClient.sql`
+        insert into target_fields (
+          id, workspace_id, project_id, target_object_id, key, label,
+          data_type, required, sort_order, created_at
+        ) values (
+          'field_mapping_upgrade', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'target_mapping_upgrade', 'name', 'Name',
+          'text', true, 1, '2026-08-25T10:00:00.000Z'
+        )
+      `;
+      await upgradeClient.sql`
+        insert into mapping_sets (
+          id, workspace_id, project_id, target_object_id, version_number,
+          status, created_at
+        ) values
+        (
+          'mapping_upgrade_history_v1', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'target_mapping_upgrade_v1', 1,
+          'superseded', '2026-08-25T09:01:00.000Z'
+        ),
+        (
+          'mapping_upgrade_v1', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'target_mapping_upgrade', 1,
+          'published', '2026-08-25T10:01:00.000Z'
+        )
+      `;
+      await upgradeClient.sql`
+        insert into mapping_rules (
+          id, workspace_id, project_id, mapping_set_id, target_field_key,
+          rule_kind, configuration, sort_order, created_at
+        ) values
+        (
+          'mapping_rule_upgrade_history', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'mapping_upgrade_history_v1', 'name', 'trim',
+          '{"source":"company_name"}'::jsonb, 1, '2026-08-25T09:01:00.000Z'
+        ),
+        (
+          'mapping_rule_upgrade', 'workspace_mapping_upgrade',
+          'project_mapping_upgrade', 'mapping_upgrade_v1', 'name', 'trim',
+          '{"source":"company_name"}'::jsonb, 1, '2026-08-25T10:01:00.000Z'
+        )
+      `;
+
+      await migrate(upgradeClient.db, { migrationsFolder: migrations26 });
+
+      const [upgraded] = await upgradeClient.sql<
+        Array<{ published_at: Date; version: number }>
+      >`
+        select published_at, version
+        from mapping_sets
+        where id = 'mapping_upgrade_v1'
+      `;
+      expect(upgraded?.published_at.toISOString()).toBe(
+        '2026-08-25T10:01:00.000Z',
+      );
+      expect(upgraded?.version).toBe(1);
+      const [targetHistory] = await upgradeClient.sql<
+        Array<{ published_at: Date; superseded_at: Date }>
+      >`
+        select published_at, superseded_at
+        from target_objects
+        where id = 'target_mapping_upgrade_v1'
+      `;
+      expect(targetHistory?.superseded_at.toISOString()).toBe(
+        targetHistory?.published_at.toISOString(),
+      );
+      const [mappingHistory] = await upgradeClient.sql<
+        Array<{ published_at: Date; superseded_at: Date }>
+      >`
+        select published_at, superseded_at
+        from mapping_sets
+        where id = 'mapping_upgrade_history_v1'
+      `;
+      expect(mappingHistory?.published_at.toISOString()).toBe(
+        '2026-08-25T09:01:00.000Z',
+      );
+      expect(mappingHistory?.superseded_at.toISOString()).toBe(
+        mappingHistory?.published_at.toISOString(),
+      );
+      await expect(
+        upgradeClient.sql`
+          update mapping_sets set name = 'Attempted rewrite'
+          where id = 'mapping_upgrade_v1'
+        `,
+      ).rejects.toThrow('canonical public project records are read-only');
+      const triggers = await upgradeClient.sql<Array<{ tgname: string }>>`
+        select tgname from pg_trigger
+        where tgname in (
+          'mapping_sets_canonical_read_only',
+          'mapping_sets_published_immutable',
+          'mapping_rules_published_immutable',
+          'target_objects_canonical_read_only',
+          'target_objects_published_immutable'
+        ) and tgenabled = 'O'
+      `;
+      expect(triggers.map(({ tgname }) => tgname).sort()).toEqual([
+        'mapping_rules_published_immutable',
+        'mapping_sets_canonical_read_only',
+        'mapping_sets_published_immutable',
+        'target_objects_canonical_read_only',
+        'target_objects_published_immutable',
+      ]);
+    } finally {
+      await upgradeClient?.close();
+      await database().sql.unsafe(
+        `drop database if exists "${databaseName}" with (force)`,
+      );
+      await Promise.all([
+        rm(migrations25, { recursive: true, force: true }),
+        rm(migrations26, { recursive: true, force: true }),
       ]);
     }
   }, 120_000);
@@ -2400,6 +2565,30 @@ describe.sequential('PostgreSQL foundation', () => {
     ).rejects.toThrow();
   });
 
+  it('seeds immutable mapping evidence after a fresh 0026 migration', async () => {
+    const first = await seedJuniperMappings(database().db);
+    const second = await seedJuniperMappings(database().db);
+    expect(first.status).toBe('applied');
+    expect(second).toEqual({ ...first, status: 'current' });
+    const sets = await database()
+      .db.select()
+      .from(mappingSets)
+      .where(eq(mappingSets.projectId, JUNIPER_PROJECT_ID));
+    const rules = await database()
+      .db.select()
+      .from(mappingRules)
+      .where(eq(mappingRules.projectId, JUNIPER_PROJECT_ID));
+    expect(sets).toHaveLength(juniperMappingSeed.mappingSets.length);
+    expect(sets.every((set) => set.publishedAt !== null)).toBe(true);
+    expect(rules.length).toBeGreaterThan(0);
+    await expect(
+      database()
+        .db.update(mappingRules)
+        .set({ configuration: { source: 'attempted_rewrite' } })
+        .where(eq(mappingRules.id, rules[0]?.id ?? 'missing')),
+    ).rejects.toThrow();
+  });
+
   it('ingests a versioned permission-aware corpus with scoped active reads and durable lineage', async () => {
     const repository = new PostgresCorpusRepository(database().db);
     const service = new CorpusIngestionService(repository);
@@ -2578,5 +2767,845 @@ describe.sequential('PostgreSQL foundation', () => {
       .from(corpusDocuments)
       .where(eq(corpusDocuments.id, alphaV2.documentId));
     expect(deletedDocument?.state).toBe('deleted');
+  });
+
+  it('publishes immutable workspace-scoped schema and mapping versions with audit lineage', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    const [privateProject] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, 'private_project_atlas'));
+    if (!owner || !ownedWorkspace || !privateProject)
+      throw new Error('Missing fictional mapping context.');
+
+    const workspace = workspaceId(ownedWorkspace.id);
+    const project = entityId<'implementation-project'>(privateProject.id);
+    const actor = entityId<'user'>(owner.id);
+    const repository = new PostgresPrivateMappingRepository(database().db);
+    const uploadId = entityId<'data-upload'>('mapping_upload_synthetic');
+    const checksum = `sha256:${'9'.repeat(64)}`;
+    await database().db.insert(dataSources).values({
+      id: 'mapping_source_synthetic',
+      workspaceId: workspace,
+      projectId: project,
+      name: 'Synthetic mapping source',
+      format: 'csv',
+      isSynthetic: true,
+    });
+    await database()
+      .db.insert(dataUploads)
+      .values({
+        id: uploadId,
+        workspaceId: workspace,
+        projectId: project,
+        dataSourceId: 'mapping_source_synthetic',
+        createdByUserId: actor,
+        safeFilename: 'Synthetic-Mapping.csv',
+        storageKey: `upl_${'9'.repeat(32)}`,
+        mimeType: 'text/csv',
+        byteSize: 80,
+        rowCount: 2,
+        columnCount: 2,
+        checksum,
+        expiresAt: new Date('2030-08-25T15:00:00.000Z'),
+        grantExpiresAt: new Date('2026-08-25T15:05:00.000Z'),
+        syntheticDataDeclared: true,
+        processingAuthorityDeclared: true,
+        status: 'validated',
+        lifecycleOutcome: 'validated',
+        validatedAt: new Date('2026-08-25T15:00:00.000Z'),
+        createdAt: new Date('2026-08-25T15:00:00.000Z'),
+        updatedAt: new Date('2026-08-25T15:00:00.000Z'),
+      });
+
+    const schemaId = entityId<'target-object'>(
+      'private_schema_organisation_v1',
+    );
+    const mutationContext = {
+      workspaceId: workspace,
+      projectId: project,
+      actorUserId: actor,
+    } as const;
+    await expect(
+      repository.createSchemaDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_schema_created_audit'),
+        correlationId: correlationId('private-schema-created'),
+        occurredAt: isoTimestamp('2026-08-25T15:01:00.000Z'),
+        schemaId,
+        key: 'organisation',
+        name: 'Synthetic organisation contract',
+        expectedProjectVersion: privateProject.version,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.createSchemaDraft({
+        ...mutationContext,
+        workspaceId: workspaceId(workspaceAlphaId),
+        auditEventId: entityId<'audit-event'>('private_schema_denied_audit'),
+        correlationId: correlationId('private-schema-denied'),
+        occurredAt: isoTimestamp('2026-08-25T15:01:01.000Z'),
+        schemaId: entityId<'target-object'>('private_schema_denied'),
+        key: 'organisation',
+        name: 'Must not persist',
+        expectedProjectVersion: privateProject.version,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'not-found' });
+    await expect(
+      repository.saveSchemaDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_schema_saved_audit'),
+        correlationId: correlationId('private-schema-saved'),
+        occurredAt: isoTimestamp('2026-08-25T15:02:00.000Z'),
+        schemaId,
+        expectedVersion: 1,
+        name: 'Synthetic organisation contract',
+        fields: [
+          {
+            key: 'external_id',
+            label: 'External ID',
+            dataType: 'text',
+            required: true,
+            referenceObjectKey: null,
+          },
+          {
+            key: 'name',
+            label: 'Name',
+            dataType: 'text',
+            required: false,
+            referenceObjectKey: null,
+          },
+        ],
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_schema_published_audit'),
+        correlationId: correlationId('private-schema-published'),
+        occurredAt: isoTimestamp('2026-08-25T15:03:00.000Z'),
+        schemaId,
+        expectedVersion: 2,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.saveSchemaDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_schema_stale_audit'),
+        correlationId: correlationId('private-schema-stale'),
+        occurredAt: isoTimestamp('2026-08-25T15:03:01.000Z'),
+        schemaId,
+        expectedVersion: 2,
+        name: 'Attempted overwrite',
+        fields: [],
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'invalid-state' });
+
+    const mappingId = entityId<'mapping-set'>(
+      'private_mapping_organisation_v1',
+    );
+    await expect(
+      repository.createMappingDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_mapping_created_audit'),
+        correlationId: correlationId('private-mapping-created'),
+        occurredAt: isoTimestamp('2026-08-25T15:04:00.000Z'),
+        mappingSetId: mappingId,
+        name: 'Synthetic organisation mapping',
+        targetObjectId: schemaId,
+        dataUploadId: uploadId,
+      }),
+    ).resolves.toEqual({ ok: true });
+    for (const [index, rule] of (
+      [
+        ['external_id', 'copy', { source: 'source_id' }],
+        ['name', 'trim', { source: 'company_name' }],
+      ] as const
+    ).entries()) {
+      await expect(
+        repository.saveMappingRule({
+          ...mutationContext,
+          auditEventId: entityId<'audit-event'>(
+            `private_mapping_rule_${index}_audit`,
+          ),
+          correlationId: correlationId(`private-mapping-rule-${index}`),
+          occurredAt: isoTimestamp(`2026-08-25T15:0${5 + index}:00.000Z`),
+          mappingSetId: mappingId,
+          mappingRuleId: entityId<'mapping-rule'>(
+            `private_mapping_rule_${index}`,
+          ),
+          expectedVersion: index + 1,
+          targetFieldKey: rule[0],
+          kind: rule[1] as 'copy' | 'trim',
+          configuration: rule[2],
+        }),
+      ).resolves.toEqual({ ok: true });
+    }
+    let releasePreview!: () => void;
+    let previewLocked!: () => void;
+    const previewLock = new Promise<void>((resolve) => {
+      previewLocked = resolve;
+    });
+    const previewRelease = new Promise<void>((resolve) => {
+      releasePreview = resolve;
+    });
+    const previewRepository = new PostgresPrivateMappingRepository(
+      database().db,
+      {
+        afterPreviewSourceLocked: async () => {
+          previewLocked();
+          await previewRelease;
+        },
+      },
+    );
+    const previewRead = previewRepository.loadPreviewSource(
+      workspace,
+      project,
+      mappingId,
+      3,
+    );
+    await previewLock;
+    const concurrentSave = repository.saveMappingRule({
+      ...mutationContext,
+      auditEventId: entityId<'audit-event'>(
+        'private_mapping_concurrent_save_audit',
+      ),
+      correlationId: correlationId('private-mapping-concurrent-save'),
+      occurredAt: isoTimestamp('2026-08-25T15:06:30.000Z'),
+      mappingSetId: mappingId,
+      mappingRuleId: entityId<'mapping-rule'>('private_mapping_rule_1'),
+      expectedVersion: 3,
+      targetFieldKey: 'name',
+      kind: 'lookup',
+      configuration: {
+        source: 'company_name',
+        syntheticReference: true,
+        table: { 'Fictional Atlas': 'Fictional Atlas Normalized' },
+      },
+    });
+    await new Promise((resolve) => setTimeout(resolve, 25));
+    releasePreview();
+    const [consistentPreview, concurrentSaveResult] = await Promise.all([
+      previewRead,
+      concurrentSave,
+    ]);
+    expect(consistentPreview?.mapping).toMatchObject({
+      version: 3,
+      rules: expect.arrayContaining([
+        expect.objectContaining({
+          targetFieldKey: 'name',
+          rule: { kind: 'trim', source: 'company_name' },
+        }),
+      ]),
+    });
+    expect(concurrentSaveResult).toEqual({ ok: true });
+    const [storedLookupRule] = await database()
+      .db.select({ configuration: mappingRules.configuration })
+      .from(mappingRules)
+      .where(
+        and(
+          eq(mappingRules.workspaceId, workspace),
+          eq(mappingRules.projectId, project),
+          eq(mappingRules.mappingSetId, mappingId),
+          eq(mappingRules.targetFieldKey, 'name'),
+        ),
+      );
+    expect(storedLookupRule?.configuration).toEqual({
+      source: 'company_name',
+      syntheticReference: true,
+      table: { 'Fictional Atlas': 'Fictional Atlas Normalized' },
+    });
+    if (consistentPreview === null)
+      throw new Error('Expected a scoped preview source.');
+    await expect(
+      repository.revalidatePreviewSource(workspace, project, consistentPreview),
+    ).resolves.toBe(false);
+    const currentPreview = await repository.loadPreviewSource(
+      workspace,
+      project,
+      mappingId,
+      4,
+    );
+    if (currentPreview === null)
+      throw new Error('Expected the revised preview source.');
+    expect(currentPreview.mapping.rules).toContainEqual(
+      expect.objectContaining({
+        targetFieldKey: 'name',
+        rule: {
+          kind: 'lookup',
+          source: 'company_name',
+          syntheticReference: true,
+          table: { 'Fictional Atlas': 'Fictional Atlas Normalized' },
+        },
+      }),
+    );
+    await expect(
+      repository.revalidatePreviewSource(workspace, project, currentPreview),
+    ).resolves.toBe(true);
+    await expect(
+      repository.publishMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_mapping_published_audit',
+        ),
+        correlationId: correlationId('private-mapping-published'),
+        occurredAt: isoTimestamp('2026-08-25T15:07:00.000Z'),
+        mappingSetId: mappingId,
+        expectedVersion: 4,
+        sourceFields: ['source_id', 'company_name'],
+      }),
+    ).resolves.toEqual({ ok: true });
+
+    const loaded = await repository.load(workspace, project);
+    expect(loaded?.schemas).toContainEqual(
+      expect.objectContaining({ id: schemaId, status: 'published' }),
+    );
+    expect(loaded?.mappings).toContainEqual(
+      expect.objectContaining({
+        id: mappingId,
+        status: 'published',
+        uploadChecksum: checksum,
+        rules: expect.arrayContaining([
+          expect.objectContaining({ targetFieldKey: 'external_id' }),
+          expect.objectContaining({
+            targetFieldKey: 'name',
+            rule: expect.objectContaining({
+              kind: 'lookup',
+              syntheticReference: true,
+            }),
+          }),
+        ]),
+      }),
+    );
+    await expect(
+      repository.load(workspaceId(workspaceAlphaId), project),
+    ).resolves.toBeNull();
+    await expect(
+      database()
+        .db.update(targetObjects)
+        .set({ name: 'Attempted published overwrite' })
+        .where(eq(targetObjects.id, schemaId)),
+    ).rejects.toThrow(/immutable/u);
+    await expect(
+      database()
+        .db.update(mappingRules)
+        .set({ configuration: { source: 'other_source' } })
+        .where(eq(mappingRules.mappingSetId, mappingId)),
+    ).rejects.toThrow(/immutable/u);
+    const [publicationAudit] = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.id, 'private_mapping_published_audit'));
+    expect(publicationAudit).toMatchObject({
+      action: 'mapping-set.published',
+      entityId: mappingId,
+      afterSummary: { status: 'published', version: 1, recordVersion: 5 },
+    });
+    expect(JSON.stringify(publicationAudit)).not.toContain('company_name');
+
+    const cloneId = entityId<'mapping-set'>('private_mapping_organisation_v2');
+    await expect(
+      repository.cloneMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_mapping_cloned_audit'),
+        correlationId: correlationId('private-mapping-cloned'),
+        occurredAt: isoTimestamp('2026-08-25T15:08:00.000Z'),
+        sourceMappingSetId: mappingId,
+        mappingSetId: cloneId,
+      }),
+    ).resolves.toEqual({ ok: true });
+    const [clone] = await database()
+      .db.select()
+      .from(mappingSets)
+      .where(
+        and(
+          eq(mappingSets.workspaceId, workspace),
+          eq(mappingSets.projectId, project),
+          eq(mappingSets.id, cloneId),
+        ),
+      );
+    expect(clone).toMatchObject({ status: 'draft', versionNumber: 2 });
+    const loadedAfterClone = await repository.load(workspace, project);
+    expect(loadedAfterClone?.mappings).toContainEqual(
+      expect.objectContaining({
+        id: cloneId,
+        rules: expect.arrayContaining([
+          expect.objectContaining({
+            targetFieldKey: 'name',
+            rule: expect.objectContaining({
+              kind: 'lookup',
+              syntheticReference: true,
+            }),
+          }),
+        ]),
+      }),
+    );
+
+    const unavailableCloneCases = [
+      {
+        label: 'deleted',
+        update: { status: 'deleted' as const },
+      },
+      {
+        label: 'expired',
+        update: {
+          status: 'validated' as const,
+          expiresAt: new Date('2026-08-25T15:07:59.000Z'),
+        },
+      },
+      {
+        label: 'missing-storage',
+        update: {
+          status: 'validated' as const,
+          expiresAt: new Date('2030-08-25T15:00:00.000Z'),
+          storageKey: null,
+        },
+      },
+      {
+        label: 'checksum-mismatch',
+        update: {
+          status: 'validated' as const,
+          storageKey: `upl_${'9'.repeat(32)}`,
+          checksum: `sha256:${'8'.repeat(64)}`,
+        },
+      },
+    ] as const;
+    for (const [index, unavailable] of unavailableCloneCases.entries()) {
+      await database()
+        .db.update(dataUploads)
+        .set(unavailable.update)
+        .where(
+          and(
+            eq(dataUploads.workspaceId, workspace),
+            eq(dataUploads.projectId, project),
+            eq(dataUploads.id, uploadId),
+          ),
+        );
+      await expect(
+        repository.cloneMapping({
+          ...mutationContext,
+          auditEventId: entityId<'audit-event'>(
+            `private_mapping_unavailable_${unavailable.label}_audit`,
+          ),
+          correlationId: correlationId(
+            `private-mapping-unavailable-${unavailable.label}`,
+          ),
+          occurredAt: isoTimestamp(
+            `2026-08-25T15:08:${String(10 + index).padStart(2, '0')}.000Z`,
+          ),
+          sourceMappingSetId: mappingId,
+          mappingSetId: entityId<'mapping-set'>(
+            `private_mapping_unavailable_${unavailable.label}`,
+          ),
+        }),
+      ).resolves.toEqual({ ok: false, reason: 'upload-unavailable' });
+      const [failedClone] = await database()
+        .db.select({ id: mappingSets.id })
+        .from(mappingSets)
+        .where(
+          and(
+            eq(mappingSets.workspaceId, workspace),
+            eq(mappingSets.projectId, project),
+            eq(
+              mappingSets.id,
+              `private_mapping_unavailable_${unavailable.label}`,
+            ),
+          ),
+        );
+      expect(failedClone).toBeUndefined();
+    }
+    await database()
+      .db.update(dataUploads)
+      .set({
+        status: 'validated',
+        expiresAt: new Date('2030-08-25T15:00:00.000Z'),
+        storageKey: `upl_${'9'.repeat(32)}`,
+        checksum,
+      })
+      .where(
+        and(
+          eq(dataUploads.workspaceId, workspace),
+          eq(dataUploads.projectId, project),
+          eq(dataUploads.id, uploadId),
+        ),
+      );
+    await expect(
+      repository.removeMappingRule({
+        ...mutationContext,
+        workspaceId: workspaceId(workspaceAlphaId),
+        auditEventId: entityId<'audit-event'>(
+          'private_mapping_optional_rule_cross_workspace_audit',
+        ),
+        correlationId: correlationId(
+          'private-mapping-optional-rule-cross-workspace',
+        ),
+        occurredAt: isoTimestamp('2026-08-25T15:08:29.000Z'),
+        mappingSetId: cloneId,
+        expectedVersion: 1,
+        targetFieldKey: 'name',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'not-found' });
+    await expect(
+      repository.removeMappingRule({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_mapping_optional_rule_removed_audit',
+        ),
+        correlationId: correlationId('private-mapping-optional-rule-removed'),
+        occurredAt: isoTimestamp('2026-08-25T15:08:30.000Z'),
+        mappingSetId: cloneId,
+        expectedVersion: 1,
+        targetFieldKey: 'name',
+      }),
+    ).resolves.toEqual({ ok: true });
+    const removedOptionalRule = await database()
+      .db.select()
+      .from(mappingRules)
+      .where(
+        and(
+          eq(mappingRules.mappingSetId, cloneId),
+          eq(mappingRules.targetFieldKey, 'name'),
+        ),
+      );
+    expect(removedOptionalRule).toHaveLength(0);
+    const [removalAudit] = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.id, 'private_mapping_optional_rule_removed_audit'));
+    expect(removalAudit).toMatchObject({
+      action: 'mapping-set.rule.removed',
+      entityId: cloneId,
+      afterSummary: { status: 'draft', version: 2, recordVersion: 2 },
+    });
+
+    const schemaCloneTwo = entityId<'target-object'>(
+      'private_schema_organisation_v2',
+    );
+    const schemaCloneThree = entityId<'target-object'>(
+      'private_schema_organisation_v3',
+    );
+    for (const [index, clonedSchemaId] of [
+      schemaCloneTwo,
+      schemaCloneThree,
+    ].entries()) {
+      await expect(
+        repository.cloneSchema({
+          ...mutationContext,
+          auditEventId: entityId<'audit-event'>(
+            `private_schema_clone_${index + 2}_audit`,
+          ),
+          correlationId: correlationId(`private-schema-clone-${index + 2}`),
+          occurredAt: isoTimestamp(`2026-08-25T15:${9 + index}:00.000Z`),
+          sourceSchemaId: schemaId,
+          schemaId: clonedSchemaId,
+        }),
+      ).resolves.toEqual({ ok: true });
+    }
+    await expect(
+      database()
+        .db.update(targetFields)
+        .set({ targetObjectId: schemaCloneTwo })
+        .where(eq(targetFields.targetObjectId, schemaId)),
+    ).rejects.toThrow('published target schema fields are immutable');
+    await expect(
+      database()
+        .db.update(targetObjects)
+        .set({ createdAt: new Date('2026-08-25T15:12:00.000Z'), version: 2 })
+        .where(eq(targetObjects.id, schemaCloneTwo)),
+    ).rejects.toThrow('target schema provenance is immutable');
+    const mappingCloneThree = entityId<'mapping-set'>(
+      'private_mapping_organisation_v3',
+    );
+    await expect(
+      repository.cloneMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_mapping_v3_clone_audit'),
+        correlationId: correlationId('private-mapping-v3-clone'),
+        occurredAt: isoTimestamp('2026-08-25T15:14:00.000Z'),
+        sourceMappingSetId: mappingId,
+        mappingSetId: mappingCloneThree,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      database()
+        .db.update(mappingRules)
+        .set({ mappingSetId: cloneId })
+        .where(eq(mappingRules.mappingSetId, mappingId)),
+    ).rejects.toThrow('published mapping rules are immutable');
+    await expect(
+      database()
+        .db.update(mappingSets)
+        .set({ createdAt: new Date('2026-08-25T15:15:00.000Z'), version: 2 })
+        .where(eq(mappingSets.id, cloneId)),
+    ).rejects.toThrow('mapping-set provenance is immutable');
+    const concurrentMappingPublication = await Promise.all([
+      repository.publishMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_mapping_v3_publish_audit',
+        ),
+        correlationId: correlationId('private-mapping-v3-publish'),
+        occurredAt: isoTimestamp('2026-08-25T15:15:00.000Z'),
+        mappingSetId: mappingCloneThree,
+        expectedVersion: 1,
+        sourceFields: ['source_id', 'company_name'],
+      }),
+      repository.publishMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_mapping_v2_old_audit'),
+        correlationId: correlationId('private-mapping-v2-old'),
+        occurredAt: isoTimestamp('2026-08-25T15:16:00.000Z'),
+        mappingSetId: cloneId,
+        expectedVersion: 2,
+        sourceFields: ['source_id', 'company_name'],
+      }),
+    ]);
+    expect(concurrentMappingPublication[0]).toEqual({ ok: true });
+    expect(
+      concurrentMappingPublication[1].ok ||
+        concurrentMappingPublication[1].reason === 'invalid-state',
+    ).toBe(true);
+    const publishedMappings = await database()
+      .db.select()
+      .from(mappingSets)
+      .where(
+        and(
+          eq(mappingSets.workspaceId, workspace),
+          eq(mappingSets.projectId, project),
+          eq(mappingSets.targetObjectId, schemaId),
+          eq(mappingSets.dataUploadId, uploadId),
+          eq(mappingSets.status, 'published'),
+        ),
+      );
+    expect(publishedMappings).toHaveLength(1);
+    expect(publishedMappings[0]?.id).toBe(mappingCloneThree);
+
+    await expect(
+      repository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_schema_v3_publish_audit',
+        ),
+        correlationId: correlationId('private-schema-v3-publish'),
+        occurredAt: isoTimestamp('2026-08-25T15:16:30.000Z'),
+        schemaId: schemaCloneThree,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>('private_schema_v2_old_audit'),
+        correlationId: correlationId('private-schema-v2-old'),
+        occurredAt: isoTimestamp('2026-08-25T15:16:31.000Z'),
+        schemaId: schemaCloneTwo,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'invalid-state' });
+
+    const firstContactDraft = entityId<'target-object'>(
+      'private_schema_contact_first',
+    );
+    const secondContactDraft = entityId<'target-object'>(
+      'private_schema_contact_second',
+    );
+    for (const [index, contactSchemaId] of [
+      firstContactDraft,
+      secondContactDraft,
+    ].entries()) {
+      await repository.createSchemaDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          `private_contact_create_${index + 1}_audit`,
+        ),
+        correlationId: correlationId(`private-contact-create-${index + 1}`),
+        occurredAt: isoTimestamp(`2026-08-25T15:${17 + index}:00.000Z`),
+        schemaId: contactSchemaId,
+        key: 'contact',
+        name: `Synthetic contact contract ${index + 1}`,
+        expectedProjectVersion: privateProject.version,
+      });
+      await repository.saveSchemaDraft({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          `private_contact_save_${index + 1}_audit`,
+        ),
+        correlationId: correlationId(`private-contact-save-${index + 1}`),
+        occurredAt: isoTimestamp(`2026-08-25T15:${19 + index}:00.000Z`),
+        schemaId: contactSchemaId,
+        expectedVersion: 1,
+        name: `Synthetic contact contract ${index + 1}`,
+        fields: [
+          {
+            key: 'external_id',
+            label: 'External ID',
+            dataType: 'text',
+            required: true,
+            referenceObjectKey: null,
+          },
+        ],
+      });
+    }
+    const concurrent = await Promise.all([
+      repository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_contact_publish_1_audit',
+        ),
+        correlationId: correlationId('private-contact-publish-1'),
+        occurredAt: isoTimestamp('2026-08-25T15:21:00.000Z'),
+        schemaId: firstContactDraft,
+        expectedVersion: 2,
+      }),
+      repository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'private_contact_publish_2_audit',
+        ),
+        correlationId: correlationId('private-contact-publish-2'),
+        occurredAt: isoTimestamp('2026-08-25T15:21:01.000Z'),
+        schemaId: secondContactDraft,
+        expectedVersion: 2,
+      }),
+    ]);
+    expect(concurrent.some((result) => result.ok)).toBe(true);
+    const publishedContacts = await database()
+      .db.select()
+      .from(targetObjects)
+      .where(
+        and(
+          eq(targetObjects.workspaceId, workspace),
+          eq(targetObjects.projectId, project),
+          eq(targetObjects.key, 'contact'),
+          eq(targetObjects.status, 'published'),
+        ),
+      );
+    expect(publishedContacts).toHaveLength(1);
+    expect(publishedContacts[0]?.versionNumber).toBe(2);
+  });
+
+  it('fails every schema and mapping mutation closed for canonical public projects', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [canonicalProject] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, JUNIPER_PROJECT_ID));
+    const canonicalSchema = juniperDataMigrationSeed.targetObjects[0];
+    const canonicalMapping = juniperMappingSeed.mappingSets[0];
+    const canonicalUpload = juniperDataMigrationSeed.files[0];
+    if (
+      !owner ||
+      !canonicalProject ||
+      !canonicalSchema ||
+      !canonicalMapping ||
+      !canonicalUpload
+    )
+      throw new Error('Missing canonical mapping guard fixtures.');
+    const repository = new PostgresPrivateMappingRepository(database().db);
+    const base = {
+      workspaceId: workspaceId(JUNIPER_WORKSPACE_ID),
+      projectId: entityId<'implementation-project'>(JUNIPER_PROJECT_ID),
+      actorUserId: entityId<'user'>(owner.id),
+      occurredAt: isoTimestamp('2026-08-25T16:00:00.000Z'),
+    } as const;
+    const results = await Promise.all([
+      repository.createSchemaDraft({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_schema_create_guard'),
+        correlationId: correlationId('canonical-schema-create-guard'),
+        schemaId: entityId<'target-object'>('canonical_schema_create_attempt'),
+        key: 'organisation',
+        name: 'Blocked canonical schema',
+        expectedProjectVersion: canonicalProject.version,
+      }),
+      repository.saveSchemaDraft({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_schema_save_guard'),
+        correlationId: correlationId('canonical-schema-save-guard'),
+        schemaId: entityId<'target-object'>(canonicalSchema.id),
+        expectedVersion: 1,
+        name: canonicalSchema.name,
+        fields: [],
+      }),
+      repository.publishSchema({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_schema_publish_guard'),
+        correlationId: correlationId('canonical-schema-publish-guard'),
+        schemaId: entityId<'target-object'>(canonicalSchema.id),
+        expectedVersion: 1,
+      }),
+      repository.cloneSchema({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_schema_clone_guard'),
+        correlationId: correlationId('canonical-schema-clone-guard'),
+        sourceSchemaId: entityId<'target-object'>(canonicalSchema.id),
+        schemaId: entityId<'target-object'>('canonical_schema_clone_attempt'),
+      }),
+      repository.createMappingDraft({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_mapping_create_guard'),
+        correlationId: correlationId('canonical-mapping-create-guard'),
+        mappingSetId: entityId<'mapping-set'>(
+          'canonical_mapping_create_attempt',
+        ),
+        name: 'Blocked canonical mapping',
+        targetObjectId: entityId<'target-object'>(canonicalSchema.id),
+        dataUploadId: entityId<'data-upload'>(canonicalUpload.uploadId),
+      }),
+      repository.saveMappingRule({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_mapping_save_guard'),
+        correlationId: correlationId('canonical-mapping-save-guard'),
+        mappingSetId: entityId<'mapping-set'>(canonicalMapping.id),
+        mappingRuleId: entityId<'mapping-rule'>('canonical_rule_attempt'),
+        expectedVersion: 1,
+        targetFieldKey: 'name',
+        kind: 'trim',
+        configuration: { source: 'company_name' },
+      }),
+      repository.removeMappingRule({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_mapping_remove_guard'),
+        correlationId: correlationId('canonical-mapping-remove-guard'),
+        mappingSetId: entityId<'mapping-set'>(canonicalMapping.id),
+        expectedVersion: 1,
+        targetFieldKey: 'name',
+      }),
+      repository.publishMapping({
+        ...base,
+        auditEventId: entityId<'audit-event'>(
+          'canonical_mapping_publish_guard',
+        ),
+        correlationId: correlationId('canonical-mapping-publish-guard'),
+        mappingSetId: entityId<'mapping-set'>(canonicalMapping.id),
+        expectedVersion: 1,
+        sourceFields: ['company_name'],
+      }),
+      repository.cloneMapping({
+        ...base,
+        auditEventId: entityId<'audit-event'>('canonical_mapping_clone_guard'),
+        correlationId: correlationId('canonical-mapping-clone-guard'),
+        sourceMappingSetId: entityId<'mapping-set'>(canonicalMapping.id),
+        mappingSetId: entityId<'mapping-set'>(
+          'canonical_mapping_clone_attempt',
+        ),
+      }),
+    ]);
+    expect(results).toEqual(
+      Array.from({ length: 9 }, () => ({
+        ok: false,
+        reason: 'canonical-project',
+      })),
+    );
   });
 });

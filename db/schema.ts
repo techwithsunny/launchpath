@@ -195,6 +195,7 @@ export const configurationDecisionStatus = pgEnum(
 );
 
 export const targetObjectStatus = pgEnum('target_object_status', [
+  'draft',
   'published',
   'superseded',
 ]);
@@ -1675,8 +1676,9 @@ export const targetObjects = pgTable(
     name: varchar('name', { length: 160 }).notNull(),
     versionNumber: integer('version_number').notNull(),
     status: targetObjectStatus('status').notNull(),
-    publishedAt: occurredAt('published_at').notNull(),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    publishedAt: occurredAt('published_at'),
+    supersededAt: occurredAt('superseded_at'),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
@@ -1697,7 +1699,15 @@ export const targetObjects = pgTable(
       table.key,
       table.versionNumber,
     ),
+    uniqueIndex('target_objects_one_published_key_idx')
+      .on(table.workspaceId, table.projectId, table.key)
+      .where(sql`${table.status} = 'published'`),
     check('target_objects_version_positive', sql`${table.versionNumber} > 0`),
+    check('target_objects_record_version_positive', sql`${table.version} > 0`),
+    check(
+      'target_objects_lifecycle_timestamps',
+      sql`(${table.status} = 'draft' and ${table.publishedAt} is null and ${table.supersededAt} is null) or (${table.status} = 'published' and ${table.publishedAt} is not null and ${table.supersededAt} is null) or (${table.status} = 'superseded' and ${table.publishedAt} is not null and ${table.supersededAt} is not null)`,
+    ),
   ],
 );
 
@@ -1897,9 +1907,14 @@ export const mappingSets = pgTable(
     workspaceId: identifier('workspace_id').notNull(),
     projectId: identifier('project_id').notNull(),
     targetObjectId: identifier('target_object_id').notNull(),
+    dataUploadId: identifier('data_upload_id'),
+    uploadChecksum: varchar('upload_checksum', { length: 80 }),
+    name: varchar('name', { length: 160 }).notNull().default('Mapping set'),
     versionNumber: integer('version_number').notNull(),
     status: mappingSetStatus('status').notNull(),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    publishedAt: occurredAt('published_at'),
+    supersededAt: occurredAt('superseded_at'),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
@@ -1911,6 +1926,15 @@ export const mappingSets = pgTable(
         targetObjects.id,
       ],
     }).onDelete('restrict'),
+    foreignKey({
+      name: 'mapping_sets_workspace_project_upload_fk',
+      columns: [table.workspaceId, table.projectId, table.dataUploadId],
+      foreignColumns: [
+        dataUploads.workspaceId,
+        dataUploads.projectId,
+        dataUploads.id,
+      ],
+    }).onDelete('restrict'),
     unique('mapping_sets_workspace_project_id_unique').on(
       table.workspaceId,
       table.projectId,
@@ -1920,7 +1944,28 @@ export const mappingSets = pgTable(
       table.targetObjectId,
       table.versionNumber,
     ),
+    uniqueIndex('mapping_sets_one_published_upload_idx')
+      .on(
+        table.workspaceId,
+        table.projectId,
+        table.targetObjectId,
+        table.dataUploadId,
+      )
+      .where(sql`${table.status} = 'published'`),
     check('mapping_sets_version_positive', sql`${table.versionNumber} > 0`),
+    check('mapping_sets_record_version_positive', sql`${table.version} > 0`),
+    check(
+      'mapping_sets_upload_lineage_pair',
+      sql`(${table.dataUploadId} is null) = (${table.uploadChecksum} is null)`,
+    ),
+    check(
+      'mapping_sets_upload_checksum_sha256',
+      sql`${table.uploadChecksum} is null or ${table.uploadChecksum} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'mapping_sets_lifecycle_timestamps',
+      sql`(${table.status} = 'draft' and ${table.publishedAt} is null and ${table.supersededAt} is null) or (${table.status} = 'published' and ${table.publishedAt} is not null and ${table.supersededAt} is null) or (${table.status} = 'superseded' and ${table.publishedAt} is not null and ${table.supersededAt} is not null)`,
+    ),
   ],
 );
 

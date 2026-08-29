@@ -61,6 +61,18 @@ export default async function PrivateDataPage({
             archive.
           </p>
         </header>
+        <aside className="data-next-step" aria-label="Data workflow next step">
+          <div>
+            <span>Next evidence gate</span>
+            <strong>Map an active upload to a published target schema.</strong>
+          </div>
+          <Link
+            className="button button--quiet"
+            href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data/mappings`}
+          >
+            Open mapping laboratory
+          </Link>
+        </aside>
         <PrivateUploadManager
           intakeState={
             configuration === null

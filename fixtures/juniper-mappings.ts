@@ -32,6 +32,7 @@ export const juniperMappingSeed = {
           {
             kind: 'lookup',
             source: 'country_code',
+            syntheticReference: true,
             table: { GB: 'United Kingdom', IN: 'India', US: 'United States' },
           },
         ],

@@ -47,6 +47,7 @@ export async function seedJuniperMappings(
         targetObjectId: targetObject.id,
         versionNumber: set.version,
         status: 'published',
+        publishedAt: appliedAt,
         createdAt: appliedAt,
       });
       await transaction.insert(mappingRules).values(
