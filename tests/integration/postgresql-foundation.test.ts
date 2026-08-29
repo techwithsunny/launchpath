@@ -148,6 +148,49 @@ async function migrationSlice(maximumIndex: number): Promise<string> {
   return target;
 }
 
+function timestampIso(value: Date | string | undefined): string | undefined {
+  if (value === undefined) return undefined;
+  return value instanceof Date
+    ? value.toISOString()
+    : new Date(value).toISOString();
+}
+
+function errorCauseMessages(error: unknown): string {
+  const messages: string[] = [];
+  let current = error;
+  const visited = new Set<unknown>();
+  while (current !== undefined && !visited.has(current)) {
+    visited.add(current);
+    if (current instanceof Error) messages.push(current.message);
+    else {
+      try {
+        messages.push(JSON.stringify(current));
+      } catch {
+        messages.push(String(current));
+      }
+    }
+    current =
+      typeof current === 'object' && current !== null && 'cause' in current
+        ? current.cause
+        : undefined;
+  }
+  return messages.join('\n');
+}
+
+async function expectRejectionCause(
+  operation: PromiseLike<unknown>,
+  expected: RegExp,
+): Promise<void> {
+  let rejection: unknown;
+  try {
+    await operation;
+  } catch (error) {
+    rejection = error;
+  }
+  expect(rejection).toBeDefined();
+  expect(errorCauseMessages(rejection)).toMatch(expected);
+}
+
 describe.sequential('PostgreSQL foundation', () => {
   let container: StartedPostgreSqlContainer | undefined;
   let client: DatabaseClient | undefined;
@@ -422,38 +465,44 @@ describe.sequential('PostgreSQL foundation', () => {
       await migrate(upgradeClient.db, { migrationsFolder: migrations26 });
 
       const [upgraded] = await upgradeClient.sql<
-        Array<{ published_at: Date; version: number }>
+        Array<{ published_at: Date | string; version: number }>
       >`
         select published_at, version
         from mapping_sets
         where id = 'mapping_upgrade_v1'
       `;
-      expect(upgraded?.published_at.toISOString()).toBe(
+      expect(timestampIso(upgraded?.published_at)).toBe(
         '2026-08-25T10:01:00.000Z',
       );
       expect(upgraded?.version).toBe(1);
       const [targetHistory] = await upgradeClient.sql<
-        Array<{ published_at: Date; superseded_at: Date }>
+        Array<{
+          published_at: Date | string;
+          superseded_at: Date | string;
+        }>
       >`
         select published_at, superseded_at
         from target_objects
         where id = 'target_mapping_upgrade_v1'
       `;
-      expect(targetHistory?.superseded_at.toISOString()).toBe(
-        targetHistory?.published_at.toISOString(),
+      expect(timestampIso(targetHistory?.superseded_at)).toBe(
+        timestampIso(targetHistory?.published_at),
       );
       const [mappingHistory] = await upgradeClient.sql<
-        Array<{ published_at: Date; superseded_at: Date }>
+        Array<{
+          published_at: Date | string;
+          superseded_at: Date | string;
+        }>
       >`
         select published_at, superseded_at
         from mapping_sets
         where id = 'mapping_upgrade_history_v1'
       `;
-      expect(mappingHistory?.published_at.toISOString()).toBe(
+      expect(timestampIso(mappingHistory?.published_at)).toBe(
         '2026-08-25T09:01:00.000Z',
       );
-      expect(mappingHistory?.superseded_at.toISOString()).toBe(
-        mappingHistory?.published_at.toISOString(),
+      expect(timestampIso(mappingHistory?.superseded_at)).toBe(
+        timestampIso(mappingHistory?.published_at),
       );
       await expect(
         upgradeClient.sql`
@@ -3093,18 +3142,20 @@ describe.sequential('PostgreSQL foundation', () => {
     await expect(
       repository.load(workspaceId(workspaceAlphaId), project),
     ).resolves.toBeNull();
-    await expect(
+    await expectRejectionCause(
       database()
         .db.update(targetObjects)
         .set({ name: 'Attempted published overwrite' })
         .where(eq(targetObjects.id, schemaId)),
-    ).rejects.toThrow(/immutable/u);
-    await expect(
+      /immutable/u,
+    );
+    await expectRejectionCause(
       database()
         .db.update(mappingRules)
         .set({ configuration: { source: 'other_source' } })
         .where(eq(mappingRules.mappingSetId, mappingId)),
-    ).rejects.toThrow(/immutable/u);
+      /immutable/u,
+    );
     const [publicationAudit] = await database()
       .db.select()
       .from(auditEvents)
