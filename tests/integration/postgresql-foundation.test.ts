@@ -148,6 +148,9 @@ async function migrationSlice(maximumIndex: number): Promise<string> {
   return target;
 }
 
+function timestampIso(value: Date | string): string;
+function timestampIso(value: undefined): undefined;
+function timestampIso(value: Date | string | undefined): string | undefined;
 function timestampIso(value: Date | string | undefined): string | undefined {
   if (value === undefined) return undefined;
   return value instanceof Date
@@ -3361,7 +3364,11 @@ describe.sequential('PostgreSQL foundation', () => {
             `private_schema_clone_${index + 2}_audit`,
           ),
           correlationId: correlationId(`private-schema-clone-${index + 2}`),
-          occurredAt: isoTimestamp(`2026-08-25T15:${9 + index}:00.000Z`),
+          occurredAt: isoTimestamp(
+            timestampIso(
+              `2026-08-25T15:${String(9 + index).padStart(2, '0')}:00.000Z`,
+            ),
+          ),
           sourceSchemaId: schemaId,
           schemaId: clonedSchemaId,
         }),
