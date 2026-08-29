@@ -3147,7 +3147,7 @@ describe.sequential('PostgreSQL foundation', () => {
         .db.update(targetObjects)
         .set({ name: 'Attempted published overwrite' })
         .where(eq(targetObjects.id, schemaId)),
-      /immutable/u,
+      /target schema lifecycle transition is not allowed/u,
     );
     await expectRejectionCause(
       database()
