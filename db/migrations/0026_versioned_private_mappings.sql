@@ -13,6 +13,8 @@ ALTER TABLE "mapping_sets" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;--> s
 ALTER TABLE "target_objects" ADD COLUMN "superseded_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "target_objects" ADD COLUMN "updated_at" timestamp with time zone DEFAULT now() NOT NULL;--> statement-breakpoint
 ALTER TABLE "target_objects" ADD COLUMN "version" integer DEFAULT 1 NOT NULL;--> statement-breakpoint
+ALTER TABLE "mapping_sets" DISABLE TRIGGER "mapping_sets_canonical_read_only";--> statement-breakpoint
+ALTER TABLE "target_objects" DISABLE TRIGGER "target_objects_canonical_read_only";--> statement-breakpoint
 UPDATE "mapping_sets"
 SET "published_at" = "created_at"
 WHERE "status" IN ('published', 'superseded') AND "published_at" IS NULL;--> statement-breakpoint
@@ -22,6 +24,8 @@ WHERE "status" = 'superseded' AND "superseded_at" IS NULL;--> statement-breakpoi
 UPDATE "mapping_sets"
 SET "superseded_at" = COALESCE("published_at", "created_at")
 WHERE "status" = 'superseded' AND "superseded_at" IS NULL;--> statement-breakpoint
+ALTER TABLE "mapping_sets" ENABLE TRIGGER "mapping_sets_canonical_read_only";--> statement-breakpoint
+ALTER TABLE "target_objects" ENABLE TRIGGER "target_objects_canonical_read_only";--> statement-breakpoint
 ALTER TABLE "mapping_sets" ADD CONSTRAINT "mapping_sets_workspace_project_upload_fk" FOREIGN KEY ("workspace_id","project_id","data_upload_id") REFERENCES "public"."data_uploads"("workspace_id","project_id","id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
 CREATE UNIQUE INDEX "mapping_sets_one_published_upload_idx" ON "mapping_sets" USING btree ("workspace_id","project_id","target_object_id","data_upload_id") WHERE "mapping_sets"."status" = 'published';--> statement-breakpoint
 CREATE UNIQUE INDEX "target_objects_one_published_key_idx" ON "target_objects" USING btree ("workspace_id","project_id","key") WHERE "target_objects"."status" = 'published';--> statement-breakpoint

@@ -157,7 +157,6 @@ async function addAudit(
     entityId: string;
     status: string;
     versionNumber: number;
-    recordVersion: number;
   }>,
 ) {
   await transaction.insert(auditEvents).values({
@@ -175,7 +174,6 @@ async function addAudit(
     afterSummary: {
       status: input.status,
       version: input.versionNumber,
-      recordVersion: input.recordVersion,
     },
   });
 }
@@ -456,7 +454,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
           entityId: input.schemaId,
           status: 'draft',
           versionNumber,
-          recordVersion: 1,
         });
         return { ok: true };
       });
@@ -568,7 +565,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: schema.id,
         status: 'draft',
         versionNumber: schema.versionNumber,
-        recordVersion: updated.version,
       });
       return { ok: true };
     });
@@ -688,7 +684,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: schema.id,
         status: 'published',
         versionNumber: schema.versionNumber,
-        recordVersion: published.version,
       });
       return { ok: true };
     });
@@ -773,7 +768,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: input.schemaId,
         status: 'draft',
         versionNumber,
-        recordVersion: 1,
       });
       return { ok: true };
     });
@@ -861,7 +855,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
           entityId: input.mappingSetId,
           status: 'draft',
           versionNumber,
-          recordVersion: 1,
         });
         return { ok: true };
       });
@@ -988,7 +981,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: mapping.id,
         status: 'draft',
         versionNumber: mapping.versionNumber,
-        recordVersion: updated.version,
       });
       return { ok: true };
     });
@@ -1071,7 +1063,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: mapping.id,
         status: 'draft',
         versionNumber: mapping.versionNumber,
-        recordVersion: updated.version,
       });
       return { ok: true };
     });
@@ -1239,7 +1230,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: row.mapping.id,
         status: 'published',
         versionNumber: row.mapping.versionNumber,
-        recordVersion: published.version,
       });
       return { ok: true };
     });
@@ -1357,7 +1347,6 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
         entityId: input.mappingSetId,
         status: 'draft',
         versionNumber,
-        recordVersion: 1,
       });
       return { ok: true };
     });

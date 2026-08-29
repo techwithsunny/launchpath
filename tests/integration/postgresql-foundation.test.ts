@@ -461,6 +461,12 @@ describe.sequential('PostgreSQL foundation', () => {
           where id = 'mapping_upgrade_v1'
         `,
       ).rejects.toThrow('canonical public project records are read-only');
+      await expect(
+        upgradeClient.sql`
+          update target_objects set name = 'Attempted rewrite'
+          where id = 'target_mapping_upgrade'
+        `,
+      ).rejects.toThrow('canonical public project records are read-only');
       const triggers = await upgradeClient.sql<Array<{ tgname: string }>>`
         select tgname from pg_trigger
         where tgname in (
@@ -3106,8 +3112,9 @@ describe.sequential('PostgreSQL foundation', () => {
     expect(publicationAudit).toMatchObject({
       action: 'mapping-set.published',
       entityId: mappingId,
-      afterSummary: { status: 'published', version: 1, recordVersion: 5 },
+      afterSummary: { status: 'published', version: 1 },
     });
+    expect(publicationAudit?.afterSummary).not.toHaveProperty('recordVersion');
     expect(JSON.stringify(publicationAudit)).not.toContain('company_name');
 
     const cloneId = entityId<'mapping-set'>('private_mapping_organisation_v2');
@@ -3282,8 +3289,9 @@ describe.sequential('PostgreSQL foundation', () => {
     expect(removalAudit).toMatchObject({
       action: 'mapping-set.rule.removed',
       entityId: cloneId,
-      afterSummary: { status: 'draft', version: 2, recordVersion: 2 },
+      afterSummary: { status: 'draft', version: 2 },
     });
+    expect(removalAudit?.afterSummary).not.toHaveProperty('recordVersion');
 
     const schemaCloneTwo = entityId<'target-object'>(
       'private_schema_organisation_v2',

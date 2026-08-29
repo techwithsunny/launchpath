@@ -29,9 +29,9 @@ guards require an optimistic record version, and PostgreSQL triggers prevent
 updates or deletion of published/superseded schema content and mapping rules.
 
 Meaningful mutations and their allowlisted audit summaries share one database
-transaction. Audit summaries contain only status and version identifiers—not
-filenames, object keys, raw values, source columns, rule configuration, or
-signed URLs.
+transaction. Audit summaries contain only the resulting status and immutable
+domain version—not optimistic record counters, filenames, object keys, raw
+values, source columns, rule configuration, or signed URLs.
 
 ## Deterministic rule boundary
 
