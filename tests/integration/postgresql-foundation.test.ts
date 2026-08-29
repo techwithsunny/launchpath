@@ -3374,18 +3374,20 @@ describe.sequential('PostgreSQL foundation', () => {
         }),
       ).resolves.toEqual({ ok: true });
     }
-    await expect(
+    await expectRejectionCause(
       database()
         .db.update(targetFields)
         .set({ targetObjectId: schemaCloneTwo })
         .where(eq(targetFields.targetObjectId, schemaId)),
-    ).rejects.toThrow('published target schema fields are immutable');
-    await expect(
+      /published target schema fields are immutable/u,
+    );
+    await expectRejectionCause(
       database()
         .db.update(targetObjects)
         .set({ createdAt: new Date('2026-08-25T15:12:00.000Z'), version: 2 })
         .where(eq(targetObjects.id, schemaCloneTwo)),
-    ).rejects.toThrow('target schema provenance is immutable');
+      /target schema provenance is immutable/u,
+    );
     const mappingCloneThree = entityId<'mapping-set'>(
       'private_mapping_organisation_v3',
     );
@@ -3399,18 +3401,20 @@ describe.sequential('PostgreSQL foundation', () => {
         mappingSetId: mappingCloneThree,
       }),
     ).resolves.toEqual({ ok: true });
-    await expect(
+    await expectRejectionCause(
       database()
         .db.update(mappingRules)
         .set({ mappingSetId: cloneId })
         .where(eq(mappingRules.mappingSetId, mappingId)),
-    ).rejects.toThrow('published mapping rules are immutable');
-    await expect(
+      /published mapping rules are immutable/u,
+    );
+    await expectRejectionCause(
       database()
         .db.update(mappingSets)
         .set({ createdAt: new Date('2026-08-25T15:15:00.000Z'), version: 2 })
         .where(eq(mappingSets.id, cloneId)),
-    ).rejects.toThrow('mapping-set provenance is immutable');
+      /mapping-set provenance is immutable/u,
+    );
     const concurrentMappingPublication = await Promise.all([
       repository.publishMapping({
         ...mutationContext,
