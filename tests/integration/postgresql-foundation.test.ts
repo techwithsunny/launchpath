@@ -3605,6 +3605,14 @@ describe.sequential('PostgreSQL foundation', () => {
     const workspace = workspaceId(ownedWorkspace.id);
     const project = entityId<'implementation-project'>(privateProject.id);
     const actor = entityId<'user'>(owner.id);
+    const mappingRepository = new PostgresPrivateMappingRepository(
+      database().db,
+    );
+    const mutationContext = {
+      workspaceId: workspace,
+      projectId: project,
+      actorUserId: actor,
+    } as const;
     const sourceId = 'validation_source_synthetic';
     const uploadId = entityId<'data-upload'>('validation_upload_synthetic');
     const schemaId = entityId<'target-object'>('validation_schema_deal_v1');
@@ -3688,14 +3696,18 @@ describe.sequential('PostgreSQL foundation', () => {
           sortOrder: 2,
         },
       ]);
-    await database()
-      .db.update(targetObjects)
-      .set({
-        status: 'published',
-        publishedAt: new Date('2026-08-30T15:01:00.000Z'),
-        updatedAt: new Date('2026-08-30T15:01:00.000Z'),
-      })
-      .where(eq(targetObjects.id, schemaId));
+    await expect(
+      mappingRepository.publishSchema({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'validation_schema_deal_publish_audit',
+        ),
+        correlationId: correlationId('validation-schema-deal-publish'),
+        occurredAt: isoTimestamp('2026-08-30T15:01:00.000Z'),
+        schemaId,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
     await database()
       .db.insert(mappingSets)
       .values({
@@ -3735,20 +3747,25 @@ describe.sequential('PostgreSQL foundation', () => {
           sortOrder: 2,
         },
       ]);
-    await database()
-      .db.update(mappingSets)
-      .set({
-        status: 'published',
-        publishedAt: new Date('2026-08-30T15:02:00.000Z'),
-        updatedAt: new Date('2026-08-30T15:02:00.000Z'),
-      })
-      .where(eq(mappingSets.id, mappingId));
+    await expect(
+      mappingRepository.publishMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'validation_mapping_deal_publish_audit',
+        ),
+        correlationId: correlationId('validation-mapping-deal-publish'),
+        occurredAt: isoTimestamp('2026-08-30T15:02:00.000Z'),
+        mappingSetId: mappingId,
+        expectedVersion: 1,
+        sourceFields: ['source_id', 'source_amount'],
+      }),
+    ).resolves.toEqual({ ok: true });
     const repository = new PostgresPrivateValidationRepository(database().db);
     const source = await repository.loadRunSource(
       workspace,
       project,
       mappingId,
-      1,
+      2,
       DEFAULT_PRIVATE_VALIDATION_LIMITS,
     );
     if (source === null) throw new Error('Expected exact validation source.');
@@ -3791,6 +3808,8 @@ describe.sequential('PostgreSQL foundation', () => {
       .set({
         status: 'published',
         publishedAt: new Date('2026-08-30T15:07:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:07:00.000Z'),
+        version: 2,
       })
       .where(eq(targetObjects.id, malformedSchemaId));
     await database().db.insert(mappingSets).values({
@@ -3816,19 +3835,25 @@ describe.sequential('PostgreSQL foundation', () => {
         configuration: { source: 'source_id' },
         sortOrder: 1,
       });
-    await database()
-      .db.update(mappingSets)
-      .set({
-        status: 'published',
-        publishedAt: new Date('2026-08-30T15:07:30.000Z'),
-      })
-      .where(eq(mappingSets.id, malformedMappingId));
+    await expect(
+      mappingRepository.publishMapping({
+        ...mutationContext,
+        auditEventId: entityId<'audit-event'>(
+          'validation_mapping_malformed_publish_audit',
+        ),
+        correlationId: correlationId('validation-mapping-malformed-publish'),
+        occurredAt: isoTimestamp('2026-08-30T15:07:30.000Z'),
+        mappingSetId: entityId<'mapping-set'>(malformedMappingId),
+        expectedVersion: 1,
+        sourceFields: ['source_id'],
+      }),
+    ).resolves.toEqual({ ok: true });
     await expect(
       repository.loadRunSource(
         workspace,
         project,
         entityId<'mapping-set'>(malformedMappingId),
-        1,
+        2,
         DEFAULT_PRIVATE_VALIDATION_LIMITS,
       ),
     ).resolves.toBeNull();
@@ -3856,9 +3881,9 @@ describe.sequential('PostgreSQL foundation', () => {
       uploadRecordVersion: 1,
       targetObjectId: schemaId,
       targetSchemaVersion: 1,
-      targetSchemaRecordVersion: 1,
+      targetSchemaRecordVersion: 2,
       mappingSetVersion: 1,
-      mappingRecordVersion: 1,
+      mappingRecordVersion: 2,
       transformPolicyVersion: 1,
       validationPolicyVersion: 1,
       validatorVersion: 1,
