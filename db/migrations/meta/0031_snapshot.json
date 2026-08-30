@@ -5152,7 +5152,7 @@
         },
         "private_integration_runs_evidence_code_safe": {
           "name": "private_integration_runs_evidence_code_safe",
-          "value": "\"private_integration_test_runs\".\"evidence_code\" ~ '^fixture-v[1-9][0-9]*:(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$'"
+          "value": "\"private_integration_test_runs\".\"evidence_code\" ~ '^fixture-v(1|2):(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$'"
         },
         "private_integration_runs_digest_sha256": {
           "name": "private_integration_runs_digest_sha256",

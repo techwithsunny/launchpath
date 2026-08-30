@@ -437,6 +437,10 @@ function normalizedText(
     : null;
 }
 
+function payloadSchemaKeyContainsCredentialLikeValue(key: string): boolean {
+  return containsCredentialLikeValue(`${key}=synthetic-value`);
+}
+
 function normalizePayloadSchema(
   value: PrivateIntegrationPayloadSchema,
 ): PrivateIntegrationPayloadSchema | null {
@@ -461,7 +465,7 @@ function normalizePayloadSchema(
   for (const [key, definition] of propertyEntries) {
     if (
       !/^[A-Za-z][A-Za-z0-9_-]{0,119}$/u.test(key) ||
-      containsCredentialLikeValue(`${key}=synthetic-value`) ||
+      payloadSchemaKeyContainsCredentialLikeValue(key) ||
       typeof definition !== 'object' ||
       definition === null ||
       Object.keys(definition).length !== 1 ||
@@ -535,11 +539,16 @@ export function validatePrivateIntegrationPlan(
   input: PrivateIntegrationPlanFields,
   options: Readonly<{ historical?: boolean }> = {},
 ): PrivateIntegrationPlanValidation {
-  let payloadSchemaText: string;
-  try {
-    payloadSchemaText = stablePrivateIntegrationSerialize(input.payloadSchema);
-  } catch {
-    return { ok: false, reason: 'invalid-plan' };
+  if (
+    typeof input.payloadSchema === 'object' &&
+    input.payloadSchema !== null &&
+    typeof input.payloadSchema.properties === 'object' &&
+    input.payloadSchema.properties !== null &&
+    Object.keys(input.payloadSchema.properties).some((key) =>
+      payloadSchemaKeyContainsCredentialLikeValue(key),
+    )
+  ) {
+    return { ok: false, reason: 'credential-like-value' };
   }
   const textValues = [
     input.name,
@@ -550,7 +559,6 @@ export function validatePrivateIntegrationPlan(
     input.endpoint,
     input.monitoringOwner,
     input.rollbackPlan,
-    payloadSchemaText,
   ];
   if (textValues.some(containsCredentialLikeValue)) {
     return { ok: false, reason: 'credential-like-value' };

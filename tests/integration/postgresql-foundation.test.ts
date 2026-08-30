@@ -14,7 +14,7 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -4413,6 +4413,107 @@ describe.sequential('PostgreSQL foundation', () => {
         plan,
       }),
     ).resolves.toEqual({ ok: true });
+    const authenticationEvidenceCode =
+      'fixture-v1:authentication-contract:matched';
+    const authenticationEvidenceDigest = privateIntegrationEvidenceDigest({
+      integrationId,
+      checkType: 'authentication-contract',
+      outcome: 'passed',
+      attempts: 1,
+      evidenceCode: authenticationEvidenceCode,
+      planSnapshotDigest: privateIntegrationPlanDigest(plan),
+      pins: {
+        integrationPlanVersion: 1,
+        fixtureVersion: 1,
+        checkPolicyVersion: 1,
+        runnerVersion: 1,
+      },
+    });
+    await expect(
+      database().db.transaction(async (transaction) => {
+        await transaction.insert(privateIntegrationTestRuns).values({
+          id: 'integration_valid_authentication_contract_evidence',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          checkType: 'authentication-contract',
+          outcome: 'passed',
+          attempts: 1,
+          evidenceCode: authenticationEvidenceCode,
+          evidenceDigest: authenticationEvidenceDigest,
+          integrationPlanVersion: 1,
+          fixtureVersion: 1,
+          checkPolicyVersion: 1,
+          runnerVersion: 1,
+          actorUserId,
+          executedAt: new Date('2026-08-30T17:00:30.000Z'),
+          completedAt: new Date('2026-08-30T17:00:30.000Z'),
+        });
+        const [stored] = await transaction
+          .select({ evidenceCode: privateIntegrationTestRuns.evidenceCode })
+          .from(privateIntegrationTestRuns)
+          .where(
+            eq(
+              privateIntegrationTestRuns.id,
+              'integration_valid_authentication_contract_evidence',
+            ),
+          );
+        expect(stored?.evidenceCode).toBe(authenticationEvidenceCode);
+        throw new Error('rollback-valid-authentication-contract-evidence');
+      }),
+    ).rejects.toThrow('rollback-valid-authentication-contract-evidence');
+
+    const rejectedEvidenceCodes = [
+      {
+        id: 'integration_secret_shaped_evidence',
+        evidenceCode:
+          'fixture-v1:authentication-contract:matched:clientSecret=never-store',
+      },
+      {
+        id: 'integration_malformed_evidence',
+        evidenceCode: 'fixture-v1:authentication-contract',
+      },
+      {
+        id: 'integration_unsupported_fixture_evidence',
+        evidenceCode: 'fixture-v3:authentication-contract:matched',
+      },
+    ] as const;
+    for (const rejected of rejectedEvidenceCodes) {
+      await expectRejectionCause(
+        database()
+          .db.insert(privateIntegrationTestRuns)
+          .values({
+            id: rejected.id,
+            workspaceId: workspace,
+            projectId: project,
+            integrationId,
+            checkType: 'authentication-contract',
+            outcome: 'passed',
+            attempts: 1,
+            evidenceCode: rejected.evidenceCode,
+            evidenceDigest: `sha256:${'a'.repeat(64)}`,
+            integrationPlanVersion: 1,
+            fixtureVersion: 1,
+            checkPolicyVersion: 1,
+            runnerVersion: 1,
+            actorUserId,
+            executedAt: new Date('2026-08-30T17:00:31.000Z'),
+            completedAt: new Date('2026-08-30T17:00:31.000Z'),
+          }),
+        /private integration run evidence is unsafe/u,
+      );
+    }
+    await expect(
+      database()
+        .db.select({ id: privateIntegrationTestRuns.id })
+        .from(privateIntegrationTestRuns)
+        .where(
+          inArray(
+            privateIntegrationTestRuns.id,
+            rejectedEvidenceCodes.map(({ id }) => id),
+          ),
+        ),
+    ).resolves.toEqual([]);
     await expect(
       repository.load(workspaceId(workspaceBetaId), project),
     ).resolves.toBeNull();
@@ -5297,6 +5398,39 @@ describe.sequential('PostgreSQL foundation', () => {
       userId: actionUser.id,
       role: 'owner',
     });
+    const actionTemplateContent = {
+      workstreams: ['Integration readiness'],
+      discoveryQuestions: ['Which fictional contract is under review?'],
+      initialScope: {
+        inScope: ['Deterministic mock evidence'],
+        outOfScope: ['Live customer calls'],
+        assumptions: ['Synthetic fixtures only'],
+      },
+    } as const;
+    await database().db.insert(projectTemplates).values({
+      id: 'template_integration_action_journey',
+      workspaceId: actionWorkspace,
+      slug: 'integration-action-journey',
+      name: 'Fictional Integration Action Template',
+      description: 'Supports the real integration action regression.',
+      status: 'published',
+      draftContent: actionTemplateContent,
+      latestPublishedVersion: 1,
+      createdByUserId: actionUser.id,
+    });
+    await database()
+      .db.insert(projectTemplateVersions)
+      .values({
+        id: 'template_version_integration_action_journey',
+        workspaceId: actionWorkspace,
+        templateId: 'template_integration_action_journey',
+        versionNumber: 1,
+        name: 'Fictional Integration Action Template',
+        description: 'Supports the real integration action regression.',
+        content: actionTemplateContent,
+        publishedAt: new Date('2026-08-30T19:00:00.000Z'),
+        publishedByUserId: actionUser.id,
+      });
     await database().db.insert(implementationProjects).values({
       id: actionProject,
       workspaceId: actionWorkspace,
@@ -5304,6 +5438,7 @@ describe.sequential('PostgreSQL foundation', () => {
       slug: 'fictional-action-project',
       name: 'Fictional Action Project',
       objective: 'Exercise the actual server-action persistence journey.',
+      sourceTemplateVersionId: 'template_version_integration_action_journey',
       createdByUserId: actionUser.id,
     });
 

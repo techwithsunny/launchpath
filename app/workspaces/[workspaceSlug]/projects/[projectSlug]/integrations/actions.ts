@@ -115,7 +115,12 @@ function eventContext(
     projectId: entityId<'implementation-project'>(projectId),
     actorUserId: entityId<'user'>(actorUserId),
     auditEventId: deterministicId<'audit-event'>('audit-event', `${key}:audit`),
-    correlationId: correlationId(`integration:${key}`),
+    correlationId: correlationId(
+      deterministicId<'integration-correlation'>(
+        'integration-correlation',
+        key,
+      ),
+    ),
     occurredAt,
   };
 }
@@ -166,10 +171,8 @@ export async function saveIntegrationPlanAction(
 ): Promise<IntegrationActionState> {
   const raw = Object.fromEntries(formData);
   if (
-    Object.values(raw).some(
-      (value) =>
-        typeof value === 'string' && containsCredentialLikeValue(value),
-    )
+    typeof raw.endpoint === 'string' &&
+    containsCredentialLikeValue(raw.endpoint)
   )
     return actionError(messageFor('credential-like-value'));
   if (

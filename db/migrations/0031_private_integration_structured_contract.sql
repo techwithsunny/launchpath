@@ -228,8 +228,10 @@ BEGIN
 	FOR schema_key, schema_definition IN
 		SELECT key, value FROM jsonb_each(NEW.payload_schema -> 'properties')
 	LOOP
+		IF NOT private_integration_metadata_is_safe(schema_key || '=synthetic-value') THEN
+			RAISE EXCEPTION 'private integration metadata is unsafe';
+		END IF;
 		IF schema_key !~ '^[A-Za-z][A-Za-z0-9_-]{0,119}$'
-			OR NOT private_integration_metadata_is_safe(schema_key || '=synthetic-value')
 			OR jsonb_typeof(schema_definition) <> 'object'
 			OR (SELECT count(*) FROM jsonb_object_keys(schema_definition)) <> 1
 			OR schema_definition ->> 'type' NOT IN ('string','number','boolean')
@@ -332,8 +334,10 @@ BEGIN
 	FOR schema_key, schema_definition IN
 		SELECT key, value FROM jsonb_each(NEW.snapshot -> 'payloadSchema' -> 'properties')
 	LOOP
+		IF NOT private_integration_metadata_is_safe(schema_key || '=synthetic-value') THEN
+			RAISE EXCEPTION 'private integration plan version snapshot is unsafe';
+		END IF;
 		IF schema_key !~ '^[A-Za-z][A-Za-z0-9_-]{0,119}$'
-			OR NOT private_integration_metadata_is_safe(schema_key || '=synthetic-value')
 			OR jsonb_typeof(schema_definition) <> 'object'
 			OR (SELECT count(*) FROM jsonb_object_keys(schema_definition)) <> 1
 			OR schema_definition ->> 'type' NOT IN ('string','number','boolean')

@@ -24,7 +24,7 @@ ALTER TABLE "private_integration_test_runs" ADD CONSTRAINT "private_integration_
 CREATE INDEX "private_integration_runs_current_evidence_idx" ON "private_integration_test_runs" USING btree ("workspace_id","project_id","integration_id","integration_plan_version","fixture_version","check_policy_version","runner_version","check_type","executed_at","id");--> statement-breakpoint
 ALTER TABLE "private_integration_plans" ADD CONSTRAINT "private_integration_plans_versions_supported" CHECK ("private_integration_plans"."fixture_version" = 1 AND "private_integration_plans"."check_policy_version" = 1 AND "private_integration_plans"."runner_version" = 1 AND "private_integration_plans"."version" > 0);--> statement-breakpoint
 ALTER TABLE "private_integration_test_runs" ADD CONSTRAINT "private_integration_runs_attempts_exact" CHECK (("private_integration_test_runs"."check_type" = 'retry' AND "private_integration_test_runs"."attempts" BETWEEN 2 AND 3) OR ("private_integration_test_runs"."check_type" = 'duplicate-delivery' AND "private_integration_test_runs"."attempts" = 2) OR ("private_integration_test_runs"."check_type" NOT IN ('retry','duplicate-delivery') AND "private_integration_test_runs"."attempts" = 1));--> statement-breakpoint
-ALTER TABLE "private_integration_test_runs" ADD CONSTRAINT "private_integration_runs_evidence_code_safe" CHECK ("private_integration_test_runs"."evidence_code" ~ '^fixture-v[1-9][0-9]*:(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$');
+ALTER TABLE "private_integration_test_runs" ADD CONSTRAINT "private_integration_runs_evidence_code_safe" CHECK ("private_integration_test_runs"."evidence_code" ~ '^fixture-v(1|2):(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$');
 --> statement-breakpoint
 CREATE OR REPLACE FUNCTION enforce_private_integration_plan_version_boundary()
 RETURNS trigger
@@ -152,7 +152,22 @@ BEGIN
 	) THEN
 		RAISE EXCEPTION 'private integration run pins do not match an immutable scoped plan version';
 	END IF;
-	IF NOT private_integration_metadata_is_safe(NEW.evidence_code) THEN
+	IF NEW.fixture_version NOT IN (1,2)
+		OR NEW.check_type NOT IN (
+			'connectivity','authentication-contract','schema','happy-path',
+			'malformed-payload','timeout','retry','duplicate-delivery',
+			'rate-limit','signature-failure'
+		)
+		OR NEW.outcome NOT IN ('passed','failed')
+		OR NEW.evidence_code <> (
+			'fixture-v' || NEW.fixture_version::text || ':' || NEW.check_type || ':' ||
+			CASE NEW.outcome
+				WHEN 'passed' THEN 'matched'
+				WHEN 'failed' THEN 'mismatch'
+				ELSE 'invalid'
+			END
+		)
+	THEN
 		RAISE EXCEPTION 'private integration run evidence is unsafe';
 	END IF;
 	RETURN NEW;

@@ -2705,7 +2705,7 @@ export const privateIntegrationTestRuns = pgTable(
     ),
     check(
       'private_integration_runs_evidence_code_safe',
-      sql`${table.evidenceCode} ~ '^fixture-v[1-9][0-9]*:(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$'`,
+      sql`${table.evidenceCode} ~ '^fixture-v(1|2):(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$'`,
     ),
     check(
       'private_integration_runs_digest_sha256',
