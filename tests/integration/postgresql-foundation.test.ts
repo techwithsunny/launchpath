@@ -3781,7 +3781,7 @@ describe.sequential('PostgreSQL foundation', () => {
       id: malformedSchemaId,
       workspaceId: workspace,
       projectId: project,
-      key: 'organisation',
+      key: 'synthetic_malformed_policy',
       name: 'Malformed synthetic policy fixture',
       versionNumber: 99,
       status: 'draft',
@@ -3793,8 +3793,8 @@ describe.sequential('PostgreSQL foundation', () => {
         workspaceId: workspace,
         projectId: project,
         targetObjectId: malformedSchemaId,
-        key: 'external_id',
-        label: 'External ID',
+        key: 'synthetic_external_id',
+        label: 'Synthetic external ID',
         dataType: 'text',
         required: true,
         validationPolicy: {
@@ -3830,9 +3830,9 @@ describe.sequential('PostgreSQL foundation', () => {
         workspaceId: workspace,
         projectId: project,
         mappingSetId: malformedMappingId,
-        targetFieldKey: 'external_id',
+        targetFieldKey: 'synthetic_external_id',
         ruleKind: 'copy',
-        configuration: { source: 'source_id' },
+        configuration: { source: 'synthetic_source_id' },
         sortOrder: 1,
       });
     await expect(
@@ -3845,7 +3845,7 @@ describe.sequential('PostgreSQL foundation', () => {
         occurredAt: isoTimestamp('2026-08-30T15:07:30.000Z'),
         mappingSetId: entityId<'mapping-set'>(malformedMappingId),
         expectedVersion: 1,
-        sourceFields: ['source_id'],
+        sourceFields: ['synthetic_source_id'],
       }),
     ).resolves.toEqual({ ok: true });
     await expect(
