@@ -1723,6 +1723,20 @@ export const targetFields = pgTable(
     dataType: targetFieldType('data_type').notNull(),
     required: boolean('required').notNull().default(false),
     referenceObjectKey: varchar('reference_object_key', { length: 80 }),
+    validationPolicy: jsonb('validation_policy')
+      .$type<{
+        version: 1;
+        unique: boolean;
+        relationshipRequiredField: string | null;
+        notEqualField: string | null;
+      }>()
+      .notNull()
+      .default({
+        version: 1,
+        unique: false,
+        relationshipRequiredField: null,
+        notEqualField: null,
+      }),
     sortOrder: integer('sort_order').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -2015,10 +2029,26 @@ export const validationRuns = pgTable(
     workspaceId: identifier('workspace_id').notNull(),
     projectId: identifier('project_id').notNull(),
     mappingSetId: identifier('mapping_set_id').notNull(),
+    dataUploadId: identifier('data_upload_id'),
+    uploadChecksum: varchar('upload_checksum', { length: 80 }),
+    uploadRecordVersion: integer('upload_record_version'),
+    targetObjectId: identifier('target_object_id'),
+    targetSchemaVersion: integer('target_schema_version'),
+    targetSchemaRecordVersion: integer('target_schema_record_version'),
+    mappingSetVersion: integer('mapping_set_version'),
+    mappingRecordVersion: integer('mapping_record_version'),
+    transformPolicyVersion: integer('transform_policy_version'),
+    validationPolicyVersion: integer('validation_policy_version'),
     validatorVersion: integer('validator_version').notNull(),
+    configuredLimits: jsonb('configured_limits'),
+    actorUserId: identifier('actor_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     inputRows: integer('input_rows').notNull(),
     durationMs: integer('duration_ms').notNull(),
     executedAt: occurredAt('executed_at').notNull(),
+    completedAt: occurredAt('completed_at'),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
   (table) => [
@@ -2031,9 +2061,33 @@ export const validationRuns = pgTable(
         mappingSets.id,
       ],
     }).onDelete('restrict'),
+    foreignKey({
+      name: 'validation_runs_workspace_project_upload_fk',
+      columns: [table.workspaceId, table.projectId, table.dataUploadId],
+      foreignColumns: [
+        dataUploads.workspaceId,
+        dataUploads.projectId,
+        dataUploads.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'validation_runs_workspace_project_target_fk',
+      columns: [table.workspaceId, table.projectId, table.targetObjectId],
+      foreignColumns: [
+        targetObjects.workspaceId,
+        targetObjects.projectId,
+        targetObjects.id,
+      ],
+    }).onDelete('restrict'),
     unique('validation_runs_workspace_project_id_unique').on(
       table.workspaceId,
       table.projectId,
+      table.id,
+    ),
+    index('validation_runs_workspace_project_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.executedAt,
       table.id,
     ),
     check(
@@ -2047,6 +2101,22 @@ export const validationRuns = pgTable(
     check(
       'validation_runs_duration_non_negative',
       sql`${table.durationMs} >= 0`,
+    ),
+    check(
+      'validation_runs_private_lineage_complete',
+      sql`${table.actorUserId} is null or (${table.dataUploadId} is not null and ${table.uploadChecksum} is not null and ${table.uploadRecordVersion} > 0 and ${table.targetObjectId} is not null and ${table.targetSchemaVersion} > 0 and ${table.targetSchemaRecordVersion} > 0 and ${table.mappingSetVersion} > 0 and ${table.mappingRecordVersion} > 0 and ${table.transformPolicyVersion} > 0 and ${table.validationPolicyVersion} > 0 and ${table.configuredLimits} is not null and ${table.completedAt} is not null and ${table.evidenceDigest} is not null)`,
+    ),
+    check(
+      'validation_runs_upload_checksum_sha256',
+      sql`${table.uploadChecksum} is null or ${table.uploadChecksum} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'validation_runs_evidence_digest_sha256',
+      sql`${table.evidenceDigest} is null or ${table.evidenceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'validation_runs_completed_after_start',
+      sql`${table.completedAt} is null or ${table.completedAt} >= ${table.executedAt}`,
     ),
   ],
 );
@@ -2082,7 +2152,7 @@ export const validationRules = pgTable(
     ),
     check(
       'validation_rules_kind_supported',
-      sql`${table.ruleKind} IN ('required','type','format','enum','uniqueness','reference','relationship','business-rule')`,
+      sql`${table.ruleKind} IN ('required','type','format','enum','uniqueness','reference','relationship','business-rule','transform')`,
     ),
   ],
 );
@@ -2134,6 +2204,14 @@ export const validationIssues = pgTable(
       table.severity,
       table.disposition,
     ),
+    index('validation_issues_scoped_run_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.validationRunId,
+      table.rowNumber,
+      table.fieldKey,
+      table.id,
+    ),
     check('validation_issues_row_positive', sql`${table.rowNumber} > 0`),
   ],
 );
@@ -2155,6 +2233,9 @@ export const migrationPreviews = pgTable(
     skippedRows: integer('skipped_rows').notNull(),
     duplicateRows: integer('duplicate_rows').notNull(),
     warningRows: integer('warning_rows').notNull(),
+    exceptionRows: integer('exception_rows').notNull().default(0),
+    blockingIssueRows: integer('blocking_issue_rows').notNull().default(0),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }),
     exceptions: jsonb('exceptions').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -2173,6 +2254,17 @@ export const migrationPreviews = pgTable(
       table.projectId,
       table.id,
     ),
+    unique('migration_previews_scoped_run_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+      table.validationRunId,
+    ),
+    unique('migration_previews_validation_run_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.validationRunId,
+    ),
     check(
       'migration_previews_reconciled',
       sql`${table.inputRows} = ${table.acceptedRows} + ${table.rejectedRows} + ${table.skippedRows}`,
@@ -2183,7 +2275,15 @@ export const migrationPreviews = pgTable(
     ),
     check(
       'migration_previews_counts_non_negative',
-      sql`${table.inputRows} >= 0 AND ${table.acceptedRows} >= 0 AND ${table.rejectedRows} >= 0 AND ${table.skippedRows} >= 0 AND ${table.duplicateRows} >= 0 AND ${table.warningRows} >= 0`,
+      sql`${table.inputRows} >= 0 AND ${table.acceptedRows} >= 0 AND ${table.rejectedRows} >= 0 AND ${table.skippedRows} >= 0 AND ${table.duplicateRows} >= 0 AND ${table.warningRows} >= 0 AND ${table.exceptionRows} >= 0 AND ${table.blockingIssueRows} >= 0`,
+    ),
+    check(
+      'migration_previews_annotations_bounded',
+      sql`${table.duplicateRows} <= ${table.inputRows} AND ${table.warningRows} <= ${table.inputRows} AND ${table.exceptionRows} <= ${table.inputRows} AND ${table.blockingIssueRows} <= ${table.rejectedRows}`,
+    ),
+    check(
+      'migration_previews_evidence_digest_sha256',
+      sql`${table.evidenceDigest} is null or ${table.evidenceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
     ),
   ],
 );
@@ -2195,10 +2295,18 @@ export const migrationPreviewDecisions = pgTable(
     workspaceId: identifier('workspace_id').notNull(),
     projectId: identifier('project_id').notNull(),
     previewId: identifier('preview_id').notNull(),
+    validationRunId: identifier('validation_run_id'),
     outcome: approvalOutcome('outcome').notNull(),
+    actorUserId: identifier('actor_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     actorRole: varchar('actor_role', { length: 80 }).notNull(),
     statement: text('statement').notNull(),
     decidedAt: occurredAt('decided_at').notNull(),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }),
+    eligibleForSimulatedImport: boolean('eligible_for_simulated_import')
+      .notNull()
+      .default(false),
     evidence: jsonb('evidence').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -2212,7 +2320,47 @@ export const migrationPreviewDecisions = pgTable(
         migrationPreviews.id,
       ],
     }).onDelete('restrict'),
+    foreignKey({
+      name: 'migration_preview_decisions_scoped_validation_fk',
+      columns: [table.workspaceId, table.projectId, table.validationRunId],
+      foreignColumns: [
+        validationRuns.workspaceId,
+        validationRuns.projectId,
+        validationRuns.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'migration_preview_decisions_preview_run_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.previewId,
+        table.validationRunId,
+      ],
+      foreignColumns: [
+        migrationPreviews.workspaceId,
+        migrationPreviews.projectId,
+        migrationPreviews.id,
+        migrationPreviews.validationRunId,
+      ],
+    }).onDelete('restrict'),
     unique('migration_preview_decisions_preview_unique').on(table.previewId),
+    check(
+      'migration_preview_decisions_statement_not_empty',
+      sql`length(btrim(${table.statement})) >= 12`,
+    ),
+    check(
+      'migration_preview_decisions_eligibility_approved_only',
+      sql`${table.eligibleForSimulatedImport} = false or ${table.outcome} = 'approved'`,
+    ),
+    check(
+      'migration_preview_decisions_evidence_digest_sha256',
+      sql`${table.evidenceDigest} is null or ${table.evidenceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'migration_preview_decisions_private_lineage_pair',
+      sql`(${table.validationRunId} is null and ${table.actorUserId} is null and ${table.evidenceDigest} is null) or (${table.validationRunId} is not null and ${table.actorUserId} is not null and ${table.evidenceDigest} is not null)`,
+    ),
   ],
 );
 

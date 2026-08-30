@@ -165,6 +165,14 @@ function parseFields(value: string): readonly TargetFieldDefinition[] | null {
           dataType: z.enum(fieldTypes),
           required: z.boolean(),
           referenceObjectKey: z.enum(targetObjectKeys).nullable(),
+          validationPolicy: z
+            .object({
+              version: z.literal(1),
+              unique: z.boolean(),
+              relationshipRequiredField: z.string().max(80).nullable(),
+              notEqualField: z.string().max(80).nullable(),
+            })
+            .optional(),
         }),
       )
       .max(100)
@@ -181,7 +189,7 @@ const schemaMutationInput = context.extend({
   schemaId: z.string().min(1),
   expectedVersion: z.coerce.number().int().positive(),
   name: z.string().trim().min(2).max(160).optional(),
-  fields: z.string().max(30_000).optional(),
+  fields: z.string().max(80_000).optional(),
   intent: z.enum(['save', 'publish', 'clone']),
 });
 

@@ -452,6 +452,152 @@
   border-radius: var(--radius-medium);
 }
 
+/* Authenticated immutable validation and reconciliation room */
+.validation-workbench,
+.validation-run-list {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.validation-workbench {
+  margin-top: var(--space-8);
+}
+
+.validation-workbench .mapping-create-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+
+.validation-run-card {
+  overflow: clip;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--surface-strong);
+  box-shadow: var(--shadow-raised);
+}
+
+.validation-run-card > header {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-bottom: 1px solid var(--line);
+}
+
+.validation-run-card > header span {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.validation-run-card > header h3 {
+  margin: var(--space-1) 0 0;
+}
+
+.validation-run-card > header > strong {
+  text-transform: capitalize;
+}
+
+.reconciliation-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  margin: var(--space-5);
+  background: var(--line);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  overflow: clip;
+}
+
+.reconciliation-strip > div {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  background: var(--surface);
+}
+
+.reconciliation-strip span,
+.validation-annotations {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.reconciliation-strip strong {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.validation-annotations {
+  margin: 0 var(--space-5) var(--space-5);
+}
+
+.validation-issue-list {
+  margin: 0 var(--space-5) var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--surface);
+}
+
+.validation-issue-list summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.validation-issue-list ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.validation-issue-list li {
+  display: grid;
+  grid-template-columns: minmax(9rem, 0.6fr) 1fr minmax(8rem, 0.5fr);
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.validation-decision-form,
+.validation-decision {
+  margin: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--decision);
+  border-radius: var(--radius-small);
+  background: var(--decision-soft);
+}
+
+.validation-decision-form textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.validation-decision-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.validation-decision[data-outcome='approved'] {
+  border-left-color: var(--ready);
+  background: var(--ready-soft);
+}
+
+.validation-decision[data-outcome='rejected'] {
+  border-left-color: var(--blocked);
+  background: var(--blocked-soft);
+}
+
+.validation-decision p {
+  margin-block: var(--space-2);
+}
+
 @media (max-width: 720px) {
   .data-next-step,
   .mapping-safety-note,
@@ -468,6 +614,12 @@
   .mapping-field-row,
   .mapping-pair-row,
   .mapping-source-list > div {
+    grid-template-columns: 1fr;
+  }
+
+  .validation-workbench .mapping-create-form,
+  .reconciliation-strip,
+  .validation-issue-list li {
     grid-template-columns: 1fr;
   }
 

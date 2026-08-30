@@ -34,10 +34,15 @@ import {
   DEFAULT_PRIVATE_CSV_LIMITS,
   DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
 } from '../../domain/private-csv-upload';
+import {
+  DEFAULT_PRIVATE_VALIDATION_LIMITS,
+  runPrivateValidation,
+} from '../../domain/private-validation';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
 import { PostgresPrivateMappingRepository } from '../../db/repositories/private-mapping-repository';
+import { PostgresPrivateValidationRepository } from '../../db/repositories/private-validation-repository';
 import { PostgresPrivateUploadRepository } from '../../db/repositories/private-upload-repository';
 import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
@@ -59,6 +64,8 @@ import {
   implementationProjects,
   mappingRules,
   mappingSets,
+  migrationPreviewDecisions,
+  migrationPreviews,
   processStepRevisions,
   processSteps,
   projectTemplateVersions,
@@ -73,11 +80,15 @@ import {
   targetObjects,
   tasks,
   users,
+  validationIssues,
+  validationRuns,
   workspaceAccessEvents,
   workspaceMemberships,
   workspaces,
 } from '../../db/schema';
 import { CorpusIngestionService } from '../../modules/copilot/corpus-ingestion';
+import { privateValidationEvidenceDigest } from '../../modules/data-migration/private-validation-digest';
+import { decodePrivateValidationHistoryCursor } from '../../modules/data-migration/private-validation-repository';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from '../../db/seeds/juniper-data-migration';
@@ -2932,6 +2943,12 @@ describe.sequential('PostgreSQL foundation', () => {
             dataType: 'text',
             required: true,
             referenceObjectKey: null,
+            validationPolicy: {
+              version: 1,
+              unique: true,
+              relationshipRequiredField: null,
+              notEqualField: null,
+            },
           },
           {
             key: 'name',
@@ -3123,7 +3140,16 @@ describe.sequential('PostgreSQL foundation', () => {
 
     const loaded = await repository.load(workspace, project);
     expect(loaded?.schemas).toContainEqual(
-      expect.objectContaining({ id: schemaId, status: 'published' }),
+      expect.objectContaining({
+        id: schemaId,
+        status: 'published',
+        fields: expect.arrayContaining([
+          expect.objectContaining({
+            key: 'external_id',
+            validationPolicy: expect.objectContaining({ unique: true }),
+          }),
+        ]),
+      }),
     );
     expect(loaded?.mappings).toContainEqual(
       expect.objectContaining({
@@ -3559,6 +3585,673 @@ describe.sequential('PostgreSQL foundation', () => {
       );
     expect(publishedContacts).toHaveLength(1);
     expect(publishedContacts[0]?.versionNumber).toBe(2);
+  });
+
+  it('persists workspace-scoped immutable validation, reconciliation, and exact preview decisions atomically', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    const [privateProject] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, 'private_project_atlas'));
+    if (!owner || !ownedWorkspace || !privateProject)
+      throw new Error('Missing fictional private validation context.');
+    const workspace = workspaceId(ownedWorkspace.id);
+    const project = entityId<'implementation-project'>(privateProject.id);
+    const actor = entityId<'user'>(owner.id);
+    const sourceId = 'validation_source_synthetic';
+    const uploadId = entityId<'data-upload'>('validation_upload_synthetic');
+    const schemaId = entityId<'target-object'>('validation_schema_deal_v1');
+    const mappingId = entityId<'mapping-set'>('validation_mapping_deal_v1');
+    const checksum = `sha256:${'7'.repeat(64)}`;
+    await database().db.insert(dataSources).values({
+      id: sourceId,
+      workspaceId: workspace,
+      projectId: project,
+      name: 'Fictional validation source',
+      format: 'csv',
+      isSynthetic: true,
+    });
+    await database()
+      .db.insert(dataUploads)
+      .values({
+        id: uploadId,
+        workspaceId: workspace,
+        projectId: project,
+        dataSourceId: sourceId,
+        createdByUserId: actor,
+        safeFilename: 'Synthetic-Validation.csv',
+        storageKey: `upl_${'7'.repeat(32)}`,
+        mimeType: 'text/csv',
+        byteSize: 96,
+        rowCount: 2,
+        columnCount: 2,
+        checksum,
+        expiresAt: new Date('2030-08-30T16:00:00.000Z'),
+        grantExpiresAt: new Date('2026-08-30T15:05:00.000Z'),
+        syntheticDataDeclared: true,
+        processingAuthorityDeclared: true,
+        status: 'validated',
+        lifecycleOutcome: 'validated',
+        validatedAt: new Date('2026-08-30T15:00:00.000Z'),
+        createdAt: new Date('2026-08-30T15:00:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:00:00.000Z'),
+      });
+    await database()
+      .db.insert(targetObjects)
+      .values({
+        id: schemaId,
+        workspaceId: workspace,
+        projectId: project,
+        key: 'deal',
+        name: 'Fictional deal validation contract',
+        versionNumber: 1,
+        status: 'draft',
+        createdAt: new Date('2026-08-30T15:01:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:01:00.000Z'),
+      });
+    await database()
+      .db.insert(targetFields)
+      .values([
+        {
+          id: 'validation_field_external_id',
+          workspaceId: workspace,
+          projectId: project,
+          targetObjectId: schemaId,
+          key: 'external_id',
+          label: 'External ID',
+          dataType: 'text',
+          required: true,
+          validationPolicy: {
+            version: 1,
+            unique: true,
+            relationshipRequiredField: null,
+            notEqualField: null,
+          },
+          sortOrder: 1,
+        },
+        {
+          id: 'validation_field_amount',
+          workspaceId: workspace,
+          projectId: project,
+          targetObjectId: schemaId,
+          key: 'amount',
+          label: 'Amount',
+          dataType: 'decimal',
+          required: true,
+          sortOrder: 2,
+        },
+      ]);
+    await database()
+      .db.update(targetObjects)
+      .set({
+        status: 'published',
+        publishedAt: new Date('2026-08-30T15:01:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:01:00.000Z'),
+      })
+      .where(eq(targetObjects.id, schemaId));
+    await database()
+      .db.insert(mappingSets)
+      .values({
+        id: mappingId,
+        workspaceId: workspace,
+        projectId: project,
+        targetObjectId: schemaId,
+        dataUploadId: uploadId,
+        uploadChecksum: checksum,
+        name: 'Fictional deal mapping',
+        versionNumber: 1,
+        status: 'draft',
+        createdAt: new Date('2026-08-30T15:02:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:02:00.000Z'),
+      });
+    await database()
+      .db.insert(mappingRules)
+      .values([
+        {
+          id: 'validation_mapping_external_id',
+          workspaceId: workspace,
+          projectId: project,
+          mappingSetId: mappingId,
+          targetFieldKey: 'external_id',
+          ruleKind: 'copy',
+          configuration: { source: 'source_id' },
+          sortOrder: 1,
+        },
+        {
+          id: 'validation_mapping_amount',
+          workspaceId: workspace,
+          projectId: project,
+          mappingSetId: mappingId,
+          targetFieldKey: 'amount',
+          ruleKind: 'copy',
+          configuration: { source: 'source_amount' },
+          sortOrder: 2,
+        },
+      ]);
+    await database()
+      .db.update(mappingSets)
+      .set({
+        status: 'published',
+        publishedAt: new Date('2026-08-30T15:02:00.000Z'),
+        updatedAt: new Date('2026-08-30T15:02:00.000Z'),
+      })
+      .where(eq(mappingSets.id, mappingId));
+    const repository = new PostgresPrivateValidationRepository(database().db);
+    const source = await repository.loadRunSource(
+      workspace,
+      project,
+      mappingId,
+      1,
+      DEFAULT_PRIVATE_VALIDATION_LIMITS,
+    );
+    if (source === null) throw new Error('Expected exact validation source.');
+    expect(source.schema.fields).toContainEqual(
+      expect.objectContaining({
+        key: 'external_id',
+        validationPolicy: expect.objectContaining({ unique: true }),
+      }),
+    );
+    const malformedSchemaId = 'validation_schema_malformed_policy';
+    const malformedMappingId = 'validation_mapping_malformed_policy';
+    await database().db.insert(targetObjects).values({
+      id: malformedSchemaId,
+      workspaceId: workspace,
+      projectId: project,
+      key: 'organisation',
+      name: 'Malformed synthetic policy fixture',
+      versionNumber: 99,
+      status: 'draft',
+    });
+    await database()
+      .db.insert(targetFields)
+      .values({
+        id: 'validation_field_malformed_policy',
+        workspaceId: workspace,
+        projectId: project,
+        targetObjectId: malformedSchemaId,
+        key: 'external_id',
+        label: 'External ID',
+        dataType: 'text',
+        required: true,
+        validationPolicy: {
+          version: 2,
+          unique: 'yes',
+        } as never,
+        sortOrder: 1,
+      });
+    await database()
+      .db.update(targetObjects)
+      .set({
+        status: 'published',
+        publishedAt: new Date('2026-08-30T15:07:00.000Z'),
+      })
+      .where(eq(targetObjects.id, malformedSchemaId));
+    await database().db.insert(mappingSets).values({
+      id: malformedMappingId,
+      workspaceId: workspace,
+      projectId: project,
+      targetObjectId: malformedSchemaId,
+      dataUploadId: uploadId,
+      uploadChecksum: checksum,
+      name: 'Malformed policy mapping fixture',
+      versionNumber: 1,
+      status: 'draft',
+    });
+    await database()
+      .db.insert(mappingRules)
+      .values({
+        id: 'validation_mapping_rule_malformed_policy',
+        workspaceId: workspace,
+        projectId: project,
+        mappingSetId: malformedMappingId,
+        targetFieldKey: 'external_id',
+        ruleKind: 'copy',
+        configuration: { source: 'source_id' },
+        sortOrder: 1,
+      });
+    await database()
+      .db.update(mappingSets)
+      .set({
+        status: 'published',
+        publishedAt: new Date('2026-08-30T15:07:30.000Z'),
+      })
+      .where(eq(mappingSets.id, malformedMappingId));
+    await expect(
+      repository.loadRunSource(
+        workspace,
+        project,
+        entityId<'mapping-set'>(malformedMappingId),
+        1,
+        DEFAULT_PRIVATE_VALIDATION_LIMITS,
+      ),
+    ).resolves.toBeNull();
+    await expectRejectionCause(
+      database()
+        .db.insert(validationRuns)
+        .values({
+          id: 'private_validation_incomplete_direct_insert',
+          workspaceId: workspace,
+          projectId: project,
+          mappingSetId: mappingId,
+          validatorVersion: 1,
+          inputRows: 2,
+          durationMs: 0,
+          executedAt: new Date('2026-08-30T15:08:00.000Z'),
+        }),
+      /private validation run lineage and bounded policy pins are required/u,
+    );
+    const directRunBase = {
+      workspaceId: workspace,
+      projectId: project,
+      mappingSetId: mappingId,
+      dataUploadId: uploadId,
+      uploadChecksum: checksum,
+      uploadRecordVersion: 1,
+      targetObjectId: schemaId,
+      targetSchemaVersion: 1,
+      targetSchemaRecordVersion: 1,
+      mappingSetVersion: 1,
+      mappingRecordVersion: 1,
+      transformPolicyVersion: 1,
+      validationPolicyVersion: 1,
+      validatorVersion: 1,
+      actorUserId: actor,
+      inputRows: 2,
+      durationMs: 0,
+      executedAt: new Date('2026-08-30T15:08:10.000Z'),
+      completedAt: new Date('2026-08-30T15:08:10.000Z'),
+      evidenceDigest: `sha256:${'6'.repeat(64)}`,
+    } as const;
+    const lowerValidLimits = {
+      maxBytes: 1_024,
+      maxRows: 2,
+      maxColumns: 2,
+      maxRules: 100,
+      maxIssues: 500,
+      previewIssues: 10,
+      maxCellCharacters: 512,
+    };
+    await expect(
+      database()
+        .db.insert(validationRuns)
+        .values({
+          ...directRunBase,
+          id: 'private_validation_lower_valid_limits',
+          configuredLimits: lowerValidLimits,
+        }),
+    ).resolves.toBeDefined();
+    const invalidLimitCases = [
+      {
+        id: 'missing-key',
+        configuredLimits: {
+          maxBytes: 1_024,
+          maxRows: 2,
+          maxColumns: 2,
+          maxRules: 100,
+          maxIssues: 500,
+          previewIssues: 10,
+        },
+      },
+      {
+        id: 'out-of-range',
+        configuredLimits: { ...lowerValidLimits, maxRows: 20_001 },
+      },
+      {
+        id: 'bytes-out-of-range',
+        configuredLimits: { ...lowerValidLimits, maxBytes: 5_242_881 },
+      },
+      {
+        id: 'columns-out-of-range',
+        configuredLimits: { ...lowerValidLimits, maxColumns: 0 },
+      },
+      {
+        id: 'input-over-limit',
+        configuredLimits: { ...lowerValidLimits, maxRows: 1 },
+      },
+      {
+        id: 'fractional',
+        configuredLimits: { ...lowerValidLimits, maxRules: 1.5 },
+      },
+      {
+        id: 'extra-key',
+        configuredLimits: { ...lowerValidLimits, unexpected: 1 },
+      },
+      {
+        id: 'wrong-type',
+        configuredLimits: { ...lowerValidLimits, maxCellCharacters: '512' },
+      },
+    ] as const;
+    for (const invalid of invalidLimitCases)
+      await expectRejectionCause(
+        database()
+          .db.insert(validationRuns)
+          .values({
+            ...directRunBase,
+            id: `private_validation_invalid_limits_${invalid.id}`,
+            configuredLimits: invalid.configuredLimits,
+          }),
+        /private validation configured limits are invalid/u,
+      );
+    const makeEvidence = (badAmount: boolean) => {
+      const evidence = runPrivateValidation({
+        pins: source.pins,
+        objectKey: source.mapping.targetObjectKey,
+        fields: source.schema.fields,
+        mappingRules: source.mapping.rules,
+        sourceRows: [
+          { source_id: 'DEAL-SYNTH-001', source_amount: '125.50' },
+          {
+            source_id: 'DEAL-SYNTH-002',
+            source_amount: badAmount ? 'not-decimal' : '75.25',
+          },
+        ],
+      });
+      if (!evidence.ok) throw new Error(evidence.error.message);
+      return evidence.value;
+    };
+    const persist = async (
+      suffix: string,
+      evidence: ReturnType<typeof makeEvidence>,
+      occurredAt: string,
+    ) => {
+      const runId = entityId<'validation-run'>(`private_validation_${suffix}`);
+      const previewId = entityId<'migration-preview'>(
+        `private_preview_${suffix}`,
+      );
+      const timestamp = isoTimestamp(occurredAt);
+      const digest = privateValidationEvidenceDigest({
+        evidence,
+        actorUserId: actor,
+        startedAt: timestamp,
+        completedAt: timestamp,
+      });
+      const result = await repository.persistRun({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          `private_validation_${suffix}_audit`,
+        ),
+        correlationId: correlationId(`private-validation-${suffix}`),
+        occurredAt: timestamp,
+        validationRunId: runId,
+        migrationPreviewId: previewId,
+        evidence,
+        evidenceDigest: digest,
+        startedAt: timestamp,
+        completedAt: timestamp,
+        durationMs: 0,
+      });
+      expect(result).toEqual({ ok: true });
+      return { runId, previewId, digest };
+    };
+    const invalidEvidence = makeEvidence(false);
+    const invalidTimestamp = isoTimestamp('2026-08-30T15:09:00.000Z');
+    const inconsistentEvidence = {
+      ...invalidEvidence,
+      issueCounts: { ...invalidEvidence.issueCounts, blocker: 99 },
+    };
+    await expect(
+      repository.persistRun({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_invalid_audit',
+        ),
+        correlationId: correlationId('private-validation-invalid'),
+        occurredAt: invalidTimestamp,
+        validationRunId: entityId<'validation-run'>(
+          'private_validation_invalid',
+        ),
+        migrationPreviewId: entityId<'migration-preview'>(
+          'private_preview_invalid',
+        ),
+        evidence: inconsistentEvidence,
+        evidenceDigest: privateValidationEvidenceDigest({
+          evidence: inconsistentEvidence,
+          actorUserId: actor,
+          startedAt: invalidTimestamp,
+          completedAt: invalidTimestamp,
+        }),
+        startedAt: invalidTimestamp,
+        completedAt: invalidTimestamp,
+        durationMs: 0,
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'invalid-evidence' });
+    const blocked = await persist(
+      'blocked',
+      makeEvidence(true),
+      '2026-08-30T15:10:00.000Z',
+    );
+    await expect(
+      repository.decidePreview({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_blocked_approval_audit',
+        ),
+        correlationId: correlationId('private-validation-blocked-approval'),
+        occurredAt: isoTimestamp('2026-08-30T15:11:00.000Z'),
+        decisionId: entityId<'migration-preview-decision'>(
+          'private_validation_blocked_approval',
+        ),
+        previewId: blocked.previewId,
+        outcome: 'approved',
+        statement: 'Attempt to approve blocked synthetic evidence.',
+        actorRole: 'owner',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'blocking-issues' });
+    await expectRejectionCause(
+      database()
+        .db.insert(migrationPreviewDecisions)
+        .values({
+          id: 'private_validation_blocked_direct_approval',
+          workspaceId: workspace,
+          projectId: project,
+          previewId: blocked.previewId,
+          validationRunId: blocked.runId,
+          outcome: 'approved',
+          actorUserId: actor,
+          actorRole: 'owner',
+          statement: 'Direct blocking approval must fail closed.',
+          decidedAt: new Date('2026-08-30T15:11:30.000Z'),
+          evidenceDigest: blocked.digest,
+          eligibleForSimulatedImport: true,
+          evidence: {},
+        }),
+      /private preview with blocking evidence cannot be approved/u,
+    );
+    await expect(
+      repository.decidePreview({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_blocked_rejected_audit',
+        ),
+        correlationId: correlationId('private-validation-blocked-rejected'),
+        occurredAt: isoTimestamp('2026-08-30T15:12:00.000Z'),
+        decisionId: entityId<'migration-preview-decision'>(
+          'private_validation_blocked_rejected',
+        ),
+        previewId: blocked.previewId,
+        outcome: 'rejected',
+        statement: 'Reject this exact blocked synthetic preview.',
+        actorRole: 'owner',
+      }),
+    ).resolves.toEqual({ ok: true });
+    const clear = await persist(
+      'clear',
+      makeEvidence(false),
+      '2026-08-30T15:13:00.000Z',
+    );
+    await expect(
+      repository.decidePreview({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_clear_approved_audit',
+        ),
+        correlationId: correlationId('private-validation-clear-approved'),
+        occurredAt: isoTimestamp('2026-08-30T15:14:00.000Z'),
+        decisionId: entityId<'migration-preview-decision'>(
+          'private_validation_clear_approved',
+        ),
+        previewId: clear.previewId,
+        outcome: 'approved',
+        statement: 'Approve this exact balanced synthetic preview only.',
+        actorRole: 'owner',
+      }),
+    ).resolves.toEqual({ ok: true });
+    const loaded = await repository.load(workspace, project);
+    expect(loaded?.runs).toHaveLength(2);
+    expect(loaded?.runs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: clear.runId,
+          decision: expect.objectContaining({
+            outcome: 'approved',
+            eligibleForSimulatedImport: true,
+          }),
+        }),
+        expect.objectContaining({
+          id: blocked.runId,
+          decision: expect.objectContaining({ outcome: 'rejected' }),
+        }),
+      ]),
+    );
+    expect(JSON.stringify(loaded)).not.toContain('not-decimal');
+    await expectRejectionCause(
+      database()
+        .db.insert(migrationPreviewDecisions)
+        .values({
+          id: 'private_validation_missing_lineage',
+          workspaceId: workspace,
+          projectId: project,
+          previewId: clear.previewId,
+          outcome: 'rejected',
+          actorRole: 'owner',
+          statement: 'Missing private lineage must fail closed.',
+          decidedAt: new Date('2026-08-30T15:15:00.000Z'),
+          evidence: {},
+        }),
+      /private preview decision lineage is required/u,
+    );
+    await expectRejectionCause(
+      database()
+        .db.insert(migrationPreviewDecisions)
+        .values({
+          id: 'private_validation_mismatched_lineage',
+          workspaceId: workspace,
+          projectId: project,
+          previewId: clear.previewId,
+          validationRunId: blocked.runId,
+          outcome: 'rejected',
+          actorUserId: actor,
+          actorRole: 'owner',
+          statement: 'Mismatched private lineage must fail closed.',
+          decidedAt: new Date('2026-08-30T15:16:00.000Z'),
+          evidenceDigest: blocked.digest,
+          evidence: {},
+        }),
+      /private preview decision lineage does not match/u,
+    );
+    await expect(
+      repository.load(workspaceId(workspaceAlphaId), project),
+    ).resolves.toBeNull();
+    await expectRejectionCause(
+      database()
+        .db.update(validationRuns)
+        .set({ durationMs: 999 })
+        .where(eq(validationRuns.id, clear.runId)),
+      /validation and reconciliation evidence is immutable/u,
+    );
+    await expectRejectionCause(
+      database()
+        .db.update(migrationPreviewDecisions)
+        .set({ statement: 'Attempted immutable rewrite.' })
+        .where(eq(migrationPreviewDecisions.previewId, clear.previewId)),
+      /validation and reconciliation evidence is immutable/u,
+    );
+    const [preview] = await database()
+      .db.select()
+      .from(migrationPreviews)
+      .where(eq(migrationPreviews.id, clear.previewId));
+    expect(preview).toMatchObject({
+      inputRows: 2,
+      acceptedRows: 2,
+      rejectedRows: 0,
+      skippedRows: 0,
+      blockingIssueRows: 0,
+    });
+    const storedIssues = await database()
+      .db.select()
+      .from(validationIssues)
+      .where(eq(validationIssues.validationRunId, blocked.runId));
+    expect(storedIssues).not.toHaveLength(0);
+    expect(
+      storedIssues.every((issue) => issue.safePreview === '[redacted]'),
+    ).toBe(true);
+    expect(JSON.stringify(storedIssues)).not.toContain('not-decimal');
+    const storedIssue = storedIssues[0];
+    if (storedIssue === undefined)
+      throw new Error('Expected one redacted validation issue.');
+    await expectRejectionCause(
+      database().db.insert(validationIssues).values({
+        id: 'private_validation_late_issue',
+        workspaceId: workspace,
+        projectId: project,
+        validationRunId: blocked.runId,
+        validationRuleId: storedIssue.validationRuleId,
+        rowNumber: storedIssue.rowNumber,
+        fieldKey: storedIssue.fieldKey,
+        severity: storedIssue.severity,
+        disposition: 'open',
+        safePreview: '[redacted]',
+        message: storedIssue.message,
+      }),
+      /private validation evidence is already finalized/u,
+    );
+    const validationAudits = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.entityType, 'validation-run'));
+    expect(JSON.stringify(validationAudits)).not.toContain('not-decimal');
+    for (let index = 0; index < 25; index += 1)
+      await persist(
+        `history_${String(index).padStart(2, '0')}`,
+        makeEvidence(false),
+        `2026-08-30T16:00:${String(index).padStart(2, '0')}.000Z`,
+      );
+    const newestHistoryPage = await repository.load(workspace, project);
+    expect(newestHistoryPage?.runs).toHaveLength(25);
+    expect(newestHistoryPage?.nextHistoryCursor).not.toBeNull();
+    const secondPageCursor = decodePrivateValidationHistoryCursor(
+      newestHistoryPage?.nextHistoryCursor ?? undefined,
+    );
+    expect(secondPageCursor).not.toBeNull();
+    const olderHistoryPage = await repository.load(
+      workspace,
+      project,
+      secondPageCursor,
+    );
+    expect(olderHistoryPage?.historyCursor).not.toBeNull();
+    expect(olderHistoryPage?.runs).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: clear.runId }),
+        expect.objectContaining({ id: blocked.runId }),
+      ]),
+    );
   });
 
   it('fails every schema and mapping mutation closed for canonical public projects', async () => {

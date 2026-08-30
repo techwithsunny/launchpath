@@ -18,12 +18,30 @@ export type TargetObjectKey = (typeof targetObjectKeys)[number];
 export type TargetFieldType =
   'boolean' | 'date' | 'decimal' | 'email' | 'reference' | 'text';
 
+export const TARGET_FIELD_VALIDATION_POLICY_VERSION = 1;
+
+export type TargetFieldValidationPolicy = Readonly<{
+  version: 1;
+  unique: boolean;
+  relationshipRequiredField: string | null;
+  notEqualField: string | null;
+}>;
+
+export const DEFAULT_TARGET_FIELD_VALIDATION_POLICY: TargetFieldValidationPolicy =
+  Object.freeze({
+    version: TARGET_FIELD_VALIDATION_POLICY_VERSION,
+    unique: false,
+    relationshipRequiredField: null,
+    notEqualField: null,
+  });
+
 export type TargetFieldDefinition = Readonly<{
   key: string;
   label: string;
   dataType: TargetFieldType;
   required: boolean;
   referenceObjectKey: TargetObjectKey | null;
+  validationPolicy?: TargetFieldValidationPolicy;
 }>;
 
 export type VersionedRule = Readonly<{
@@ -66,8 +84,43 @@ export type CsvSample = Readonly<{
   rows: readonly MappingRow[];
 }>;
 
+export type BoundedCsvDocument = CsvSample &
+  Readonly<{
+    rowCount: number;
+  }>;
+
 const keyPattern = /^[a-z][a-z0-9_]{0,79}$/u;
 const sha256Pattern = /^sha256:[0-9a-f]{64}$/u;
+
+export function normalizeTargetFieldValidationPolicy(
+  value: unknown,
+): TargetFieldValidationPolicy | null {
+  if (value === undefined) return { ...DEFAULT_TARGET_FIELD_VALIDATION_POLICY };
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return null;
+  const policy = value as Readonly<Record<string, unknown>>;
+  if (
+    policy.version !== TARGET_FIELD_VALIDATION_POLICY_VERSION ||
+    typeof policy.unique !== 'boolean' ||
+    !(
+      policy.relationshipRequiredField === null ||
+      (typeof policy.relationshipRequiredField === 'string' &&
+        keyPattern.test(policy.relationshipRequiredField))
+    ) ||
+    !(
+      policy.notEqualField === null ||
+      (typeof policy.notEqualField === 'string' &&
+        keyPattern.test(policy.notEqualField))
+    )
+  )
+    return null;
+  return {
+    version: TARGET_FIELD_VALIDATION_POLICY_VERSION,
+    unique: policy.unique,
+    relationshipRequiredField: policy.relationshipRequiredField,
+    notEqualField: policy.notEqualField,
+  };
+}
 
 function nonEmptyString(value: unknown, maximum = 10_000): value is string {
   return (
@@ -164,6 +217,27 @@ export function validateTargetSchemaDraft(
         'invariant-violation',
         `Only reference fields may name a reference target.`,
       );
+  }
+  for (const field of input.fields) {
+    const policy = normalizeTargetFieldValidationPolicy(field.validationPolicy);
+    if (policy === null)
+      return failure(
+        'invariant-violation',
+        `Target field "${field.key}" has an unsupported validation policy.`,
+      );
+    for (const relatedField of [
+      policy.relationshipRequiredField,
+      policy.notEqualField,
+    ]) {
+      if (
+        relatedField !== null &&
+        (relatedField === field.key || !keys.has(relatedField))
+      )
+        return failure(
+          'invariant-violation',
+          `Target field "${field.key}" validation policy references an unavailable field.`,
+        );
+    }
   }
   return success(true);
 }
@@ -459,4 +533,139 @@ export function parseBoundedCsvSample(
       ),
     );
   return success({ fields, rows });
+}
+
+/**
+ * Parses a CSV that has already passed the upload intake checks. The parser is
+ * deliberately bounded again at execution time so an immutable run records
+ * the limits it actually enforced instead of trusting earlier metadata.
+ */
+export function parseBoundedCsvDocument(
+  bytes: Uint8Array,
+  input: Readonly<{
+    maxRows: number;
+    maxColumns: number;
+    maxCellCharacters: number;
+  }>,
+): DomainResult<BoundedCsvDocument> {
+  if (
+    !Number.isSafeInteger(input.maxRows) ||
+    input.maxRows < 1 ||
+    input.maxRows > 20_000 ||
+    !Number.isSafeInteger(input.maxColumns) ||
+    input.maxColumns < 1 ||
+    input.maxColumns > 100 ||
+    !Number.isSafeInteger(input.maxCellCharacters) ||
+    input.maxCellCharacters < 1 ||
+    input.maxCellCharacters > 10_000
+  )
+    return failure(
+      'invariant-violation',
+      'CSV execution limits are outside the approved bounds.',
+    );
+  let text: string;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    return failure('invariant-violation', 'CSV must use valid UTF-8 encoding.');
+  }
+  if (text.charCodeAt(0) === 0xfeff) text = text.slice(1);
+  const records: string[][] = [];
+  let record: string[] = [];
+  let value = '';
+  let quoted = false;
+  let closedQuote = false;
+  const pushValue = () => {
+    if (value.length > input.maxCellCharacters) return false;
+    record.push(value);
+    value = '';
+    closedQuote = false;
+    return record.length <= input.maxColumns;
+  };
+  const pushRecord = () => {
+    if (!pushValue()) return false;
+    records.push(record);
+    record = [];
+    return records.length <= input.maxRows + 1;
+  };
+  for (let index = 0; index < text.length; index += 1) {
+    const character = text[index];
+    if (quoted) {
+      if (character === '"' && text[index + 1] === '"') {
+        value += '"';
+        index += 1;
+      } else if (character === '"') {
+        quoted = false;
+        closedQuote = true;
+      } else value += character;
+    } else if (character === '"' && value.length === 0 && !closedQuote) {
+      quoted = true;
+    } else if (character === ',') {
+      if (!pushValue())
+        return failure(
+          'invariant-violation',
+          'CSV exceeds the configured column or cell limit.',
+        );
+    } else if (character === '\n') {
+      if (!pushRecord())
+        return failure(
+          'invariant-violation',
+          'CSV exceeds the configured row, column, or cell limit.',
+        );
+    } else if (character === '\r') {
+      if (text[index + 1] !== '\n')
+        return failure(
+          'invariant-violation',
+          'CSV must use LF or CRLF line endings.',
+        );
+    } else {
+      if (closedQuote)
+        return failure(
+          'invariant-violation',
+          'CSV contains characters after a closing quote.',
+        );
+      value += character;
+      if (value.length > input.maxCellCharacters)
+        return failure(
+          'invariant-violation',
+          'CSV exceeds the configured cell limit.',
+        );
+    }
+  }
+  if (quoted)
+    return failure(
+      'invariant-violation',
+      'CSV contains an unterminated quoted field.',
+    );
+  if (record.length > 0 || value.length > 0 || closedQuote) {
+    if (!pushRecord())
+      return failure(
+        'invariant-violation',
+        'CSV exceeds the configured row, column, or cell limit.',
+      );
+  }
+  const fields = records[0];
+  if (
+    fields === undefined ||
+    fields.length < 1 ||
+    fields.length > input.maxColumns ||
+    new Set(fields).size !== fields.length ||
+    fields.some((field) => !nonEmptyString(field, 100))
+  )
+    return failure(
+      'invariant-violation',
+      'CSV header fields must be present, safe, and unique.',
+    );
+  const body = records.slice(1);
+  if (body.length < 1)
+    return failure('missing-evidence', 'CSV needs at least one data row.');
+  if (body.some((values) => values.length !== fields.length))
+    return failure(
+      'invariant-violation',
+      'CSV rows must have a consistent column count.',
+    );
+  const rows = body.map((values) =>
+    Object.fromEntries(fields.map((field, index) => [field, values[index]!])),
+  );
+  return success({ fields, rows, rowCount: rows.length });
 }

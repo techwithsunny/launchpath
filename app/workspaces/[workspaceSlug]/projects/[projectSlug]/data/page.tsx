@@ -72,6 +72,12 @@ export default async function PrivateDataPage({
           >
             Open mapping laboratory
           </Link>
+          <Link
+            className="button button--quiet"
+            href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data/validation`}
+          >
+            Review validation evidence
+          </Link>
         </aside>
         <PrivateUploadManager
           intakeState={

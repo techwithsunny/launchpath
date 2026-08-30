@@ -61,11 +61,18 @@ export default async function PrivateMappingsPage({
           </p>
         </header>
         <aside className="mapping-safety-note" aria-label="Workflow boundary">
-          <strong>Preview only in this packet.</strong>
+          <strong>Publish here, validate next.</strong>
           <span>
-            Validation, reconciliation, approval, and simulated import remain
-            unavailable until their later reviewed packets.
+            Published versions can create immutable validation and
+            reconciliation evidence. Simulated import execution remains
+            unavailable until WP-10.5.
           </span>
+          <Link
+            className="button button--quiet"
+            href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data/validation`}
+          >
+            Open validation room
+          </Link>
         </aside>
         <MappingWorkbench
           canEdit={permissions.includes('data:edit')}

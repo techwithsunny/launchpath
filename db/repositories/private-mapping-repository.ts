@@ -8,7 +8,9 @@ import {
 import { deterministicId } from '../../domain/determinism';
 import type { MappingRule } from '../../domain/mapping-engine';
 import {
+  DEFAULT_TARGET_FIELD_VALIDATION_POLICY,
   parseMappingRule,
+  normalizeTargetFieldValidationPolicy,
   targetObjectKeys,
   validateMappingPublication,
   validateTargetSchemaDraft,
@@ -58,12 +60,21 @@ function ruleConfiguration(
 function fieldDefinition(
   row: typeof targetFields.$inferSelect,
 ): TargetFieldDefinition {
+  const validationPolicy = normalizeTargetFieldValidationPolicy(
+    row.validationPolicy,
+  );
   return {
     key: row.key,
     label: row.label,
     dataType: row.dataType,
     required: row.required,
     referenceObjectKey: row.referenceObjectKey as TargetObjectKey | null,
+    validationPolicy: validationPolicy ?? {
+      version: 1,
+      unique: false,
+      relationshipRequiredField: null,
+      notEqualField: null,
+    },
   };
 }
 
@@ -536,6 +547,9 @@ export class PostgresPrivateMappingRepository implements PrivateMappingRepositor
           dataType: field.dataType,
           required: field.required,
           referenceObjectKey: field.referenceObjectKey,
+          validationPolicy:
+            normalizeTargetFieldValidationPolicy(field.validationPolicy) ??
+            DEFAULT_TARGET_FIELD_VALIDATION_POLICY,
           sortOrder: index + 1,
           createdAt: at,
         })),

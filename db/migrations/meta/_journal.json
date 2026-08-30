@@ -190,6 +190,20 @@
       "when": 1788025234566,
       "tag": "0026_versioned_private_mappings",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1788034260067,
+      "tag": "0027_private_validation_reconciliation",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1788080778228,
+      "tag": "0028_private_validation_policy_hardening",
+      "breakpoints": true
     }
   ]
 }

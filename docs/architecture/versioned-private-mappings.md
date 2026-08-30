@@ -1,8 +1,9 @@
 # Versioned private mappings
 
 WP-10.2 turns the existing deterministic public mapping engine into an
-authenticated private-workspace authoring workflow. It does not create a
-validation run, migration approval, or simulated import.
+authenticated private-workspace authoring workflow. WP-10.3 consumes only its
+published exact versions; mapping authoring itself does not create a validation
+run, migration approval, or simulated import.
 
 ## Version pins
 
@@ -13,6 +14,11 @@ Every mapping version identifies:
 - one immutable published target-schema record and version number;
 - one immutable mapping-set record and version number; and
 - transform policy version `1`.
+
+Each target field also stores validation-policy version `1`: an explicit unique
+flag plus optional bounded cross-field relationship and not-equal business-rule
+references. Draft publication verifies those references against the same schema;
+WP-10.3 pins the policy version and never infers rules from field names.
 
 The application re-reads the active encrypted object through the provider
 adapter before preview or publication, recomputes its checksum, and parses at
@@ -46,8 +52,10 @@ Preview output carries per-field source names and values, applied rule ID, kind,
 and version. Identical upload checksum, schema version, mapping version, policy
 version, and bytes produce identical preview output.
 
-## Deferred behavior
+## Downstream behavior
 
-WP-10.3 owns immutable validation and reconciliation runs plus approve/reject
-evidence. WP-10.5 alone owns simulated-import execution. The WP-10.2 page labels
-this boundary and provides no route that can call or mutate a customer system.
+WP-10.3 now owns immutable validation and reconciliation runs plus
+approve/reject evidence, as described in
+[`immutable-private-validation.md`](./immutable-private-validation.md). WP-10.5
+alone owns simulated-import execution. Neither page provides a route that can
+call or mutate a customer system.

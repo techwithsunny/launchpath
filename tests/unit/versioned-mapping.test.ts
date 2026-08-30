@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  parseBoundedCsvDocument,
   parseBoundedCsvSample,
   parseMappingRule,
+  normalizeTargetFieldValidationPolicy,
   previewVersionedMapping,
   validateMappingPublication,
   validateTargetSchemaDraft,
@@ -29,6 +31,28 @@ const fields: readonly TargetFieldDefinition[] = [
 const checksum = `sha256:${'a'.repeat(64)}`;
 
 describe('editable versioned mappings', () => {
+  it('normalizes supported validation policy and rejects malformed JSON', () => {
+    expect(
+      normalizeTargetFieldValidationPolicy({
+        version: 1,
+        unique: true,
+        relationshipRequiredField: null,
+        notEqualField: 'name',
+      }),
+    ).toEqual({
+      version: 1,
+      unique: true,
+      relationshipRequiredField: null,
+      notEqualField: 'name',
+    });
+    expect(
+      normalizeTargetFieldValidationPolicy({
+        version: 2,
+        unique: 'yes',
+      }),
+    ).toBeNull();
+  });
+
   it('validates safe target schemas and fails inaccessible references', () => {
     expect(
       validateTargetSchemaDraft({
@@ -262,5 +286,25 @@ describe('editable versioned mappings', () => {
         rows: [{ source_id: 'SYN-1', company_name: 'Northwind, Test Labs' }],
       },
     });
+  });
+
+  it('reparses the complete CSV within exact execution bounds', () => {
+    const bytes = new TextEncoder().encode(
+      'source_id,company_name\nSYN-1,"Northwind, Test Labs"\nSYN-2,Juniper Test Works\n',
+    );
+    expect(
+      parseBoundedCsvDocument(bytes, {
+        maxRows: 2,
+        maxColumns: 2,
+        maxCellCharacters: 100,
+      }),
+    ).toMatchObject({ ok: true, value: { rowCount: 2 } });
+    expect(
+      parseBoundedCsvDocument(bytes, {
+        maxRows: 1,
+        maxColumns: 2,
+        maxCellCharacters: 100,
+      }),
+    ).toMatchObject({ ok: false });
   });
 });

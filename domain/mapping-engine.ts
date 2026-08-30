@@ -139,7 +139,16 @@ export function validateMappingSet(
   return success(mappingSet);
 }
 
-function applyRule(rule: MappingRule, row: MappingRow): DomainResult<string> {
+export function mappingRuleSourceFields(rule: MappingRule): readonly string[] {
+  if (rule.kind === 'fixed') return [];
+  if (rule.kind === 'concatenate') return rule.sources;
+  return [rule.source];
+}
+
+export function transformMappingRule(
+  rule: MappingRule,
+  row: MappingRow,
+): DomainResult<string> {
   if (rule.kind === 'fixed') return success(rule.value);
   if (rule.kind === 'concatenate') {
     const values = rule.sources.map((source) => read(row, source));
@@ -200,7 +209,7 @@ export function transformRow(
   for (const mapping of mappingSet.mappings) {
     const rule = mapping.rules[0];
     if (!rule) continue;
-    const result = applyRule(rule, row);
+    const result = transformMappingRule(rule, row);
     if (!result.ok) return result;
     output[mapping.target] = result.value;
   }

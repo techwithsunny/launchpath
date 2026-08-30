@@ -7,6 +7,7 @@ import type {
   TargetFieldType,
   TargetObjectKey,
 } from '@/domain/versioned-mapping';
+import { DEFAULT_TARGET_FIELD_VALIDATION_POLICY } from '@/domain/versioned-mapping';
 
 import type {
   PrivateMappingSet,
@@ -70,6 +71,8 @@ function SchemaFieldsEditor({
   const [fields, setFields] = useState<readonly EditableField[]>(() =>
     schema.fields.map((field, index) => ({
       ...field,
+      validationPolicy:
+        field.validationPolicy ?? DEFAULT_TARGET_FIELD_VALIDATION_POLICY,
       clientId: `field-${index}`,
     })),
   );
@@ -94,6 +97,8 @@ function SchemaFieldsEditor({
       dataType: field.dataType,
       required: field.required,
       referenceObjectKey: field.referenceObjectKey,
+      validationPolicy:
+        field.validationPolicy ?? DEFAULT_TARGET_FIELD_VALIDATION_POLICY,
     })),
   );
   function update(index: number, change: Partial<TargetFieldDefinition>) {
@@ -102,6 +107,14 @@ function SchemaFieldsEditor({
         fieldIndex === index ? { ...field, ...change } : field,
       ),
     );
+  }
+  function updatePolicy(
+    index: number,
+    change: Partial<NonNullable<TargetFieldDefinition['validationPolicy']>>,
+  ) {
+    const current =
+      fields[index]?.validationPolicy ?? DEFAULT_TARGET_FIELD_VALIDATION_POLICY;
+    update(index, { validationPolicy: { ...current, ...change } });
   }
   return (
     <fieldset className="mapping-structured-editor">
@@ -185,6 +198,56 @@ function SchemaFieldsEditor({
               />
               <span>Required</span>
             </label>
+            <label className="mapping-checkbox">
+              <input
+                checked={field.validationPolicy?.unique ?? false}
+                onChange={(event) =>
+                  updatePolicy(index, { unique: event.target.checked })
+                }
+                type="checkbox"
+              />
+              <span>Unique</span>
+            </label>
+            <label className="field">
+              <span>Requires field when present</span>
+              <select
+                onChange={(event) =>
+                  updatePolicy(index, {
+                    relationshipRequiredField: event.target.value || null,
+                  })
+                }
+                value={field.validationPolicy?.relationshipRequiredField ?? ''}
+              >
+                <option value="">No relationship rule</option>
+                {fields
+                  .filter((candidate) => candidate.key !== field.key)
+                  .map((candidate) => (
+                    <option key={candidate.clientId} value={candidate.key}>
+                      {candidate.label || candidate.key || 'Unnamed field'}
+                    </option>
+                  ))}
+              </select>
+            </label>
+            <label className="field">
+              <span>Must differ from</span>
+              <select
+                onChange={(event) =>
+                  updatePolicy(index, {
+                    notEqualField: event.target.value || null,
+                  })
+                }
+                value={field.validationPolicy?.notEqualField ?? ''}
+              >
+                <option value="">No business rule</option>
+                {fields
+                  .filter((candidate) => candidate.key !== field.key)
+                  .map((candidate) => (
+                    <option key={candidate.clientId} value={candidate.key}>
+                      {candidate.label || candidate.key || 'Unnamed field'}
+                    </option>
+                  ))}
+              </select>
+            </label>
             <button
               aria-label={`Remove ${field.label || `field ${index + 1}`}`}
               className="mapping-remove-control"
@@ -218,6 +281,7 @@ function SchemaFieldsEditor({
               dataType: 'text',
               required: false,
               referenceObjectKey: null,
+              validationPolicy: DEFAULT_TARGET_FIELD_VALIDATION_POLICY,
             },
           ]);
         }}

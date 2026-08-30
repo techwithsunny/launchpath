@@ -45,6 +45,72 @@ describe('bounded validation engine', () => {
     });
   });
 
+  it('treats empty optional values as absent and never allocates beyond the issue cap', () => {
+    const optionalRules = [
+      {
+        id: 'optional-email',
+        field: 'email',
+        kind: 'format' as const,
+        severity: 'error' as const,
+        parameter: 'email',
+      },
+      {
+        id: 'optional-unique',
+        field: 'external_id',
+        kind: 'uniqueness' as const,
+        severity: 'blocker' as const,
+      },
+    ];
+    expect(
+      validateRows([{ email: '', external_id: '' }], optionalRules),
+    ).toMatchObject({
+      ok: true,
+      value: {
+        issues: [{ field: 'email' }, { field: 'external_id' }],
+      },
+    });
+    expect(
+      validateRows([{ email: '', external_id: '' }], optionalRules, 1, {
+        optionalEmptyFields: new Set(['email', 'external_id']),
+      }),
+    ).toMatchObject({ ok: true, value: { issues: [] } });
+    expect(
+      validateRows(
+        [{ required: '' }, { required: '' }],
+        [
+          {
+            id: 'required',
+            field: 'required',
+            kind: 'required',
+            severity: 'blocker',
+          },
+        ],
+        2,
+        { maxIssues: 1, redactValues: true },
+      ),
+    ).toMatchObject({ ok: false, error: { code: 'invariant-violation' } });
+  });
+
+  it('validates twenty thousand unique rows with precomputed uniqueness', () => {
+    const rows = Array.from({ length: 20_000 }, (_, index) => ({
+      external_id: `SYN-${index}`,
+    }));
+    expect(
+      validateRows(
+        rows,
+        [
+          {
+            id: 'explicit-unique-policy',
+            field: 'external_id',
+            kind: 'uniqueness',
+            severity: 'blocker',
+          },
+        ],
+        20_000,
+      ),
+    ).toMatchObject({ ok: true, value: { issues: [] } });
+  });
+
   it.each(['=2+2', '+SUM(A1)', '-1+1', '@cmd'])(
     'escapes formula-like export cell %s',
     (value) => {
