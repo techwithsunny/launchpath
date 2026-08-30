@@ -50,8 +50,15 @@ describe('workspace permissions', () => {
     expect(workspacePermissionsForRole('contributor')).toContain(
       'discovery:edit',
     );
+    expect(workspacePermissionsForRole('contributor')).toContain(
+      'integration:run',
+    );
     expect(workspacePermissionsForRole('viewer')).not.toContain(
       'discovery:edit',
+    );
+    expect(workspacePermissionsForRole('viewer')).toContain('integration:view');
+    expect(workspacePermissionsForRole('viewer')).not.toContain(
+      'integration:edit',
     );
   });
 

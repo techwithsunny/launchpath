@@ -30,3 +30,9 @@ the WP-10.2 schema and mapping lifecycle. The exact-pinned, append-only WP-10.3
 run and approval boundary is documented in
 [`immutable-private-validation.md`](./immutable-private-validation.md). Both
 stop before simulated-import execution, which remains reserved for WP-10.5.
+
+The authenticated integration evidence boundary is documented in
+[`private-integration-readiness.md`](./private-integration-readiness.md). It
+defines the credential-free plan editor, deterministic ten-check fixture runner,
+exact evidence pins, immutable history, and explainable current/stale readiness
+policy delivered by WP-10.4.

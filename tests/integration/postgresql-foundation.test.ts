@@ -14,9 +14,9 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { createLaunchPathAuth } from '../../adapters/auth/better-auth-factory';
 
@@ -29,6 +29,10 @@ import {
   workspaceId,
 } from '../../domain/contracts';
 import { deterministicId } from '../../domain/determinism';
+import {
+  evaluateWorkspacePermission,
+  type WorkspaceRole,
+} from '../../domain/workspace-permissions';
 import type { ApprovedCorpusRecord } from '../../domain/evidence-corpus';
 import {
   DEFAULT_PRIVATE_CSV_LIMITS,
@@ -38,11 +42,17 @@ import {
   DEFAULT_PRIVATE_VALIDATION_LIMITS,
   runPrivateValidation,
 } from '../../domain/private-validation';
+import {
+  containsCredentialLikeValue,
+  privateIntegrationTypes,
+  type PrivateIntegrationPlanFields,
+} from '../../domain/integration-readiness';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresCorpusRepository } from '../../db/repositories/corpus-repository';
 import { PostgresPrivateProjectRepository } from '../../db/repositories/private-project-repository';
 import { PostgresPrivateMappingRepository } from '../../db/repositories/private-mapping-repository';
 import { PostgresPrivateValidationRepository } from '../../db/repositories/private-validation-repository';
+import { PostgresPrivateIntegrationReadinessRepository } from '../../db/repositories/private-integration-readiness-repository';
 import { PostgresPrivateUploadRepository } from '../../db/repositories/private-upload-repository';
 import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
@@ -68,6 +78,9 @@ import {
   migrationPreviews,
   processStepRevisions,
   processSteps,
+  privateIntegrationPlans,
+  privateIntegrationPlanVersions,
+  privateIntegrationTestRuns,
   projectTemplateVersions,
   projectTemplates,
   questionnaireResponses,
@@ -89,6 +102,12 @@ import {
 import { CorpusIngestionService } from '../../modules/copilot/corpus-ingestion';
 import { privateValidationEvidenceDigest } from '../../modules/data-migration/private-validation-digest';
 import { decodePrivateValidationHistoryCursor } from '../../modules/data-migration/private-validation-repository';
+import { PrivateIntegrationReadinessService } from '../../modules/integrations/private-readiness-service';
+import { decodePrivateIntegrationHistoryCursor } from '../../modules/integrations/private-readiness-repository';
+import {
+  privateIntegrationEvidenceDigest,
+  privateIntegrationPlanDigest,
+} from '../../modules/integrations/private-readiness-digest';
 import { seedJuniperDiscovery } from '../../db/seeds/juniper-discovery';
 import { seedJuniperConfigurationDecisions } from '../../db/seeds/juniper-configuration-decisions';
 import { seedJuniperDataMigration } from '../../db/seeds/juniper-data-migration';
@@ -167,6 +186,13 @@ function timestampIso(value: Date | string | undefined): string | undefined {
   return value instanceof Date
     ? value.toISOString()
     : new Date(value).toISOString();
+}
+
+function encodeNested(value: string, rounds: number): string {
+  let encoded = value;
+  for (let round = 0; round < rounds; round += 1)
+    encoded = encodeURIComponent(encoded);
+  return encoded;
 }
 
 function errorCauseMessages(error: unknown): string {
@@ -4278,6 +4304,1128 @@ describe.sequential('PostgreSQL foundation', () => {
       ]),
     );
   });
+
+  it('isolates private integration plans and preserves exact immutable mock evidence', async () => {
+    const [owner] = await database()
+      .db.select()
+      .from(users)
+      .where(eq(users.authSubject, 'fictional-auth-subject-owner'));
+    const [ownedWorkspace] = await database()
+      .db.select()
+      .from(workspaces)
+      .where(eq(workspaces.slug, 'fictional-owner-room'));
+    const [privateProject] = await database()
+      .db.select()
+      .from(implementationProjects)
+      .where(eq(implementationProjects.id, 'private_project_atlas'));
+    if (!owner || !ownedWorkspace || !privateProject)
+      throw new Error('Missing fictional integration context.');
+
+    const workspace = workspaceId(ownedWorkspace.id);
+    const project = entityId<'implementation-project'>(privateProject.id);
+    const actorUserId = entityId<'user'>(owner.id);
+    const integrationId = entityId<'private-integration-plan'>(
+      'private_integration_relaycrm',
+    );
+    const plan: PrivateIntegrationPlanFields = {
+      name: 'Fictional RelayCRM webhook',
+      integrationType: 'outbound-webhook',
+      critical: true,
+      businessPurpose: 'Synchronise fictional lifecycle events for review.',
+      owner: 'Synthetic integration lead',
+      dependency: 'Fictional account schema v1',
+      environment: 'synthetic-staging',
+      authenticationMethod: 'oauth-2-client-credentials',
+      requiredScopes: ['records:read', 'events:write'],
+      endpoint: 'https://relaycrm.invalid/v1/events',
+      payloadSchema: {
+        type: 'object',
+        required: ['syntheticId'],
+        properties: { syntheticId: { type: 'string' } },
+      },
+      retryCount: 1,
+      timeoutMs: 5_000,
+      idempotencyMode: 'event-identifier',
+      rateLimitPerMinute: 60,
+      signatureContract: 'hmac-sha256',
+      monitoringOwner: 'Synthetic platform lead',
+      rollbackPlan: 'Disable the fictional route and replay the fixture.',
+      fixtureVersion: 1,
+      checkPolicyVersion: 1,
+      runnerVersion: 1,
+    };
+    const repository = new PostgresPrivateIntegrationReadinessRepository(
+      database().db,
+    );
+    await expect(
+      repository.createPlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_created_audit',
+        ),
+        correlationId: correlationId('private-integration-created'),
+        occurredAt: isoTimestamp('2026-08-30T17:00:00.000Z'),
+        integrationId,
+        expectedProjectVersion: privateProject.version,
+        plan,
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      repository.load(workspaceId(workspaceBetaId), project),
+    ).resolves.toBeNull();
+    for (const [endpoint, safe] of [
+      ['https://relaycrm.invalid/v1/events', true],
+      ['https://sub.relay.example/v1/events', true],
+      ['https://example.com:443/v1/events', true],
+      ['https://relaycrm.invalid/v1/events?mode=synthetic', false],
+      ['https://member:value@relaycrm.invalid/v1/events', false],
+      ['https://relaycrm.invalid/v1/events#result', false],
+      ['http://relaycrm.invalid/v1/events', false],
+      ['https://customer.example.net/v1/events', false],
+      ['https://relaycrm.invalid:8443/v1/events', false],
+      ['https://relaycrm.invalid/v1/%65vents', false],
+      ['https://relaycrm.invalid:/v1/events', false],
+      ['https://relaycrm.invalid/v1/évents', false],
+    ] as const) {
+      const result = await database().db.execute(
+        sql<{
+          safe: boolean;
+        }>`SELECT private_integration_endpoint_is_safe(${endpoint}) AS safe`,
+      );
+      expect(result[0]?.safe, endpoint).toBe(safe);
+    }
+    const boundedDecodeCases = ['secret', 'credential', 'clientsecret'].flatMap(
+      (key) =>
+        [4, 5, 6, 8].map(
+          (rounds) =>
+            [encodeNested(`${key}=must-never-persist`, rounds), false] as const,
+        ),
+    );
+    for (const [metadata, safe] of [
+      ['OAuth 2.0 client credentials', true],
+      ['credential = must-never-persist', false],
+      ['Credentials: must-never-persist', false],
+      ['SECRET = must-never-persist', false],
+      ['auth: must-never-persist', false],
+      ['Authentication = must-never-persist', false],
+      ['Authorization: must-never-persist', false],
+      ['API key = must-never-persist', false],
+      ['token: must-never-persist', false],
+      ['private key = must-never-persist', false],
+      ['webhook%20secret%3Dmust-never-persist', false],
+      ['credential%253Dmust-never-persist', false],
+      ['credential%2B%3Dmust-never-persist', false],
+      ['signature = must-never-persist', false],
+      ['SIG: must-never-persist', false],
+      ['%ZZsignature%253Dmust-never-persist', false],
+      ['sig%25253Dmust-never-persist', false],
+      ['connection.auth[token_value] = must-never-persist', false],
+      ['delivery.webhook-secret-key: must-never-persist', false],
+      ['client.privateKeyValue = must-never-persist', false],
+      ['clientSecret=must-never-persist', false],
+      ['client[secret]: must-never-persist', false],
+      ['client.secret = must-never-persist', false],
+      ['client-secret: must-never-persist', false],
+      ['client secret = must-never-persist', false],
+      ['clientsecret=must-never-persist', false],
+      ['clientsecrets: must-never-persist', false],
+      ['clientSecretsValue=must-never-persist', false],
+      ['clientsecretskey: must-never-persist', false],
+      ['accessToken=must-never-persist', false],
+      ['access[token]: must-never-persist', false],
+      ['access.token = must-never-persist', false],
+      ['access-token: must-never-persist', false],
+      ['access token = must-never-persist', false],
+      ['accesstoken=must-never-persist', false],
+      ['accesstokens: must-never-persist', false],
+      ['accessTokensValue=must-never-persist', false],
+      ['accesstokenskey: must-never-persist', false],
+      ['refreshToken=must-never-persist', false],
+      ['refresh[token]: must-never-persist', false],
+      ['refresh.token = must-never-persist', false],
+      ['refresh-token: must-never-persist', false],
+      ['refresh token = must-never-persist', false],
+      ['refreshtoken=must-never-persist', false],
+      ['refreshtokens: must-never-persist', false],
+      ['refreshTokensValue=must-never-persist', false],
+      ['refreshtokenskey: must-never-persist', false],
+      ['clientsecret%3Dencoded-value', false],
+      ['accesstokens%253Ddouble-encoded-value', false],
+      ['refreshtokenvalue%253Ddouble-encoded-value', false],
+      ['%ZZclientsecretskey%253Dmalformed-neighbor-value', false],
+      ['headers.api%255Fkey%255Fvalue=must-never-persist', false],
+      ['request.authorizationValue : must-never-persist', false],
+      ['jwtKey=must-never-persist', false],
+      ['payload.signature_value=must-never-persist', false],
+      ['tokenvalue=must-never-persist', false],
+      ['%ZZnested%252Ecredential%255Fvalue%253Dmust-never-persist', false],
+      ['https://relaycrm.invalid/hook?signature=must-never-persist', false],
+      ['https://relaycrm.invalid/hook?SIG%3Dmust-never-persist', false],
+      ['%ZZ', true],
+      ['tokenized_record = synthetic classification', true],
+      ['secretary.contact = fictional owner', true],
+      ['signatured_payload = deterministic fixture', true],
+      ['private label key = synthetic field', true],
+      ['webhook delivery = synthetic fixture', true],
+      ['api version = v1', true],
+      ['credentialedMode = descriptive only', true],
+      ['clientele = synthetic audience', true],
+      ['accessibilityTokenized = synthetic classification', true],
+      ['refreshment = synthetic schedule', true],
+      ['clientSecretary = fictional owner', true],
+      ['accessTokenizedRecord = synthetic classification', true],
+      ['refreshTokenization = synthetic classification', true],
+      ...boundedDecodeCases,
+      [encodeNested('status=synthetic', 5), false],
+      ['%0', true],
+      ['%G1', true],
+      ['%00', true],
+      ['%00%ZZ%G1', true],
+    ] as const) {
+      const result = await database().db.execute(
+        sql<{
+          safe: boolean;
+        }>`SELECT private_integration_metadata_is_safe(${metadata}) AS safe`,
+      );
+      expect(result[0]?.safe, metadata).toBe(safe);
+      expect(result[0]?.safe, `${metadata} parity`).toBe(
+        !containsCredentialLikeValue(metadata),
+      );
+    }
+    const integrationIndexes = await database().db.execute<{
+      indexname: string;
+      indexdef: string;
+    }>(sql`SELECT indexname, indexdef FROM pg_indexes
+      WHERE schemaname = 'public'
+        AND indexname IN (
+          'private_integration_runs_history_keyset_idx',
+          'private_integration_runs_latest_check_idx'
+        )`);
+    expect(integrationIndexes).toHaveLength(2);
+    expect(
+      integrationIndexes.find(
+        ({ indexname }) =>
+          indexname === 'private_integration_runs_history_keyset_idx',
+      )?.indexdef,
+    ).toContain('(workspace_id, project_id, executed_at DESC, id DESC)');
+    expect(
+      integrationIndexes.find(
+        ({ indexname }) =>
+          indexname === 'private_integration_runs_latest_check_idx',
+      )?.indexdef,
+    ).toContain(
+      '(workspace_id, project_id, integration_id, check_type, executed_at DESC, id DESC)',
+    );
+
+    const service = new PrivateIntegrationReadinessService(repository);
+    await expect(
+      service.runAllChecks({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_suite_v1_audit',
+        ),
+        correlationId: correlationId('private-integration-suite-v1'),
+        occurredAt: isoTimestamp('2026-08-30T17:01:00.000Z'),
+        completedAt: isoTimestamp('2026-08-30T17:01:00.000Z'),
+        integrationId,
+        expectedVersion: 1,
+        runIdFor: (checkType) =>
+          entityId<'private-integration-run'>(`integration_v1_${checkType}`),
+      }),
+    ).resolves.toEqual({ ok: true });
+    const readyWorkspace = await repository.load(workspace, project);
+    expect(readyWorkspace?.integrations[0]?.readiness).toMatchObject({
+      status: 'ready',
+      missing: [],
+      failing: [],
+      stale: [],
+    });
+    expect(readyWorkspace?.integrations[0]?.runs).toHaveLength(10);
+
+    const planV2 = {
+      ...plan,
+      monitoringOwner: 'Synthetic reliability lead',
+    } as const;
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_plan_changed_audit',
+        ),
+        correlationId: correlationId('private-integration-plan-changed'),
+        occurredAt: isoTimestamp('2026-08-30T17:02:00.000Z'),
+        integrationId,
+        expectedVersion: 1,
+        plan: planV2,
+      }),
+    ).resolves.toEqual({ ok: true });
+    const staleWorkspace = await repository.load(workspace, project);
+    expect(staleWorkspace?.integrations[0]?.readiness).toMatchObject({
+      status: 'blocked',
+    });
+    expect(staleWorkspace?.integrations[0]?.readiness.stale).toHaveLength(10);
+    expect(
+      staleWorkspace?.integrations[0]?.readiness.stale.every(
+        ({ runId }) => runId?.startsWith('integration_v1_') === true,
+      ),
+    ).toBe(true);
+
+    await expect(
+      service.runAllChecks({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_suite_v2_audit',
+        ),
+        correlationId: correlationId('private-integration-suite-v2'),
+        occurredAt: isoTimestamp('2026-08-30T17:03:00.000Z'),
+        completedAt: isoTimestamp('2026-08-30T17:03:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        runIdFor: (checkType) =>
+          entityId<'private-integration-run'>(`integration_v2_${checkType}`),
+      }),
+    ).resolves.toEqual({ ok: true });
+    const readyV2Workspace = await repository.load(workspace, project);
+    expect(readyV2Workspace?.integrations[0]?.readiness.status).toBe('ready');
+    const storedVersions = await database()
+      .db.select()
+      .from(privateIntegrationPlanVersions)
+      .where(eq(privateIntegrationPlanVersions.integrationId, integrationId));
+    expect(storedVersions).toHaveLength(2);
+    expect(
+      storedVersions.find(({ versionNumber }) => versionNumber === 1)?.snapshot
+        .monitoringOwner,
+    ).toBe(plan.monitoringOwner);
+    await expect(
+      database().db.transaction(async (transaction) => {
+        const reorderedSnapshot = Object.fromEntries(
+          Object.entries({
+            ...planV2,
+            payloadSchema: Object.fromEntries(
+              Object.entries(planV2.payloadSchema).reverse(),
+            ),
+          }).reverse(),
+        ) as unknown as PrivateIntegrationPlanFields;
+        await transaction.insert(privateIntegrationPlanVersions).values({
+          id: 'integration_reordered_plan_version',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          versionNumber: 3,
+          snapshot: reorderedSnapshot,
+          snapshotDigest: privateIntegrationPlanDigest(reorderedSnapshot),
+          createdByUserId: actorUserId,
+          createdAt: new Date('2026-08-30T17:02:30.000Z'),
+        });
+        await transaction
+          .update(privateIntegrationPlans)
+          .set({ version: 3 })
+          .where(eq(privateIntegrationPlans.id, integrationId));
+        const transactionalRepository =
+          new PostgresPrivateIntegrationReadinessRepository(
+            transaction as unknown as DatabaseClient['db'],
+          );
+        await expect(
+          transactionalRepository.load(workspace, project),
+        ).resolves.not.toBeNull();
+        throw new Error('rollback-reordered-jsonb-round-trip');
+      }),
+    ).rejects.toThrow('rollback-reordered-jsonb-round-trip');
+
+    for (const integrationType of privateIntegrationTypes) {
+      await expect(
+        database().db.transaction(async (transaction) => {
+          const snapshot = { ...planV2, integrationType };
+          await transaction.insert(privateIntegrationPlanVersions).values({
+            id: `integration_valid_type_${integrationType}`,
+            workspaceId: workspace,
+            projectId: project,
+            integrationId,
+            versionNumber: 3,
+            snapshot,
+            snapshotDigest: privateIntegrationPlanDigest(snapshot),
+            createdByUserId: actorUserId,
+            createdAt: new Date('2026-08-30T17:02:31.000Z'),
+          });
+          throw new Error(`rollback-valid-type-${integrationType}`);
+        }),
+      ).rejects.toThrow(`rollback-valid-type-${integrationType}`);
+    }
+    const malformedTypeVersionIds: string[] = [];
+    for (const [suffix, integrationType] of [
+      ['unsupported', 'soap'],
+      ['null', null],
+      ['object', { value: 'outbound-webhook' }],
+    ] as const) {
+      const versionId = `integration_invalid_type_${suffix}`;
+      malformedTypeVersionIds.push(versionId);
+      const snapshot = {
+        ...planV2,
+        integrationType,
+      } as unknown as PrivateIntegrationPlanFields;
+      await expectRejectionCause(
+        database()
+          .db.insert(privateIntegrationPlanVersions)
+          .values({
+            id: versionId,
+            workspaceId: workspace,
+            projectId: project,
+            integrationId,
+            versionNumber: 3,
+            snapshot,
+            snapshotDigest: privateIntegrationPlanDigest(snapshot),
+            createdByUserId: actorUserId,
+            createdAt: new Date('2026-08-30T17:02:32.000Z'),
+          }),
+        /private integration plan version snapshot is malformed/u,
+      );
+    }
+    const credentialSnapshotVersionId =
+      'integration_invalid_snapshot_credential';
+    malformedTypeVersionIds.push(credentialSnapshotVersionId);
+    const credentialSnapshot = {
+      ...planV2,
+      rollbackPlan: 'clientsecretsvalue=must-never-persist',
+    };
+    await expectRejectionCause(
+      database()
+        .db.insert(privateIntegrationPlanVersions)
+        .values({
+          id: credentialSnapshotVersionId,
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          versionNumber: 3,
+          snapshot: credentialSnapshot,
+          snapshotDigest: privateIntegrationPlanDigest(credentialSnapshot),
+          createdByUserId: actorUserId,
+          createdAt: new Date('2026-08-30T17:02:33.000Z'),
+        }),
+      /private integration plan version snapshot is unsafe/u,
+    );
+    await expect(
+      database()
+        .db.select({ id: privateIntegrationPlanVersions.id })
+        .from(privateIntegrationPlanVersions)
+        .where(
+          sql`${privateIntegrationPlanVersions.id} IN (${sql.join(
+            malformedTypeVersionIds.map((id) => sql`${id}`),
+            sql`, `,
+          )})`,
+        ),
+    ).resolves.toEqual([]);
+    await expect(
+      service.runAllChecks({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_suite_v2_repeat_audit',
+        ),
+        correlationId: correlationId('private-integration-suite-v2-repeat'),
+        occurredAt: isoTimestamp('2026-08-30T17:03:30.000Z'),
+        completedAt: isoTimestamp('2026-08-30T17:03:30.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        runIdFor: (checkType) =>
+          entityId<'private-integration-run'>(`integration_v2b_${checkType}`),
+      }),
+    ).resolves.toEqual({ ok: true });
+    const firstHistoryPage = await repository.load(workspace, project);
+    expect(firstHistoryPage?.integrations[0]?.runs).toHaveLength(25);
+    expect(firstHistoryPage?.nextHistoryCursor).not.toBeNull();
+    const olderCursor = decodePrivateIntegrationHistoryCursor(
+      firstHistoryPage?.nextHistoryCursor ?? undefined,
+    );
+    expect(olderCursor).not.toBeNull();
+    const olderHistoryPage = await repository.load(
+      workspace,
+      project,
+      olderCursor,
+    );
+    expect(olderHistoryPage?.integrations[0]?.runs).toHaveLength(5);
+    expect(
+      olderHistoryPage?.integrations[0]?.runs[0]?.integrationPlanVersion,
+    ).toBe(1);
+
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_secret_rejected_audit',
+        ),
+        correlationId: correlationId('private-integration-secret-rejected'),
+        occurredAt: isoTimestamp('2026-08-30T17:04:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        plan: {
+          ...plan,
+          rollbackPlan: 'client_secret=must-never-persist',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'credential-like-value' });
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_residual_encoding_rejected_audit',
+        ),
+        correlationId: correlationId(
+          'private-integration-residual-encoding-rejected',
+        ),
+        occurredAt: isoTimestamp('2026-08-30T17:04:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        plan: {
+          ...plan,
+          rollbackPlan: encodeNested('status=synthetic', 5),
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'credential-like-value' });
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_collapsed_secret_rejected_audit',
+        ),
+        correlationId: correlationId(
+          'private-integration-collapsed-secret-rejected',
+        ),
+        occurredAt: isoTimestamp('2026-08-30T17:04:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        plan: {
+          ...plan,
+          rollbackPlan: '%ZZaccesstokenskey%253Dmust-never-persist-collapsed',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'credential-like-value' });
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_nested_secret_rejected_audit',
+        ),
+        correlationId: correlationId(
+          'private-integration-nested-secret-rejected',
+        ),
+        occurredAt: isoTimestamp('2026-08-30T17:04:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        plan: {
+          ...plan,
+          rollbackPlan:
+            '%ZZnested%252Ecredential%255Fvalue%253Dmust-never-persist',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'credential-like-value' });
+    await expect(
+      repository.updatePlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_signature_rejected_audit',
+        ),
+        correlationId: correlationId('private-integration-signature-rejected'),
+        occurredAt: isoTimestamp('2026-08-30T17:04:00.000Z'),
+        integrationId,
+        expectedVersion: 2,
+        plan: {
+          ...plan,
+          rollbackPlan: '%ZZsignature%253Dmust-never-persist',
+        },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'credential-like-value' });
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.id, 'private_integration_secret_rejected_audit')),
+    ).resolves.toEqual([]);
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(
+          eq(
+            auditEvents.id,
+            'private_integration_residual_encoding_rejected_audit',
+          ),
+        ),
+    ).resolves.toEqual([]);
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(
+          eq(
+            auditEvents.id,
+            'private_integration_nested_secret_rejected_audit',
+          ),
+        ),
+    ).resolves.toEqual([]);
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(
+          eq(auditEvents.id, 'private_integration_signature_rejected_audit'),
+        ),
+    ).resolves.toEqual([]);
+    await expect(
+      database()
+        .db.select()
+        .from(auditEvents)
+        .where(
+          eq(
+            auditEvents.id,
+            'private_integration_collapsed_secret_rejected_audit',
+          ),
+        ),
+    ).resolves.toEqual([]);
+    for (const unsafeEndpoint of [
+      'https://relaycrm.invalid/hook?mode=synthetic',
+      'https://member:value@relaycrm.invalid/hook',
+      'https://relaycrm.invalid/hook#fragment',
+      'http://relaycrm.invalid/hook',
+      'https://customer.example.net/hook',
+      'https://relaycrm.invalid:8443/hook',
+      'https://relaycrm.invalid/%68ook',
+    ]) {
+      await expectRejectionCause(
+        database()
+          .db.update(privateIntegrationPlans)
+          .set({ endpoint: unsafeEndpoint })
+          .where(eq(privateIntegrationPlans.id, integrationId)),
+        /synthetic URL policy|private integration metadata is unsafe/u,
+      );
+    }
+    for (const unsafeMetadata of [
+      'password=must-never-persist',
+      'Bearer abcdefghijklmnopqrstuvwxyz',
+      'eyJabcdefghijk.abcdefghijklmnop.signature',
+      `whsec_${'synthetic'.repeat(3)}`,
+      ['-----BEGIN', 'PRIVATE KEY-----'].join(' '),
+      'client_secret%3Dencoded-value',
+      'Credentials = must-never-persist',
+      'auth: must-never-persist',
+      'API key = must-never-persist',
+      'private key: must-never-persist',
+      'webhook%20secret%3Dmust-never-persist',
+      'credential%253Dmust-never-persist',
+      'credential%2B%3Dmust-never-persist',
+      'signature = must-never-persist',
+      'SIG: must-never-persist',
+      '%ZZsignature%253Dmust-never-persist',
+      'sig%25253Dmust-never-persist',
+      'connection.auth[token_value] = must-never-persist',
+      'delivery.webhook-secret-key: must-never-persist',
+      'client.privateKeyValue = must-never-persist',
+      'clientsecret=must-never-persist',
+      'clientSecretsValue=must-never-persist',
+      'access[token]: must-never-persist',
+      'accesstokens%253Dmust-never-persist',
+      'refresh-token-key=must-never-persist',
+      '%ZZrefreshtokenvalue%253Dmust-never-persist',
+      'headers.api%255Fkey%255Fvalue=must-never-persist',
+      'request.authorizationValue : must-never-persist',
+      'jwtKey=must-never-persist',
+      'payload.signature_value=must-never-persist',
+      'tokenvalue=must-never-persist',
+      '%ZZnested%252Ecredential%255Fvalue%253Dmust-never-persist',
+      'https://relaycrm.invalid/hook?signature=must-never-persist',
+      'https://relaycrm.invalid/hook?SIG%3Dmust-never-persist',
+      '%2D%2D%2D%2D%2DBEGIN%20PRIVATE%20KEY%2D%2D%2D%2D%2D',
+      encodeNested('secret=must-never-persist', 5),
+      encodeNested('credential=must-never-persist', 6),
+      encodeNested('clientsecret=must-never-persist', 8),
+      encodeNested('status=synthetic', 5),
+    ]) {
+      await expectRejectionCause(
+        database()
+          .db.update(privateIntegrationPlans)
+          .set({ rollbackPlan: unsafeMetadata })
+          .where(eq(privateIntegrationPlans.id, integrationId)),
+        /private integration metadata is unsafe/u,
+      );
+    }
+    await expect(
+      database()
+        .db.select({
+          rollbackPlan: privateIntegrationPlans.rollbackPlan,
+          version: privateIntegrationPlans.version,
+        })
+        .from(privateIntegrationPlans)
+        .where(eq(privateIntegrationPlans.id, integrationId)),
+    ).resolves.toEqual([{ rollbackPlan: planV2.rollbackPlan, version: 2 }]);
+    await expectRejectionCause(
+      database()
+        .db.update(privateIntegrationPlans)
+        .set({
+          payloadSchema: {
+            type: 'object',
+            required: ['token'],
+            properties: { token: { type: 'string' } },
+          },
+        })
+        .where(eq(privateIntegrationPlans.id, integrationId)),
+      /private integration metadata is unsafe/u,
+    );
+    await expectRejectionCause(
+      database()
+        .db.insert(privateIntegrationTestRuns)
+        .values({
+          id: 'integration_wrong_pin',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          checkType: 'connectivity',
+          outcome: 'passed',
+          attempts: 1,
+          evidenceCode: 'fixture-v1:connectivity:matched',
+          evidenceDigest: `sha256:${'a'.repeat(64)}`,
+          integrationPlanVersion: 99,
+          fixtureVersion: 1,
+          checkPolicyVersion: 1,
+          runnerVersion: 1,
+          actorUserId,
+          executedAt: new Date('2026-08-30T17:05:00.000Z'),
+          completedAt: new Date('2026-08-30T17:05:00.000Z'),
+        }),
+      /run pins do not match an immutable scoped plan version/u,
+    );
+    await expectRejectionCause(
+      database()
+        .db.insert(privateIntegrationTestRuns)
+        .values({
+          id: 'integration_invalid_attempts',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          checkType: 'retry',
+          outcome: 'passed',
+          attempts: 1,
+          evidenceCode: 'fixture-v1:retry:matched',
+          evidenceDigest: `sha256:${'a'.repeat(64)}`,
+          integrationPlanVersion: 2,
+          fixtureVersion: 1,
+          checkPolicyVersion: 1,
+          runnerVersion: 1,
+          actorUserId,
+          executedAt: new Date('2026-08-30T17:05:00.000Z'),
+          completedAt: new Date('2026-08-30T17:05:00.000Z'),
+        }),
+      /private_integration_runs_attempts_exact/u,
+    );
+
+    const currentPins = {
+      integrationPlanVersion: 2,
+      fixtureVersion: 1,
+      checkPolicyVersion: 1,
+      runnerVersion: 1,
+    } as const;
+    const planSnapshotDigest = privateIntegrationPlanDigest(planV2);
+    await expect(
+      database().db.transaction(async (transaction) => {
+        const forgedEvidenceCode = 'fixture-v1:connectivity:mismatch';
+        await transaction.insert(privateIntegrationTestRuns).values({
+          id: 'integration_forged_evidence',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          checkType: 'connectivity',
+          outcome: 'failed',
+          attempts: 1,
+          evidenceCode: forgedEvidenceCode,
+          evidenceDigest: privateIntegrationEvidenceDigest({
+            integrationId,
+            checkType: 'connectivity',
+            outcome: 'failed',
+            attempts: 1,
+            evidenceCode: forgedEvidenceCode,
+            planSnapshotDigest,
+            pins: currentPins,
+          }),
+          ...currentPins,
+          actorUserId,
+          executedAt: new Date('2026-08-30T17:06:00.000Z'),
+          completedAt: new Date('2026-08-30T17:06:00.000Z'),
+        });
+        const transactionalRepository =
+          new PostgresPrivateIntegrationReadinessRepository(
+            transaction as unknown as DatabaseClient['db'],
+          );
+        await expect(
+          transactionalRepository.load(workspace, project),
+        ).rejects.toMatchObject({ code: 'corrupt-run' });
+        throw new Error('rollback-forged-evidence');
+      }),
+    ).rejects.toThrow('rollback-forged-evidence');
+    await expect(
+      database().db.transaction(async (transaction) => {
+        await transaction.insert(privateIntegrationTestRuns).values({
+          id: 'integration_forged_digest',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          checkType: 'connectivity',
+          outcome: 'passed',
+          attempts: 1,
+          evidenceCode: 'fixture-v1:connectivity:matched',
+          evidenceDigest: `sha256:${'b'.repeat(64)}`,
+          ...currentPins,
+          actorUserId,
+          executedAt: new Date('2026-08-30T17:06:00.000Z'),
+          completedAt: new Date('2026-08-30T17:06:00.000Z'),
+        });
+        const transactionalRepository =
+          new PostgresPrivateIntegrationReadinessRepository(
+            transaction as unknown as DatabaseClient['db'],
+          );
+        await expect(
+          transactionalRepository.load(workspace, project),
+        ).rejects.toMatchObject({ code: 'corrupt-run' });
+        throw new Error('rollback-forged-digest');
+      }),
+    ).rejects.toThrow('rollback-forged-digest');
+    await expect(
+      database().db.transaction(async (transaction) => {
+        await transaction.insert(privateIntegrationPlanVersions).values({
+          id: 'integration_forged_plan_version',
+          workspaceId: workspace,
+          projectId: project,
+          integrationId,
+          versionNumber: 3,
+          snapshot: planV2,
+          snapshotDigest: `sha256:${'c'.repeat(64)}`,
+          createdByUserId: actorUserId,
+          createdAt: new Date('2026-08-30T17:07:00.000Z'),
+        });
+        await transaction
+          .update(privateIntegrationPlans)
+          .set({ version: 3 })
+          .where(eq(privateIntegrationPlans.id, integrationId));
+        const transactionalRepository =
+          new PostgresPrivateIntegrationReadinessRepository(
+            transaction as unknown as DatabaseClient['db'],
+          );
+        await expect(
+          transactionalRepository.load(workspace, project),
+        ).rejects.toMatchObject({ code: 'corrupt-plan-version' });
+        throw new Error('rollback-forged-plan-digest');
+      }),
+    ).rejects.toThrow('rollback-forged-plan-digest');
+    await expectRejectionCause(
+      database()
+        .db.update(privateIntegrationTestRuns)
+        .set({ outcome: 'failed' })
+        .where(
+          eq(privateIntegrationTestRuns.id, 'integration_v1_connectivity'),
+        ),
+      /private integration runs are immutable/u,
+    );
+    await expectRejectionCause(
+      database()
+        .db.update(privateIntegrationPlanVersions)
+        .set({ snapshotDigest: `sha256:${'d'.repeat(64)}` })
+        .where(
+          and(
+            eq(privateIntegrationPlanVersions.integrationId, integrationId),
+            eq(privateIntegrationPlanVersions.versionNumber, 1),
+          ),
+        ),
+      /private integration plan versions are immutable/u,
+    );
+    const audits = await database()
+      .db.select()
+      .from(auditEvents)
+      .where(eq(auditEvents.entityId, integrationId));
+    expect(audits).toHaveLength(5);
+    expect(JSON.stringify(audits)).not.toMatch(
+      /client_secret|relaycrm\.invalid/u,
+    );
+    for (let index = 0; index < 49; index += 1) {
+      const suffix = String(index).padStart(2, '0');
+      await expect(
+        repository.createPlan({
+          workspaceId: workspace,
+          projectId: project,
+          actorUserId,
+          auditEventId: entityId<'audit-event'>(
+            `private_integration_capacity_${suffix}_audit`,
+          ),
+          correlationId: correlationId(
+            `private-integration-capacity-${suffix}`,
+          ),
+          occurredAt: isoTimestamp(`2026-08-30T18:00:${suffix}.000Z`),
+          integrationId: entityId<'private-integration-plan'>(
+            `private_integration_capacity_${suffix}`,
+          ),
+          expectedProjectVersion: privateProject.version,
+          plan: { ...plan, name: `Synthetic capacity contract ${suffix}` },
+        }),
+      ).resolves.toEqual({ ok: true });
+    }
+    const capacityWorkspace = await repository.load(workspace, project);
+    expect(capacityWorkspace?.integrations).toHaveLength(50);
+    expect(capacityWorkspace?.integrations).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: integrationId })]),
+    );
+    await expect(
+      repository.createPlan({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_capacity_rejected_audit',
+        ),
+        correlationId: correlationId('private-integration-capacity-rejected'),
+        occurredAt: isoTimestamp('2026-08-30T18:01:00.000Z'),
+        integrationId: entityId<'private-integration-plan'>(
+          'private_integration_capacity_rejected',
+        ),
+        expectedProjectVersion: privateProject.version,
+        plan: { ...plan, name: 'Synthetic rejected capacity contract' },
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'plan-limit' });
+    await expectRejectionCause(
+      database()
+        .db.insert(privateIntegrationPlans)
+        .values({
+          id: 'private_integration_capacity_direct_bypass',
+          workspaceId: workspace,
+          projectId: project,
+          ...plan,
+          name: 'Synthetic direct capacity bypass',
+          createdByUserId: actorUserId,
+        }),
+      /private integration project plan limit exceeded/u,
+    );
+  });
+
+  it('drives the authenticated integration server actions through PostgreSQL and role policy', async () => {
+    const actionWorkspace = workspaceId('workspace_integration_action_journey');
+    const actionCustomer = entityId<'customer'>(
+      'customer_integration_action_journey',
+    );
+    const actionProject = entityId<'implementation-project'>(
+      'project_integration_action_journey',
+    );
+    const accessRepository = new PostgresWorkspaceAccessRepository(
+      database().db,
+    );
+    const actionUser = await accessRepository.ensureApplicationUser({
+      authSubject: 'fictional-integration-action-owner',
+      displayName: 'Fictional Integration Action Owner',
+      occurredAt: isoTimestamp('2026-08-30T19:00:00.000Z'),
+      principalId: principalId('principal-integration-action-owner'),
+    });
+    await database().db.insert(workspaces).values({
+      id: actionWorkspace,
+      slug: 'fictional-integration-actions',
+      name: 'Fictional Integration Action Workspace',
+    });
+    await database().db.insert(customers).values({
+      id: actionCustomer,
+      workspaceId: actionWorkspace,
+      name: 'Fictional Integration Action Company',
+      isFictional: true,
+    });
+    await database().db.insert(workspaceMemberships).values({
+      id: 'membership_integration_action_owner',
+      workspaceId: actionWorkspace,
+      userId: actionUser.id,
+      role: 'owner',
+    });
+    await database().db.insert(implementationProjects).values({
+      id: actionProject,
+      workspaceId: actionWorkspace,
+      customerId: actionCustomer,
+      slug: 'fictional-action-project',
+      name: 'Fictional Action Project',
+      objective: 'Exercise the actual server-action persistence journey.',
+      createdByUserId: actionUser.id,
+    });
+
+    vi.doMock('next/cache', () => ({ revalidatePath: vi.fn() }));
+    vi.doMock('@/adapters/workspaces/authorized-runtime', () => ({
+      openAuthorizedWorkspace: async (
+        slug: string,
+        action: Parameters<typeof evaluateWorkspacePermission>[0]['action'],
+      ) => {
+        const membership = await accessRepository.findForUserBySlug(
+          actionUser.id,
+          slug,
+        );
+        const decision = evaluateWorkspacePermission({
+          action,
+          requestedWorkspaceId: actionWorkspace,
+          membership:
+            membership === null
+              ? null
+              : {
+                  workspaceId: membership.id,
+                  role: membership.role,
+                  status: membership.status,
+                },
+        });
+        if (!decision.allowed || membership === null)
+          return { state: 'forbidden' as const };
+        return {
+          state: 'authenticated' as const,
+          user: actionUser,
+          workspace: membership,
+          database: database().db,
+          close: async () => undefined,
+        };
+      },
+    }));
+    const { runIntegrationChecksAction, saveIntegrationPlanAction } =
+      await import('../../app/workspaces/[workspaceSlug]/projects/[projectSlug]/integrations/actions');
+
+    const planForm = (overrides: Readonly<Record<string, string>> = {}) => {
+      const form = new FormData();
+      for (const [key, value] of Object.entries({
+        workspaceSlug: 'fictional-integration-actions',
+        projectSlug: 'fictional-action-project',
+        expectedProjectVersion: '1',
+        name: 'Fictional action webhook',
+        integrationType: 'outbound-webhook',
+        critical: 'on',
+        businessPurpose: 'Exercise deterministic fictional delivery evidence.',
+        owner: 'Synthetic integration lead',
+        dependency: 'Fictional event schema',
+        environment: 'synthetic-staging',
+        authenticationMethod: 'oauth-2-client-credentials',
+        requiredScopes: 'events:write',
+        endpoint: 'https://relaycrm.invalid/v1/events',
+        payloadSchema: JSON.stringify({
+          type: 'object',
+          required: ['syntheticId'],
+          properties: { syntheticId: { type: 'string' } },
+        }),
+        retryCount: '1',
+        timeoutMs: '5000',
+        idempotencyMode: 'event-identifier',
+        rateLimitPerMinute: '60',
+        signatureContract: 'hmac-sha256',
+        monitoringOwner: 'Synthetic reliability lead',
+        rollbackPlan: 'Disable the fictional route and replay the fixture.',
+        fixtureVersion: '1',
+        ...overrides,
+      }))
+        form.set(key, value);
+      return form;
+    };
+
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-08-30T19:01:00.000Z'));
+      await expect(
+        saveIntegrationPlanAction({ status: 'idle' }, planForm()),
+      ).resolves.toMatchObject({ status: 'success' });
+      const [created] = await database()
+        .db.select()
+        .from(privateIntegrationPlans)
+        .where(eq(privateIntegrationPlans.projectId, actionProject));
+      if (created === undefined)
+        throw new Error('Integration action did not create a plan.');
+      const runForm = (version: number) => {
+        const form = new FormData();
+        form.set('workspaceSlug', 'fictional-integration-actions');
+        form.set('projectSlug', 'fictional-action-project');
+        form.set('integrationId', created.id);
+        form.set('expectedVersion', String(version));
+        return form;
+      };
+
+      vi.setSystemTime(new Date('2026-08-30T19:02:00.000Z'));
+      await expect(
+        runIntegrationChecksAction({ status: 'idle' }, runForm(1)),
+      ).resolves.toMatchObject({ status: 'success' });
+      const repository = new PostgresPrivateIntegrationReadinessRepository(
+        database().db,
+      );
+      const readyV1 = await repository.load(actionWorkspace, actionProject);
+      expect(readyV1?.integrations[0]?.readiness.status).toBe('ready');
+
+      vi.setSystemTime(new Date('2026-08-30T19:03:00.000Z'));
+      await expect(
+        saveIntegrationPlanAction(
+          { status: 'idle' },
+          planForm({
+            integrationId: created.id,
+            expectedVersion: '1',
+            monitoringOwner: 'Synthetic readiness owner',
+          }),
+        ),
+      ).resolves.toMatchObject({ status: 'success' });
+      const staleV2 = await repository.load(actionWorkspace, actionProject);
+      expect(staleV2?.integrations[0]?.readiness).toMatchObject({
+        status: 'blocked',
+      });
+      expect(staleV2?.integrations[0]?.readiness.stale).toHaveLength(10);
+      expect(staleV2?.integrations[0]?.runs).toHaveLength(10);
+
+      vi.setSystemTime(new Date('2026-08-30T19:04:00.000Z'));
+      await expect(
+        runIntegrationChecksAction({ status: 'idle' }, runForm(2)),
+      ).resolves.toMatchObject({ status: 'success' });
+      const readyV2 = await repository.load(actionWorkspace, actionProject);
+      expect(readyV2?.integrations[0]?.readiness.status).toBe('ready');
+      expect(readyV2?.integrations[0]?.runs).toHaveLength(20);
+
+      const actionAudits = await database()
+        .db.select()
+        .from(auditEvents)
+        .where(eq(auditEvents.entityId, created.id));
+      expect(actionAudits).toHaveLength(4);
+      expect(JSON.stringify(actionAudits)).not.toMatch(
+        /relaycrm\.invalid|events:write/u,
+      );
+
+      await database()
+        .db.update(workspaceMemberships)
+        .set({ role: 'viewer' satisfies WorkspaceRole })
+        .where(
+          eq(workspaceMemberships.id, 'membership_integration_action_owner'),
+        );
+      vi.setSystemTime(new Date('2026-08-30T19:05:00.000Z'));
+      await expect(
+        runIntegrationChecksAction({ status: 'idle' }, runForm(2)),
+      ).resolves.toEqual({
+        status: 'error',
+        message: 'Mock execution is unavailable.',
+      });
+      await expect(
+        database()
+          .db.select()
+          .from(auditEvents)
+          .where(eq(auditEvents.entityId, created.id)),
+      ).resolves.toHaveLength(4);
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock('@/adapters/workspaces/authorized-runtime');
+      vi.doUnmock('next/cache');
+    }
+  }, 60_000);
 
   it('fails every schema and mapping mutation closed for canonical public projects', async () => {
     const [owner] = await database()

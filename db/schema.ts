@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { desc, sql } from 'drizzle-orm';
 import {
   bigint,
   boolean,
@@ -20,6 +20,7 @@ import {
 
 import type { RedactedAuditSummary } from '../domain/contracts';
 import type { SandboxSnapshot } from '../domain/demo-sandbox';
+import type { PrivateIntegrationPlanFields } from '../domain/integration-readiness';
 import type { ProjectTemplateContent } from '../domain/project-template';
 
 const identifier = (name: string) => text(name);
@@ -2467,6 +2468,252 @@ export const integrationContractTests = pgTable(
     check(
       'integration_contract_tests_scenario_supported',
       sql`${table.scenario} IN ('happy-path','malformed-payload','timeout','retry','duplicate-delivery','rate-limit','signature-failure')`,
+    ),
+  ],
+);
+
+export const privateIntegrationPlans = pgTable(
+  'private_integration_plans',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    name: varchar('name', { length: 180 }).notNull(),
+    integrationType: varchar('integration_type', { length: 40 }).notNull(),
+    critical: boolean('critical').notNull(),
+    businessPurpose: text('business_purpose').notNull(),
+    owner: varchar('owner', { length: 160 }).notNull(),
+    dependency: text('dependency').notNull(),
+    environment: varchar('environment', { length: 40 }).notNull(),
+    authenticationMethod: varchar('authentication_method', {
+      length: 60,
+    }).notNull(),
+    requiredScopes: jsonb('required_scopes')
+      .$type<readonly string[]>()
+      .notNull(),
+    endpoint: text('endpoint').notNull(),
+    payloadSchema: jsonb('payload_schema')
+      .$type<PrivateIntegrationPlanFields['payloadSchema']>()
+      .notNull(),
+    retryCount: integer('retry_count').notNull(),
+    timeoutMs: integer('timeout_ms').notNull(),
+    idempotencyMode: varchar('idempotency_mode', { length: 40 }).notNull(),
+    rateLimitPerMinute: integer('rate_limit_per_minute').notNull(),
+    signatureContract: varchar('signature_contract', { length: 40 }).notNull(),
+    monitoringOwner: varchar('monitoring_owner', { length: 160 }).notNull(),
+    rollbackPlan: text('rollback_plan').notNull(),
+    fixtureVersion: integer('fixture_version').notNull(),
+    checkPolicyVersion: integer('check_policy_version').notNull(),
+    runnerVersion: integer('runner_version').notNull(),
+    createdByUserId: identifier('created_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'private_integration_plans_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('private_integration_plans_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('private_integration_plans_project_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.name,
+      table.id,
+    ),
+    check(
+      'private_integration_plans_type_supported',
+      sql`${table.integrationType} IN ('rest-api','outbound-webhook','inbound-webhook','sso','scheduled-file-exchange','analytics-export')`,
+    ),
+    check(
+      'private_integration_plans_versions_supported',
+      sql`${table.fixtureVersion} = 1 AND ${table.checkPolicyVersion} = 1 AND ${table.runnerVersion} = 1 AND ${table.version} > 0`,
+    ),
+    check(
+      'private_integration_plans_timeout_bounded',
+      sql`${table.timeoutMs} BETWEEN 100 AND 120000`,
+    ),
+    check(
+      'private_integration_plans_structured_contract',
+      sql`${table.environment} IN ('synthetic-test','synthetic-staging') AND ${table.authenticationMethod} IN ('oauth-2-client-credentials','signed-webhook','saml-2','none') AND ${table.retryCount} BETWEEN 0 AND 10 AND ${table.idempotencyMode} IN ('none','event-identifier') AND ${table.rateLimitPerMinute} BETWEEN 1 AND 100000 AND ${table.signatureContract} IN ('none','hmac-sha256','ed25519')`,
+    ),
+    check(
+      'private_integration_plans_scopes_array',
+      sql`jsonb_typeof(${table.requiredScopes}) = 'array' AND jsonb_array_length(${table.requiredScopes}) BETWEEN 1 AND 30`,
+    ),
+  ],
+);
+
+export const privateIntegrationPlanVersions = pgTable(
+  'private_integration_plan_versions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    integrationId: identifier('integration_id').notNull(),
+    versionNumber: integer('version_number').notNull(),
+    snapshot: jsonb('snapshot').$type<PrivateIntegrationPlanFields>().notNull(),
+    snapshotDigest: varchar('snapshot_digest', { length: 71 }).notNull(),
+    createdByUserId: identifier('created_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'private_integration_versions_scoped_plan_fk',
+      columns: [table.workspaceId, table.projectId, table.integrationId],
+      foreignColumns: [
+        privateIntegrationPlans.workspaceId,
+        privateIntegrationPlans.projectId,
+        privateIntegrationPlans.id,
+      ],
+    }).onDelete('cascade'),
+    unique('private_integration_versions_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('private_integration_versions_number_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.integrationId,
+      table.versionNumber,
+    ),
+    index('private_integration_versions_plan_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.integrationId,
+      table.versionNumber,
+    ),
+    check(
+      'private_integration_versions_number_positive',
+      sql`${table.versionNumber} > 0`,
+    ),
+    check(
+      'private_integration_versions_digest_sha256',
+      sql`${table.snapshotDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+  ],
+);
+
+export const privateIntegrationTestRuns = pgTable(
+  'private_integration_test_runs',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    integrationId: identifier('integration_id').notNull(),
+    checkType: varchar('check_type', { length: 60 }).notNull(),
+    outcome: varchar('outcome', { length: 20 }).notNull(),
+    attempts: integer('attempts').notNull(),
+    evidenceCode: varchar('evidence_code', { length: 180 }).notNull(),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }).notNull(),
+    integrationPlanVersion: integer('integration_plan_version').notNull(),
+    fixtureVersion: integer('fixture_version').notNull(),
+    checkPolicyVersion: integer('check_policy_version').notNull(),
+    runnerVersion: integer('runner_version').notNull(),
+    actorUserId: identifier('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    executedAt: occurredAt('executed_at').notNull(),
+    completedAt: occurredAt('completed_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'private_integration_runs_scoped_plan_version_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.integrationId,
+        table.integrationPlanVersion,
+      ],
+      foreignColumns: [
+        privateIntegrationPlanVersions.workspaceId,
+        privateIntegrationPlanVersions.projectId,
+        privateIntegrationPlanVersions.integrationId,
+        privateIntegrationPlanVersions.versionNumber,
+      ],
+    }).onDelete('restrict'),
+    unique('private_integration_runs_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    index('private_integration_runs_plan_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.integrationId,
+      table.executedAt,
+      table.id,
+    ),
+    index('private_integration_runs_history_keyset_idx').on(
+      table.workspaceId,
+      table.projectId,
+      desc(table.executedAt),
+      desc(table.id),
+    ),
+    index('private_integration_runs_latest_check_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.integrationId,
+      table.checkType,
+      desc(table.executedAt),
+      desc(table.id),
+    ),
+    index('private_integration_runs_current_evidence_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.integrationId,
+      table.integrationPlanVersion,
+      table.fixtureVersion,
+      table.checkPolicyVersion,
+      table.runnerVersion,
+      table.checkType,
+      table.executedAt,
+      table.id,
+    ),
+    check(
+      'private_integration_runs_check_supported',
+      sql`${table.checkType} IN ('connectivity','authentication-contract','schema','happy-path','malformed-payload','timeout','retry','duplicate-delivery','rate-limit','signature-failure')`,
+    ),
+    check(
+      'private_integration_runs_outcome_supported',
+      sql`${table.outcome} IN ('passed','failed')`,
+    ),
+    check(
+      'private_integration_runs_attempts_bounded',
+      sql`${table.attempts} BETWEEN 1 AND 3`,
+    ),
+    check(
+      'private_integration_runs_pins_supported',
+      sql`${table.integrationPlanVersion} > 0 AND ${table.fixtureVersion} IN (1,2) AND ${table.checkPolicyVersion} = 1 AND ${table.runnerVersion} = 1`,
+    ),
+    check(
+      'private_integration_runs_attempts_exact',
+      sql`(${table.checkType} = 'retry' AND ${table.attempts} BETWEEN 2 AND 3) OR (${table.checkType} = 'duplicate-delivery' AND ${table.attempts} = 2) OR (${table.checkType} NOT IN ('retry','duplicate-delivery') AND ${table.attempts} = 1)`,
+    ),
+    check(
+      'private_integration_runs_evidence_code_safe',
+      sql`${table.evidenceCode} ~ '^fixture-v[1-9][0-9]*:(connectivity|authentication-contract|schema|happy-path|malformed-payload|timeout|retry|duplicate-delivery|rate-limit|signature-failure):(matched|mismatch)$'`,
+    ),
+    check(
+      'private_integration_runs_digest_sha256',
+      sql`${table.evidenceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'private_integration_runs_timestamps_ordered',
+      sql`${table.completedAt} >= ${table.executedAt}`,
     ),
   ],
 );

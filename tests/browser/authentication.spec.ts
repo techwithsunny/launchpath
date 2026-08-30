@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 test('public review remains available when private authentication is unconfigured', async ({
@@ -84,4 +85,68 @@ test('private upload intake is one column on mobile and expands only above 48rem
       ),
     )
     .toBe(2);
+});
+
+test('private integration evidence remains readable and linked on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.goto('/e2e-support/integration-workbench');
+  await expect(
+    page.getByText('Authenticated owner fixture / Integration evidence room'),
+  ).toBeVisible();
+  const facts = page.locator('.integration-plan-facts');
+  const checks = page.locator('.integration-check-grid');
+  await expect(facts).toBeVisible();
+  await expect(checks).toBeVisible();
+  await expect
+    .poll(() =>
+      checks.evaluate(
+        (element) =>
+          getComputedStyle(element).gridTemplateColumns.split(' ').length,
+      ),
+    )
+    .toBe(1);
+  const dimensions = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+
+  await page.getByText('Edit checklist metadata', { exact: true }).click();
+  await expect(
+    page.locator('.private-integration-card').getByLabel('Integration name'),
+  ).toHaveValue('Fictional RelayCRM delivery contract');
+  await page
+    .getByText(/Immutable history on this page/u, { exact: false })
+    .click();
+  await expect(
+    page
+      .locator('.integration-run-history')
+      .getByText(/fixture-v1:connectivity:matched/u),
+  ).toBeVisible();
+  await expect(page.getByText('Payload schema', { exact: true })).toBeVisible();
+  await expect(page.getByText('Critical', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Type contract: \/v1\/events/u)).toBeVisible();
+  await expect(
+    page.getByRole('navigation', { name: 'Integration run history pages' }),
+  ).toBeVisible();
+
+  const controls = page.locator(
+    '#main-content button, #main-content input, #main-content textarea, #main-content select, #main-content summary',
+  );
+  for (const control of await controls.all()) {
+    if (!(await control.isVisible())) continue;
+    const box = await control.boundingBox();
+    expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  }
+
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    results.violations
+      .filter(({ impact }) => ['serious', 'critical'].includes(impact ?? ''))
+      .map(({ id }) => id),
+  ).toEqual([]);
 });

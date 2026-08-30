@@ -29,6 +29,9 @@ export const workspaceActions = [
   'data:delete',
   'data:edit',
   'data:publish',
+  'integration:view',
+  'integration:edit',
+  'integration:run',
 ] as const;
 
 export type WorkspaceAction = (typeof workspaceActions)[number];
@@ -47,6 +50,7 @@ const viewActions: readonly WorkspaceAction[] = [
   'discovery:view',
   'scope:view',
   'data:view',
+  'integration:view',
 ];
 
 const roleActions: Readonly<Record<WorkspaceRole, readonly WorkspaceAction[]>> =
@@ -62,6 +66,8 @@ const roleActions: Readonly<Record<WorkspaceRole, readonly WorkspaceAction[]>> =
       'data:upload',
       'data:delete',
       'data:edit',
+      'integration:edit',
+      'integration:run',
     ],
     viewer: viewActions,
   };

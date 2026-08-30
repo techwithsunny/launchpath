@@ -124,6 +124,19 @@ export default async function PrivateProjectPage({
               Open data room
             </Link>
           </article>
+          <article>
+            <span>04 / Integrations</span>
+            <h2>Prove contracts with synthetic fixtures.</h2>
+            <p>
+              Maintain the full readiness checklist and preserve immutable mock
+              evidence without storing credentials or calling a live endpoint.
+            </p>
+            <Link
+              href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/integrations`}
+            >
+              Open integration room
+            </Link>
+          </article>
         </section>
       </main>
       <SiteFooter />
