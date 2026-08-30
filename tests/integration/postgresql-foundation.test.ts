@@ -4357,6 +4357,38 @@ describe.sequential('PostgreSQL foundation', () => {
     const repository = new PostgresPrivateIntegrationReadinessRepository(
       database().db,
     );
+    const normalMetadataSmoke = await database().db.execute<{
+      safe: boolean;
+    }>(
+      sql`SELECT private_integration_metadata_is_safe(${plan.businessPurpose}) AS safe`,
+    );
+    expect(normalMetadataSmoke[0]?.safe).toBe(true);
+    const unsafeMetadataSmoke = await database().db.execute<{
+      safe: boolean;
+    }>(
+      sql`SELECT private_integration_metadata_is_safe(${'clientSecret=must-never-persist'}) AS safe`,
+    );
+    expect(unsafeMetadataSmoke[0]?.safe).toBe(false);
+    const directBoundaryBypassId = 'private_integration_direct_secret_bypass';
+    await expectRejectionCause(
+      database()
+        .db.insert(privateIntegrationPlans)
+        .values({
+          id: directBoundaryBypassId,
+          workspaceId: workspace,
+          projectId: project,
+          ...plan,
+          rollbackPlan: 'clientSecret=must-never-persist',
+          createdByUserId: actorUserId,
+        }),
+      /private integration metadata is unsafe/u,
+    );
+    await expect(
+      database()
+        .db.select({ id: privateIntegrationPlans.id })
+        .from(privateIntegrationPlans)
+        .where(eq(privateIntegrationPlans.id, directBoundaryBypassId)),
+    ).resolves.toEqual([]);
     await expect(
       repository.createPlan({
         workspaceId: workspace,
@@ -4460,6 +4492,7 @@ describe.sequential('PostgreSQL foundation', () => {
       ['jwtKey=must-never-persist', false],
       ['payload.signature_value=must-never-persist', false],
       ['tokenvalue=must-never-persist', false],
+      [`${'x'.repeat(300)}.clientSecret=must-never-persist`, false],
       ['%ZZnested%252Ecredential%255Fvalue%253Dmust-never-persist', false],
       ['https://relaycrm.invalid/hook?signature=must-never-persist', false],
       ['https://relaycrm.invalid/hook?SIG%3Dmust-never-persist', false],
@@ -4477,6 +4510,7 @@ describe.sequential('PostgreSQL foundation', () => {
       ['clientSecretary = fictional owner', true],
       ['accessTokenizedRecord = synthetic classification', true],
       ['refreshTokenization = synthetic classification', true],
+      [`${'x'.repeat(600)}=synthetic classification`, true],
       ...boundedDecodeCases,
       [encodeNested('status=synthetic', 5), false],
       ['%0', true],

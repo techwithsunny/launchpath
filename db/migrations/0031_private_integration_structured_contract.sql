@@ -140,11 +140,11 @@ BEGIN
 	FOR assignment IN
 		SELECT regexp_matches(
 			decoded,
-			'([A-Za-z0-9_%+.\[\][[:space:]]"''-]{1,512})[=:]',
+			'([A-Za-z0-9_%+.\[\][[:space:]]"''-]+)[=:]',
 			'g'
 		)
 	LOOP
-		IF private_integration_assignment_key_is_sensitive(assignment[1]) THEN
+		IF private_integration_assignment_key_is_sensitive(right(assignment[1], 512)) THEN
 			RETURN false;
 		END IF;
 	END LOOP;
