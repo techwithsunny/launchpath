@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { S3CompatiblePrivateObjectStorage } from '../../adapters/storage/s3-private-object-storage';
 import type { S3PrivateUploadConfiguration } from '../../adapters/storage/s3-private-upload-configuration';
@@ -6,6 +6,7 @@ import {
   DEFAULT_PRIVATE_CSV_LIMITS,
   DEFAULT_PRIVATE_UPLOAD_ABUSE_LIMITS,
 } from '../../domain/private-csv-upload';
+import { INTERIM_EXPORT_BYTE_LIMIT } from '../../domain/import-export-lifecycle';
 
 const configuration: S3PrivateUploadConfiguration = {
   credentials: {
@@ -92,5 +93,53 @@ describe('S3-compatible private upload adapter', () => {
         validForSeconds: 301,
       }),
     ).rejects.toThrow('lifetime');
+  });
+
+  it('supports the isolated exp_ put/read/delete namespace without widening upload grants', async () => {
+    const storage = new S3CompatiblePrivateObjectStorage(configuration);
+    const client = (
+      storage as unknown as {
+        client: { send: (command: unknown) => Promise<unknown> };
+      }
+    ).client;
+    const bytes = new TextEncoder().encode('fictional,evidence\r\n');
+    const send = vi
+      .spyOn(client, 'send')
+      .mockResolvedValueOnce({})
+      .mockResolvedValueOnce({
+        Body: (async function* () {
+          yield bytes;
+        })(),
+        ContentLength: bytes.byteLength,
+        ContentType: 'text/csv',
+        ServerSideEncryption: 'AES256',
+      })
+      .mockResolvedValueOnce({});
+    const exportKey = `exp_${'d'.repeat(32)}`;
+    await expect(
+      storage.put({
+        key: exportKey,
+        bytes,
+        expiresAt: '2026-08-30T16:15:00.000Z',
+      }),
+    ).resolves.toMatchObject({ key: exportKey, byteSize: bytes.byteLength });
+    await expect(
+      storage.read(exportKey, INTERIM_EXPORT_BYTE_LIMIT),
+    ).resolves.toMatchObject({
+      key: exportKey,
+      byteSize: bytes.byteLength,
+      contentType: 'text/csv',
+    });
+    await expect(storage.delete(exportKey)).resolves.toBeUndefined();
+    expect(send).toHaveBeenCalledTimes(3);
+    await expect(
+      storage.issue({
+        key: exportKey,
+        contentType: 'text/csv',
+        byteSize: bytes.byteLength,
+        issuedAt,
+        validForSeconds: 300,
+      }),
+    ).rejects.toThrow('opaque');
   });
 });

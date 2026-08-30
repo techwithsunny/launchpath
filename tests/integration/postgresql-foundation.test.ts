@@ -7,6 +7,7 @@ import {
   rm,
   writeFile,
 } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -14,7 +15,7 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, count, eq, gte, inArray, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
@@ -27,6 +28,7 @@ import {
   optimisticVersion,
   principalId,
   workspaceId,
+  type EntityId,
 } from '../../domain/contracts';
 import { deterministicId } from '../../domain/determinism';
 import {
@@ -42,6 +44,7 @@ import {
   DEFAULT_PRIVATE_VALIDATION_LIMITS,
   runPrivateValidation,
 } from '../../domain/private-validation';
+import { safeInterimExportFilename } from '../../domain/import-export-lifecycle';
 import {
   containsCredentialLikeValue,
   privateIntegrationTypes,
@@ -53,8 +56,11 @@ import { PostgresPrivateProjectRepository } from '../../db/repositories/private-
 import { PostgresPrivateMappingRepository } from '../../db/repositories/private-mapping-repository';
 import { PostgresPrivateValidationRepository } from '../../db/repositories/private-validation-repository';
 import { PostgresPrivateIntegrationReadinessRepository } from '../../db/repositories/private-integration-readiness-repository';
+import { PostgresPrivateImportExportRepository } from '../../db/repositories/private-import-export-repository';
 import { PostgresPrivateUploadRepository } from '../../db/repositories/private-upload-repository';
 import { PostgresPrivateWorkflowsRepository } from '../../db/repositories/private-workflows-repository';
+import { PrivateImportExportService } from '../../modules/data-migration/private-import-export-service';
+import type { ExpiringObjectStorage } from '../../modules/data-migration/object-storage';
 import { PostgresProjectRepository } from '../../db/repositories/project-repository';
 import { PostgresProjectAuditRepository } from '../../db/repositories/project-audit-repository';
 import { PostgresProjectTemplateRepository } from '../../db/repositories/project-template-repository';
@@ -72,6 +78,7 @@ import {
   dataSources,
   dataUploads,
   implementationProjects,
+  interimExports,
   mappingRules,
   mappingSets,
   migrationPreviewDecisions,
@@ -89,6 +96,7 @@ import {
   scopeBaselines,
   scopeItems,
   seedVersions,
+  simulatedImportRuns,
   targetFields,
   targetObjects,
   tasks,
@@ -215,6 +223,22 @@ function errorCauseMessages(error: unknown): string {
         : undefined;
   }
   return messages.join('\n');
+}
+
+function postgresJsonbDigest(value: unknown): string {
+  const encode = (entry: unknown): string => {
+    if (entry === null || typeof entry !== 'object')
+      return JSON.stringify(entry);
+    if (Array.isArray(entry)) return `[${entry.map(encode).join(', ')}]`;
+    return `{${Object.entries(entry as Record<string, unknown>)
+      .sort(
+        ([left], [right]) =>
+          left.length - right.length || left.localeCompare(right),
+      )
+      .map(([key, nested]) => `${JSON.stringify(key)}: ${encode(nested)}`)
+      .join(', ')}}`;
+  };
+  return `sha256:${createHash('sha256').update(encode(value)).digest('hex')}`;
 }
 
 async function expectRejectionCause(
@@ -3990,6 +4014,133 @@ describe.sequential('PostgreSQL foundation', () => {
           }),
         /private validation configured limits are invalid/u,
       );
+    const forgedPinRunId = 'private_validation_forged_approval_pins';
+    const mismatchedPreviewRunId = 'private_validation_mismatched_preview_pins';
+    await database()
+      .db.insert(validationRuns)
+      .values([
+        {
+          ...directRunBase,
+          id: forgedPinRunId,
+          configuredLimits: lowerValidLimits,
+          executedAt: new Date('2026-08-30T15:08:11.000Z'),
+          completedAt: new Date('2026-08-30T15:08:11.000Z'),
+          evidenceDigest: `sha256:${'7'.repeat(64)}`,
+        },
+        {
+          ...directRunBase,
+          id: mismatchedPreviewRunId,
+          configuredLimits: lowerValidLimits,
+          executedAt: new Date('2026-08-30T15:08:12.000Z'),
+          completedAt: new Date('2026-08-30T15:08:12.000Z'),
+          evidenceDigest: `sha256:${'8'.repeat(64)}`,
+        },
+      ]);
+    const exactDirectPins = {
+      uploadId,
+      uploadChecksum: checksum,
+      uploadVersion: 1,
+      targetSchemaId: schemaId,
+      targetSchemaVersion: 1,
+      targetSchemaRecordVersion: 2,
+      mappingSetId: mappingId,
+      mappingVersion: 1,
+      mappingRecordVersion: 2,
+      transformPolicyVersion: 1,
+      validationPolicyVersion: 1,
+      validatorVersion: 1,
+      limits: lowerValidLimits,
+    } as const;
+    const forgedPinPreviewId = 'private_preview_forged_approval_pins';
+    const mismatchedPinPreviewId = 'private_preview_mismatched_preview_pins';
+    await database()
+      .db.insert(migrationPreviews)
+      .values([
+        {
+          id: forgedPinPreviewId,
+          workspaceId: workspace,
+          projectId: project,
+          validationRunId: forgedPinRunId,
+          sourceChecksum: checksum,
+          targetSchemaVersion: 1,
+          mappingSetVersion: 1,
+          validatorVersion: 1,
+          inputRows: 2,
+          acceptedRows: 2,
+          rejectedRows: 0,
+          skippedRows: 0,
+          duplicateRows: 0,
+          warningRows: 0,
+          exceptionRows: 0,
+          blockingIssueRows: 0,
+          evidenceDigest: `sha256:${'7'.repeat(64)}`,
+          exceptions: [],
+          createdAt: new Date('2026-08-30T15:08:11.000Z'),
+        },
+        {
+          id: mismatchedPinPreviewId,
+          workspaceId: workspace,
+          projectId: project,
+          validationRunId: mismatchedPreviewRunId,
+          sourceChecksum: checksum,
+          targetSchemaVersion: 2,
+          mappingSetVersion: 1,
+          validatorVersion: 1,
+          inputRows: 2,
+          acceptedRows: 2,
+          rejectedRows: 0,
+          skippedRows: 0,
+          duplicateRows: 0,
+          warningRows: 0,
+          exceptionRows: 0,
+          blockingIssueRows: 0,
+          evidenceDigest: `sha256:${'8'.repeat(64)}`,
+          exceptions: [],
+          createdAt: new Date('2026-08-30T15:08:12.000Z'),
+        },
+      ]);
+    await database()
+      .db.insert(migrationPreviewDecisions)
+      .values([
+        {
+          id: 'private_decision_forged_approval_pins',
+          workspaceId: workspace,
+          projectId: project,
+          previewId: forgedPinPreviewId,
+          validationRunId: forgedPinRunId,
+          outcome: 'approved',
+          actorUserId: actor,
+          actorRole: 'owner',
+          statement: 'Approve intentionally forged pin fixture.',
+          decidedAt: new Date('2026-08-30T15:08:13.000Z'),
+          evidenceDigest: `sha256:${'7'.repeat(64)}`,
+          eligibleForSimulatedImport: true,
+          evidence: {
+            validationRunId: forgedPinRunId,
+            evidenceDigest: `sha256:${'7'.repeat(64)}`,
+            pins: {},
+          },
+        },
+        {
+          id: 'private_decision_mismatched_preview_pins',
+          workspaceId: workspace,
+          projectId: project,
+          previewId: mismatchedPinPreviewId,
+          validationRunId: mismatchedPreviewRunId,
+          outcome: 'approved',
+          actorUserId: actor,
+          actorRole: 'owner',
+          statement: 'Approve intentionally mismatched preview fixture.',
+          decidedAt: new Date('2026-08-30T15:08:14.000Z'),
+          evidenceDigest: `sha256:${'8'.repeat(64)}`,
+          eligibleForSimulatedImport: true,
+          evidence: {
+            validationRunId: mismatchedPreviewRunId,
+            evidenceDigest: `sha256:${'8'.repeat(64)}`,
+            pins: exactDirectPins,
+          },
+        },
+      ]);
     const makeEvidence = (badAmount: boolean) => {
       const evidence = runPrivateValidation({
         pins: source.pins,
@@ -4164,8 +4315,596 @@ describe.sequential('PostgreSQL foundation', () => {
         actorRole: 'owner',
       }),
     ).resolves.toEqual({ ok: true });
+    const lifecycleRepository = new PostgresPrivateImportExportRepository(
+      database().db,
+    );
+    for (const [suffix, previewId] of [
+      ['forged_approval_pins', forgedPinPreviewId],
+      ['mismatched_preview_pins', mismatchedPinPreviewId],
+    ] as const)
+      await expect(
+        lifecycleRepository.simulateImport({
+          workspaceId: workspace,
+          projectId: project,
+          actorUserId: actor,
+          auditEventId: entityId<'audit-event'>(
+            `private_validation_${suffix}_import_audit`,
+          ),
+          correlationId: correlationId(`private-validation-${suffix}-import`),
+          occurredAt: isoTimestamp('2026-08-30T15:14:05.000Z'),
+          importId: entityId<'simulated-import-run'>(
+            `private_validation_${suffix}_import`,
+          ),
+          previewId: entityId<'migration-preview'>(previewId),
+          startedAt: isoTimestamp('2026-08-30T15:14:05.000Z'),
+          completedAt: isoTimestamp('2026-08-30T15:14:05.000Z'),
+        }),
+      ).resolves.toEqual({ ok: false, reason: 'invalid-evidence' });
+    const forgedImportBase = {
+      workspaceId: workspace,
+      projectId: project,
+      dataUploadId: uploadId,
+      uploadChecksum: checksum,
+      uploadRecordVersion: 1,
+      targetObjectId: schemaId,
+      targetSchemaVersion: 1,
+      targetSchemaRecordVersion: 2,
+      mappingSetId: mappingId,
+      mappingSetVersion: 1,
+      mappingRecordVersion: 2,
+      transformPolicyVersion: 1,
+      validationPolicyVersion: 1,
+      validatorVersion: 1,
+      configuredLimits: lowerValidLimits,
+      inputRows: 2,
+      simulatedRows: 2,
+      skippedRows: 0,
+      policyVersion: 1,
+      resultVersion: 1,
+      outcome: 'completed',
+      actorUserId: actor,
+      startedAt: new Date('2026-08-30T15:14:06.000Z'),
+      completedAt: new Date('2026-08-30T15:14:06.000Z'),
+      createdAt: new Date('2026-08-30T15:14:06.000Z'),
+    } as const;
+    for (const invalid of [
+      {
+        suffix: 'forged_approval_pins',
+        previewId: forgedPinPreviewId,
+        decisionId: 'private_decision_forged_approval_pins',
+        validationRunId: forgedPinRunId,
+      },
+      {
+        suffix: 'mismatched_preview_pins',
+        previewId: mismatchedPinPreviewId,
+        decisionId: 'private_decision_mismatched_preview_pins',
+        validationRunId: mismatchedPreviewRunId,
+      },
+    ] as const)
+      await expectRejectionCause(
+        database()
+          .db.insert(simulatedImportRuns)
+          .values({
+            ...forgedImportBase,
+            id: `private_direct_${invalid.suffix}_import`,
+            previewId: invalid.previewId,
+            decisionId: invalid.decisionId,
+            validationRunId: invalid.validationRunId,
+            evidenceDigest: `sha256:${'9'.repeat(64)}`,
+          }),
+        /simulated import approval evidence is invalid/u,
+      );
+    const rejectedForgedImports = await database()
+      .db.select({ id: simulatedImportRuns.id })
+      .from(simulatedImportRuns)
+      .where(
+        inArray(simulatedImportRuns.id, [
+          'private_direct_forged_approval_pins_import',
+          'private_direct_mismatched_preview_pins_import',
+        ]),
+      );
+    expect(rejectedForgedImports).toHaveLength(0);
+    const importResult = await lifecycleRepository.simulateImport({
+      workspaceId: workspace,
+      projectId: project,
+      actorUserId: actor,
+      auditEventId: entityId<'audit-event'>(
+        'private_validation_clear_simulated_import_audit',
+      ),
+      correlationId: correlationId('private-validation-clear-simulated-import'),
+      occurredAt: isoTimestamp('2026-08-30T15:14:10.000Z'),
+      importId: entityId<'simulated-import-run'>(
+        'private_validation_clear_simulated_import',
+      ),
+      previewId: clear.previewId,
+      startedAt: isoTimestamp('2026-08-30T15:14:10.000Z'),
+      completedAt: isoTimestamp('2026-08-30T15:14:10.000Z'),
+    });
+    expect(importResult).toEqual({ ok: true });
+    await expect(
+      lifecycleRepository.simulateImport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_clear_duplicate_import_audit',
+        ),
+        correlationId: correlationId(
+          'private-validation-clear-duplicate-import',
+        ),
+        occurredAt: isoTimestamp('2026-08-30T15:14:11.000Z'),
+        importId: entityId<'simulated-import-run'>(
+          'private_validation_clear_duplicate_import',
+        ),
+        previewId: clear.previewId,
+        startedAt: isoTimestamp('2026-08-30T15:14:11.000Z'),
+        completedAt: isoTimestamp('2026-08-30T15:14:11.000Z'),
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'already-imported' });
+    await expect(
+      lifecycleRepository.simulateImport({
+        workspaceId: workspaceId(workspaceAlphaId),
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_cross_workspace_import_audit',
+        ),
+        correlationId: correlationId(
+          'private-validation-cross-workspace-import',
+        ),
+        occurredAt: isoTimestamp('2026-08-30T15:14:12.000Z'),
+        importId: entityId<'simulated-import-run'>(
+          'private_validation_cross_workspace_import',
+        ),
+        previewId: clear.previewId,
+        startedAt: isoTimestamp('2026-08-30T15:14:12.000Z'),
+        completedAt: isoTimestamp('2026-08-30T15:14:12.000Z'),
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'not-found' });
+    const [storedImport] = await database()
+      .db.select()
+      .from(simulatedImportRuns)
+      .where(
+        eq(simulatedImportRuns.id, 'private_validation_clear_simulated_import'),
+      );
+    expect(storedImport).toMatchObject({
+      previewId: clear.previewId,
+      validationRunId: clear.runId,
+      inputRows: 2,
+      simulatedRows: 2,
+      skippedRows: 0,
+      policyVersion: 1,
+      resultVersion: 1,
+      outcome: 'completed',
+    });
+    await expectRejectionCause(
+      database()
+        .db.update(simulatedImportRuns)
+        .set({ simulatedRows: 1 })
+        .where(
+          eq(
+            simulatedImportRuns.id,
+            'private_validation_clear_simulated_import',
+          ),
+        ),
+      /simulated import runs are immutable/u,
+    );
+    const exportSource = await lifecycleRepository.loadExportSource(
+      workspace,
+      project,
+      'data-evidence',
+    );
+    expect(exportSource?.rows).toContainEqual(
+      expect.objectContaining({
+        outcome: 'completed',
+        input_rows: 2,
+        simulated_rows: 2,
+      }),
+    );
+    expect(JSON.stringify(exportSource)).not.toContain('storageKey');
+    expect(JSON.stringify(exportSource)).not.toContain('dataUploadId');
+    if (exportSource === null)
+      throw new Error('Expected allowlisted simulated import evidence.');
+    const uncertainStorage = {
+      put: vi.fn().mockRejectedValue(new Error('uncertain synthetic put')),
+      delete: vi.fn().mockRejectedValue(new Error('synthetic cleanup outage')),
+    } as unknown as ExpiringObjectStorage;
+    const failedStorageService = new PrivateImportExportService(
+      lifecycleRepository,
+      uncertainStorage,
+      () => new Date('2026-08-30T15:14:20.000Z'),
+    );
+    await expect(
+      failedStorageService.createExport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        kind: 'data-evidence',
+      }),
+    ).resolves.toEqual({ ok: false, reason: 'cleanup-failed' });
+    const [trackedFailure] = await database()
+      .db.select()
+      .from(interimExports)
+      .where(
+        and(
+          eq(interimExports.workspaceId, workspace),
+          eq(interimExports.projectId, project),
+          eq(interimExports.status, 'cleanup-failed'),
+        ),
+      );
+    expect(trackedFailure).toMatchObject({
+      status: 'cleanup-failed',
+      cleanupAttempts: 1,
+    });
+    expect(trackedFailure?.storageKey).toMatch(/^exp_[0-9a-f]{32}$/u);
+    const retryStorage = {
+      delete: vi.fn().mockResolvedValue(undefined),
+    } as unknown as ExpiringObjectStorage;
+    const retryService = new PrivateImportExportService(
+      lifecycleRepository,
+      retryStorage,
+      () => new Date('2026-08-30T15:14:21.000Z'),
+    );
+    await expect(
+      retryService.cleanupExpired(new Date('2026-08-30T15:14:21.000Z')),
+    ).resolves.toMatchObject({ processed: 1, completed: 1, failed: 0 });
+    const [cleanedFailure] = await database()
+      .db.select()
+      .from(interimExports)
+      .where(eq(interimExports.id, trackedFailure!.id));
+    expect(cleanedFailure).toMatchObject({ status: 'deleted', version: 3 });
+    expect(cleanedFailure?.deletedAt).not.toBeNull();
+    const fabricatedManifest = {
+      kind: 'data-evidence',
+      projectVersion: exportSource.projectVersion,
+      evidence: [
+        ['private_nonexistent_simulated_import', `sha256:${'a'.repeat(64)}`, 1],
+      ],
+    } as const;
+    const forgedExportInput = {
+      workspaceId: workspace,
+      projectId: project,
+      actorUserId: actor,
+      auditEventId: entityId<'audit-event'>(
+        'private_validation_fabricated_export_audit',
+      ),
+      correlationId: correlationId('private-validation-fabricated-data-export'),
+      occurredAt: isoTimestamp('2026-08-30T15:14:30.000Z'),
+      exportId: entityId<'interim-export'>(
+        'private_validation_fabricated_data_export',
+      ),
+      kind: 'data-evidence' as const,
+      expectedProjectVersion: exportSource.projectVersion,
+      storageKey: `exp_${'f'.repeat(32)}`,
+      safeFilename: safeInterimExportFilename(
+        'data-evidence',
+        new Date('2026-08-30T15:14:30.000Z'),
+      ),
+      downloadReference: `dl_${'f'.repeat(43)}`,
+      recordCount: 1,
+      byteCount: 256,
+      artifactChecksum: `sha256:${'f'.repeat(64)}`,
+      sourceSnapshot: fabricatedManifest,
+      generatedAt: isoTimestamp('2026-08-30T15:14:30.000Z'),
+      expiresAt: isoTimestamp('2026-08-30T15:29:30.000Z'),
+    };
+    const exactDataEvidence = exportSource.sourceSnapshot.evidence;
+    if (!Array.isArray(exactDataEvidence) || exactDataEvidence.length !== 1)
+      throw new Error('Expected one exact simulated-import source pin.');
+    const duplicatedManifest = {
+      kind: 'data-evidence',
+      projectVersion: exportSource.projectVersion,
+      evidence: [exactDataEvidence[0], exactDataEvidence[0]],
+    };
+    const omittedManifest = {
+      kind: 'data-evidence',
+      projectVersion: exportSource.projectVersion,
+      evidence: [],
+    };
+    for (const invalid of [
+      {
+        suffix: 'duplicated',
+        manifest: duplicatedManifest,
+        recordCount: 2,
+        keyCharacter: 'c',
+      },
+      {
+        suffix: 'omitted',
+        manifest: omittedManifest,
+        recordCount: 0,
+        keyCharacter: 'b',
+      },
+    ] as const)
+      await expectRejectionCause(
+        lifecycleRepository.reserveExport({
+          ...forgedExportInput,
+          exportId: entityId<'interim-export'>(
+            `private_validation_${invalid.suffix}_data_export`,
+          ),
+          auditEventId: entityId<'audit-event'>(
+            `private_validation_${invalid.suffix}_data_export_audit`,
+          ),
+          correlationId: correlationId(
+            `private-validation-${invalid.suffix}-data-export`,
+          ),
+          storageKey: `exp_${invalid.keyCharacter.repeat(32)}`,
+          downloadReference: `dl_${invalid.keyCharacter.repeat(43)}`,
+          recordCount: invalid.recordCount,
+          sourceSnapshot: invalid.manifest,
+          sourceDigest: postgresJsonbDigest(invalid.manifest),
+        }),
+        /interim export source manifest is invalid or unsafe/u,
+      );
+    await expectRejectionCause(
+      lifecycleRepository.reserveExport({
+        ...forgedExportInput,
+        sourceDigest: exportSource.sourceDigest,
+      }),
+      /interim export source manifest is invalid or unsafe/u,
+    );
+    await expectRejectionCause(
+      lifecycleRepository.reserveExport({
+        ...forgedExportInput,
+        exportId: entityId<'interim-export'>(
+          'private_validation_fabricated_data_export_matching_digest',
+        ),
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_fabricated_export_matching_digest_audit',
+        ),
+        storageKey: `exp_${'e'.repeat(32)}`,
+        downloadReference: `dl_${'e'.repeat(43)}`,
+        sourceDigest: postgresJsonbDigest(fabricatedManifest),
+      }),
+      /interim export source manifest is invalid or unsafe/u,
+    );
+    const fabricatedExports = await database()
+      .db.select({ id: interimExports.id })
+      .from(interimExports)
+      .where(
+        inArray(interimExports.id, [
+          'private_validation_duplicated_data_export',
+          'private_validation_omitted_data_export',
+          'private_validation_fabricated_data_export',
+          'private_validation_fabricated_data_export_matching_digest',
+        ]),
+      );
+    expect(fabricatedExports).toHaveLength(0);
+    const generatedAt = isoTimestamp('2026-08-30T15:15:00.000Z');
+    const exportId = entityId<'interim-export'>(
+      'private_validation_clear_data_export',
+    );
+    const downloadReference = `dl_${'a'.repeat(43)}`;
+    await expect(
+      lifecycleRepository.reserveExport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_clear_data_export_audit',
+        ),
+        correlationId: correlationId('private-validation-clear-data-export'),
+        occurredAt: generatedAt,
+        exportId,
+        kind: 'data-evidence',
+        expectedProjectVersion: exportSource.projectVersion,
+        storageKey: `exp_${'a'.repeat(32)}`,
+        safeFilename: safeInterimExportFilename(
+          'data-evidence',
+          new Date(generatedAt),
+        ),
+        downloadReference,
+        recordCount: exportSource.rows.length,
+        byteCount: 256,
+        artifactChecksum: `sha256:${'b'.repeat(64)}`,
+        sourceSnapshot: exportSource.sourceSnapshot,
+        sourceDigest: exportSource.sourceDigest,
+        generatedAt,
+        expiresAt: isoTimestamp('2026-08-30T15:30:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      lifecycleRepository.finalizeExport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          'private_validation_clear_data_export_finalize_audit',
+        ),
+        correlationId: correlationId(
+          'private-validation-clear-data-export-finalize',
+        ),
+        occurredAt: generatedAt,
+        exportId,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
+    const [storedExport] = await database()
+      .db.select()
+      .from(interimExports)
+      .where(eq(interimExports.id, exportId));
+    expect(storedExport).toMatchObject({
+      status: 'available',
+      recordLimit: 500,
+      byteLimit: 524_288,
+      formatVersion: 1,
+    });
+    expect(storedExport?.downloadReferenceDigest).toMatch(
+      /^sha256:[0-9a-f]{64}$/u,
+    );
+    expect(storedExport?.downloadReferenceDigest).not.toContain(
+      downloadReference,
+    );
+    await expect(
+      lifecycleRepository.resolveDownload(
+        workspace,
+        project,
+        downloadReference,
+        new Date('2026-08-30T15:20:00.000Z'),
+      ),
+    ).resolves.toMatchObject({
+      exportId,
+      storageKey: `exp_${'a'.repeat(32)}`,
+      safeFilename: 'launchpath-fictional-data-evidence-20260830T151500Z.csv',
+    });
+    await expect(
+      lifecycleRepository.resolveDownload(
+        workspaceId(workspaceAlphaId),
+        project,
+        downloadReference,
+        new Date('2026-08-30T15:20:00.000Z'),
+      ),
+    ).resolves.toBeNull();
+    await expect(
+      lifecycleRepository.resolveDownload(
+        workspace,
+        project,
+        downloadReference,
+        new Date('2026-08-30T15:31:00.000Z'),
+      ),
+    ).resolves.toBeNull();
+    const cleanup = await lifecycleRepository.requestExportCleanup({
+      workspaceId: workspace,
+      projectId: project,
+      actorUserId: actor,
+      auditEventId: entityId<'audit-event'>(
+        'private_validation_clear_data_export_revoke_audit',
+      ),
+      correlationId: correlationId(
+        'private-validation-clear-data-export-revoke',
+      ),
+      occurredAt: isoTimestamp('2026-08-30T15:20:00.000Z'),
+      exportId,
+      expectedVersion: 2,
+      outcome: 'revoked',
+    });
+    expect(cleanup).toEqual({
+      ok: true,
+      storageKey: `exp_${'a'.repeat(32)}`,
+    });
+    await lifecycleRepository.completeCleanup({
+      exportId,
+      workspaceId: workspace,
+      projectId: project,
+      occurredAt: isoTimestamp('2026-08-30T15:20:01.000Z'),
+      auditEventId: entityId<'audit-event'>(
+        'private_validation_clear_data_export_cleanup_audit',
+      ),
+      correlationId: correlationId(
+        'private-validation-clear-data-export-cleanup',
+      ),
+    });
+    await expect(
+      lifecycleRepository.resolveDownload(
+        workspace,
+        project,
+        downloadReference,
+        new Date('2026-08-30T15:20:02.000Z'),
+      ),
+    ).resolves.toBeNull();
+    const [revokedExport] = await database()
+      .db.select()
+      .from(interimExports)
+      .where(eq(interimExports.id, exportId));
+    expect(revokedExport).toMatchObject({
+      status: 'revoked',
+      version: 4,
+    });
+    expect(revokedExport?.deletedAt).not.toBeNull();
+    await expectRejectionCause(
+      database()
+        .db.update(interimExports)
+        .set({ safeFilename: 'forged.csv', version: 5 })
+        .where(eq(interimExports.id, exportId)),
+      /interim export immutable evidence cannot change/u,
+    );
+    const rateProject = entityId<'implementation-project'>(
+      'private_project_export_rate_peer',
+    );
+    await database().db.insert(implementationProjects).values({
+      id: rateProject,
+      workspaceId: workspace,
+      customerId: privateProject.customerId,
+      slug: 'fictional-export-rate-peer',
+      name: 'Fictional Export Rate Peer',
+      objective: 'Prove export rate capacity spans private projects.',
+      sourceTemplateVersionId: privateProject.sourceTemplateVersionId,
+      createdByUserId: actor,
+    });
+    const firstRateSource = await lifecycleRepository.loadExportSource(
+      workspace,
+      project,
+      'integration-evidence',
+    );
+    const secondRateSource = await lifecycleRepository.loadExportSource(
+      workspace,
+      rateProject,
+      'integration-evidence',
+    );
+    if (firstRateSource === null || secondRateSource === null)
+      throw new Error('Expected scoped fictional integration export sources.');
+    const reserveRateFixture = (
+      index: number,
+      targetProject: EntityId<'implementation-project'>,
+      source: NonNullable<typeof firstRateSource>,
+    ) => {
+      const generated = new Date(
+        `2026-08-30T15:${String(20 + index).padStart(2, '0')}:00.000Z`,
+      );
+      return lifecycleRepository.reserveExport({
+        workspaceId: workspace,
+        projectId: targetProject,
+        actorUserId: actor,
+        auditEventId: entityId<'audit-event'>(
+          `private_export_rate_${index}_audit`,
+        ),
+        correlationId: correlationId(`private-export-rate-${index}`),
+        occurredAt: isoTimestamp(generated.toISOString()),
+        exportId: entityId<'interim-export'>(`private_export_rate_${index}`),
+        kind: 'integration-evidence',
+        expectedProjectVersion: source.projectVersion,
+        storageKey: `exp_${index.toString(16).padStart(32, '0')}`,
+        safeFilename: safeInterimExportFilename(
+          'integration-evidence',
+          generated,
+        ),
+        downloadReference: `dl_${String(index).padStart(43, 'a')}`,
+        recordCount: source.rows.length,
+        byteCount: 128,
+        artifactChecksum: `sha256:${index.toString(16).padStart(64, '0')}`,
+        sourceSnapshot: source.sourceSnapshot,
+        sourceDigest: source.sourceDigest,
+        generatedAt: isoTimestamp(generated.toISOString()),
+        expiresAt: isoTimestamp(
+          new Date(generated.getTime() + 15 * 60_000).toISOString(),
+        ),
+      });
+    };
+    for (let index = 1; index <= 7; index += 1)
+      await expect(
+        reserveRateFixture(index, project, firstRateSource),
+      ).resolves.toEqual({ ok: true });
+    const concurrentRateResults = await Promise.all([
+      reserveRateFixture(8, project, firstRateSource),
+      reserveRateFixture(9, rateProject, secondRateSource),
+    ]);
+    expect(concurrentRateResults.filter(({ ok }) => ok)).toHaveLength(1);
+    expect(concurrentRateResults).toContainEqual({
+      ok: false,
+      reason: 'rate-limit',
+    });
+    const [rateCount] = await database()
+      .db.select({ value: count() })
+      .from(interimExports)
+      .where(
+        and(
+          eq(interimExports.workspaceId, workspace),
+          eq(interimExports.actorUserId, actor),
+          gte(interimExports.generatedAt, new Date('2026-08-30T14:29:00.000Z')),
+        ),
+      );
+    expect(rateCount?.value).toBe(10);
     const loaded = await repository.load(workspace, project);
-    expect(loaded?.runs).toHaveLength(2);
+    expect(loaded?.runs).toHaveLength(4);
     expect(loaded?.runs).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -5332,6 +6071,71 @@ describe.sequential('PostgreSQL foundation', () => {
     expect(capacityWorkspace?.integrations).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: integrationId })]),
     );
+    const integrationExportRepository =
+      new PostgresPrivateImportExportRepository(database().db);
+    const integrationExportSource =
+      await integrationExportRepository.loadExportSource(
+        workspace,
+        project,
+        'integration-evidence',
+      );
+    expect(integrationExportSource?.rows).toHaveLength(500);
+    expect(integrationExportSource?.columns).not.toContain('name');
+    expect(JSON.stringify(integrationExportSource?.rows)).not.toMatch(
+      /Fictional RelayCRM|Synthetic capacity contract/u,
+    );
+    if (integrationExportSource === null)
+      throw new Error('Expected exact integration export evidence.');
+    const integrationExportAt = isoTimestamp('2026-08-30T19:00:00.000Z');
+    const integrationExportId = entityId<'interim-export'>(
+      'private_integration_allowlisted_export',
+    );
+    await expect(
+      integrationExportRepository.reserveExport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_allowlisted_export_reserve_audit',
+        ),
+        correlationId: correlationId(
+          'private-integration-allowlisted-export-reserve',
+        ),
+        occurredAt: integrationExportAt,
+        exportId: integrationExportId,
+        kind: 'integration-evidence',
+        expectedProjectVersion: integrationExportSource.projectVersion,
+        storageKey: `exp_${'d'.repeat(32)}`,
+        safeFilename: safeInterimExportFilename(
+          'integration-evidence',
+          new Date(integrationExportAt),
+        ),
+        downloadReference: `dl_${'d'.repeat(43)}`,
+        recordCount: integrationExportSource.rows.length,
+        byteCount: 512,
+        artifactChecksum: `sha256:${'d'.repeat(64)}`,
+        sourceSnapshot: integrationExportSource.sourceSnapshot,
+        sourceDigest: integrationExportSource.sourceDigest,
+        generatedAt: integrationExportAt,
+        expiresAt: isoTimestamp('2026-08-30T19:15:00.000Z'),
+      }),
+    ).resolves.toEqual({ ok: true });
+    await expect(
+      integrationExportRepository.finalizeExport({
+        workspaceId: workspace,
+        projectId: project,
+        actorUserId,
+        auditEventId: entityId<'audit-event'>(
+          'private_integration_allowlisted_export_finalize_audit',
+        ),
+        correlationId: correlationId(
+          'private-integration-allowlisted-export-finalize',
+        ),
+        occurredAt: integrationExportAt,
+        exportId: integrationExportId,
+        expectedVersion: 1,
+      }),
+    ).resolves.toEqual({ ok: true });
     await expect(
       repository.createPlan({
         workspaceId: workspace,

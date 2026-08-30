@@ -11,6 +11,10 @@ import {
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 import { isOpaqueUploadKey } from '../../domain/private-csv-upload';
+import {
+  INTERIM_EXPORT_BYTE_LIMIT,
+  isOpaqueExportObjectKey,
+} from '../../domain/import-export-lifecycle';
 import type {
   ExpiringObjectStorage,
   HostedDirectUploadIssuer,
@@ -28,6 +32,10 @@ function createClient(configuration: S3PrivateUploadConfiguration): S3Client {
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
   });
+}
+
+function isOpaquePrivateObjectKey(value: string): boolean {
+  return isOpaqueUploadKey(value) || isOpaqueExportObjectKey(value);
 }
 
 async function boundedBytes(
@@ -134,8 +142,15 @@ export class S3CompatiblePrivateObjectStorage
   }
 
   async put(input: Parameters<ExpiringObjectStorage['put']>[0]) {
-    if (!isOpaqueUploadKey(input.key))
+    if (!isOpaquePrivateObjectKey(input.key))
       throw new Error('Object key must be opaque and safe.');
+    const maximumBytes = isOpaqueExportObjectKey(input.key)
+      ? INTERIM_EXPORT_BYTE_LIMIT
+      : this.configuration.csvLimits.maxBytes;
+    if (input.bytes.byteLength <= 0 || input.bytes.byteLength > maximumBytes)
+      throw new Error('Object size is outside the configured private limit.');
+    if (!Number.isFinite(new Date(input.expiresAt).getTime()))
+      throw new Error('Object expiry is invalid.');
     await this.client.send(
       new PutObjectCommand({
         Bucket: this.configuration.bucket,
@@ -159,7 +174,7 @@ export class S3CompatiblePrivateObjectStorage
     key: string,
     maximumBytes = this.configuration.csvLimits.maxBytes,
   ) {
-    if (!isOpaqueUploadKey(key))
+    if (!isOpaquePrivateObjectKey(key))
       throw new Error('Object key must be opaque and safe.');
     try {
       const object = await this.client.send(
@@ -194,7 +209,7 @@ export class S3CompatiblePrivateObjectStorage
   }
 
   async delete(key: string): Promise<void> {
-    if (!isOpaqueUploadKey(key))
+    if (!isOpaquePrivateObjectKey(key))
       throw new Error('Object key must be opaque and safe.');
     await this.client.send(
       new DeleteObjectCommand({

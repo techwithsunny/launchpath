@@ -64,8 +64,8 @@ export default async function PrivateMappingsPage({
           <strong>Publish here, validate next.</strong>
           <span>
             Published versions can create immutable validation and
-            reconciliation evidence. Simulated import execution remains
-            unavailable until WP-10.5.
+            reconciliation evidence for the controlled simulated-import
+            lifecycle.
           </span>
           <Link
             className="button button--quiet"

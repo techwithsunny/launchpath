@@ -225,6 +225,13 @@
       "when": 1788089234734,
       "tag": "0031_private_integration_structured_contract",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1788098080960,
+      "tag": "0032_mean_inertia",
+      "breakpoints": true
     }
   ]
 }

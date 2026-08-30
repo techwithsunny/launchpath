@@ -28,8 +28,9 @@ The authenticated data-migration boundary is documented in
 [`versioned-private-mappings.md`](./versioned-private-mappings.md). It records
 the WP-10.2 schema and mapping lifecycle. The exact-pinned, append-only WP-10.3
 run and approval boundary is documented in
-[`immutable-private-validation.md`](./immutable-private-validation.md). Both
-stop before simulated-import execution, which remains reserved for WP-10.5.
+[`immutable-private-validation.md`](./immutable-private-validation.md). Their
+controlled WP-10.5 consumer is documented in
+[`private-import-export-lifecycle.md`](./private-import-export-lifecycle.md).
 
 The authenticated integration evidence boundary is documented in
 [`private-integration-readiness.md`](./private-integration-readiness.md). It

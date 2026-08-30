@@ -78,6 +78,12 @@ export default async function PrivateDataPage({
           >
             Review validation evidence
           </Link>
+          <Link
+            className="button button--quiet"
+            href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data/lifecycle`}
+          >
+            Open import &amp; export lifecycle
+          </Link>
         </aside>
         <PrivateUploadManager
           intakeState={

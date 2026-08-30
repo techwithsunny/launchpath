@@ -2346,6 +2346,11 @@ export const migrationPreviewDecisions = pgTable(
       ],
     }).onDelete('restrict'),
     unique('migration_preview_decisions_preview_unique').on(table.previewId),
+    unique('migration_preview_decisions_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
     check(
       'migration_preview_decisions_statement_not_empty',
       sql`length(btrim(${table.statement})) >= 12`,
@@ -2362,6 +2367,200 @@ export const migrationPreviewDecisions = pgTable(
       'migration_preview_decisions_private_lineage_pair',
       sql`(${table.validationRunId} is null and ${table.actorUserId} is null and ${table.evidenceDigest} is null) or (${table.validationRunId} is not null and ${table.actorUserId} is not null and ${table.evidenceDigest} is not null)`,
     ),
+  ],
+);
+
+export const simulatedImportRuns = pgTable(
+  'simulated_import_runs',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    previewId: identifier('preview_id').notNull(),
+    decisionId: identifier('decision_id').notNull(),
+    validationRunId: identifier('validation_run_id').notNull(),
+    dataUploadId: identifier('data_upload_id').notNull(),
+    uploadChecksum: varchar('upload_checksum', { length: 71 }).notNull(),
+    uploadRecordVersion: integer('upload_record_version').notNull(),
+    targetObjectId: identifier('target_object_id').notNull(),
+    targetSchemaVersion: integer('target_schema_version').notNull(),
+    targetSchemaRecordVersion: integer(
+      'target_schema_record_version',
+    ).notNull(),
+    mappingSetId: identifier('mapping_set_id').notNull(),
+    mappingSetVersion: integer('mapping_set_version').notNull(),
+    mappingRecordVersion: integer('mapping_record_version').notNull(),
+    transformPolicyVersion: integer('transform_policy_version').notNull(),
+    validationPolicyVersion: integer('validation_policy_version').notNull(),
+    validatorVersion: integer('validator_version').notNull(),
+    configuredLimits: jsonb('configured_limits').notNull(),
+    inputRows: integer('input_rows').notNull(),
+    simulatedRows: integer('simulated_rows').notNull(),
+    skippedRows: integer('skipped_rows').notNull(),
+    policyVersion: integer('policy_version').notNull(),
+    resultVersion: integer('result_version').notNull(),
+    outcome: varchar('outcome', { length: 30 }).notNull(),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }).notNull(),
+    actorUserId: identifier('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    startedAt: occurredAt('started_at').notNull(),
+    completedAt: occurredAt('completed_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'simulated_import_runs_scoped_decision_fk',
+      columns: [table.workspaceId, table.projectId, table.decisionId],
+      foreignColumns: [
+        migrationPreviewDecisions.workspaceId,
+        migrationPreviewDecisions.projectId,
+        migrationPreviewDecisions.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'simulated_import_runs_scoped_preview_fk',
+      columns: [table.workspaceId, table.projectId, table.previewId],
+      foreignColumns: [
+        migrationPreviews.workspaceId,
+        migrationPreviews.projectId,
+        migrationPreviews.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'simulated_import_runs_scoped_validation_fk',
+      columns: [table.workspaceId, table.projectId, table.validationRunId],
+      foreignColumns: [
+        validationRuns.workspaceId,
+        validationRuns.projectId,
+        validationRuns.id,
+      ],
+    }).onDelete('restrict'),
+    unique('simulated_import_runs_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('simulated_import_runs_preview_unique').on(table.previewId),
+    unique('simulated_import_runs_decision_unique').on(table.decisionId),
+    index('simulated_import_runs_scope_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.completedAt,
+      table.id,
+    ),
+    check(
+      'simulated_import_runs_versions_pinned',
+      sql`${table.uploadRecordVersion} > 0 AND ${table.targetSchemaVersion} > 0 AND ${table.targetSchemaRecordVersion} > 0 AND ${table.mappingSetVersion} > 0 AND ${table.mappingRecordVersion} > 0 AND ${table.transformPolicyVersion} = 1 AND ${table.validationPolicyVersion} = 1 AND ${table.validatorVersion} = 1 AND ${table.policyVersion} = 1 AND ${table.resultVersion} = 1`,
+    ),
+    check(
+      'simulated_import_runs_counts_balanced',
+      sql`${table.inputRows} >= 0 AND ${table.simulatedRows} >= 0 AND ${table.skippedRows} >= 0 AND ${table.inputRows} = ${table.simulatedRows} + ${table.skippedRows}`,
+    ),
+    check(
+      'simulated_import_runs_digests_sha256',
+      sql`${table.uploadChecksum} ~ '^sha256:[0-9a-f]{64}$' AND ${table.evidenceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'simulated_import_runs_completed_only',
+      sql`${table.outcome} = 'completed' AND ${table.completedAt} >= ${table.startedAt}`,
+    ),
+  ],
+);
+
+export const interimExports = pgTable(
+  'interim_exports',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    kind: varchar('kind', { length: 40 }).notNull(),
+    status: varchar('status', { length: 40 }).notNull(),
+    projectVersion: integer('project_version').notNull(),
+    formatVersion: integer('format_version').notNull(),
+    recordLimit: integer('record_limit').notNull(),
+    byteLimit: integer('byte_limit').notNull(),
+    recordCount: integer('record_count').notNull(),
+    byteCount: integer('byte_count').notNull(),
+    safeFilename: varchar('safe_filename', { length: 160 }).notNull(),
+    storageKey: varchar('storage_key', { length: 36 }).notNull(),
+    downloadReferenceDigest: varchar('download_reference_digest', {
+      length: 71,
+    }).notNull(),
+    artifactChecksum: varchar('artifact_checksum', { length: 71 }).notNull(),
+    sourceSnapshot: jsonb('source_snapshot').notNull(),
+    sourceDigest: varchar('source_digest', { length: 71 }).notNull(),
+    actorUserId: identifier('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    generatedAt: occurredAt('generated_at').notNull(),
+    expiresAt: occurredAt('expires_at').notNull(),
+    revokedAt: occurredAt('revoked_at'),
+    deleteRequestedAt: occurredAt('delete_requested_at'),
+    deletedAt: occurredAt('deleted_at'),
+    lastCleanupAttemptAt: occurredAt('last_cleanup_attempt_at'),
+    cleanupAttempts: integer('cleanup_attempts').notNull().default(0),
+    ...mutableRecordColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'interim_exports_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('restrict'),
+    unique('interim_exports_scoped_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.id,
+    ),
+    unique('interim_exports_storage_key_unique').on(table.storageKey),
+    unique('interim_exports_download_reference_digest_unique').on(
+      table.downloadReferenceDigest,
+    ),
+    index('interim_exports_scope_order_idx').on(
+      table.workspaceId,
+      table.projectId,
+      table.generatedAt,
+      table.id,
+    ),
+    index('interim_exports_rate_idx').on(
+      table.workspaceId,
+      table.actorUserId,
+      table.generatedAt,
+    ),
+    index('interim_exports_cleanup_queue_idx').on(
+      table.status,
+      table.expiresAt,
+      table.lastCleanupAttemptAt,
+    ),
+    check(
+      'interim_exports_kind_supported',
+      sql`${table.kind} IN ('data-evidence','integration-evidence')`,
+    ),
+    check(
+      'interim_exports_status_supported',
+      sql`${table.status} IN ('reserved','available','revoked','delete-pending','deleted','expired','cleanup-failed')`,
+    ),
+    check(
+      'interim_exports_limits_pinned',
+      sql`${table.projectVersion} > 0 AND ${table.formatVersion} = 1 AND ${table.recordLimit} = 500 AND ${table.byteLimit} = 524288 AND ${table.recordCount} >= 0 AND ${table.recordCount} <= ${table.recordLimit} AND ${table.byteCount} > 0 AND ${table.byteCount} <= ${table.byteLimit}`,
+    ),
+    check(
+      'interim_exports_safe_identifiers',
+      sql`${table.storageKey} ~ '^exp_[0-9a-f]{32}$' AND ${table.downloadReferenceDigest} ~ '^sha256:[0-9a-f]{64}$' AND ${table.safeFilename} ~ '^launchpath-fictional-(data-evidence|integration-evidence)-[0-9]{8}T[0-9]{6}Z[.]csv$'`,
+    ),
+    check(
+      'interim_exports_digests_sha256',
+      sql`${table.artifactChecksum} ~ '^sha256:[0-9a-f]{64}$' AND ${table.sourceDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check(
+      'interim_exports_lifecycle_times',
+      sql`${table.expiresAt} > ${table.generatedAt} AND (${table.status} NOT IN ('reserved','available') OR (${table.revokedAt} IS NULL AND ${table.deleteRequestedAt} IS NULL AND ${table.deletedAt} IS NULL)) AND (${table.status} <> 'revoked' OR ${table.revokedAt} IS NOT NULL) AND (${table.status} NOT IN ('delete-pending','cleanup-failed') OR ${table.deleteRequestedAt} IS NOT NULL) AND (${table.status} NOT IN ('deleted','expired') OR ${table.deletedAt} IS NOT NULL)`,
+    ),
+    check('interim_exports_version_positive', sql`${table.version} > 0`),
   ],
 );
 

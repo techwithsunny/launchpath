@@ -7945,6 +7945,80 @@ svg {
   }
 }
 
+.lifecycle-workbench {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.lifecycle-panel {
+  display: grid;
+  gap: var(--space-5);
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-medium);
+  background: var(--paper);
+}
+
+.lifecycle-panel__heading,
+.lifecycle-card,
+.lifecycle-history > div,
+.lifecycle-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.lifecycle-panel h2,
+.lifecycle-panel h3,
+.lifecycle-panel p {
+  margin: 0;
+}
+
+.lifecycle-cards,
+.lifecycle-history {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.lifecycle-card,
+.lifecycle-history > div {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-small);
+  background: var(--canvas-muted);
+}
+
+.lifecycle-card > span,
+.lifecycle-card > small,
+.lifecycle-history > div > span {
+  color: var(--ink-muted);
+}
+
+.lifecycle-card form,
+.lifecycle-history form,
+.lifecycle-export-actions form {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (max-width: 44rem) {
+  .lifecycle-panel__heading,
+  .lifecycle-card,
+  .lifecycle-history > div,
+  .lifecycle-export-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .lifecycle-card .button,
+  .lifecycle-history .button,
+  .lifecycle-export-actions .button {
+    width: 100%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

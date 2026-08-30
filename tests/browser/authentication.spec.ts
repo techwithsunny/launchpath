@@ -150,3 +150,47 @@ test('private integration evidence remains readable and linked on narrow screens
       .map(({ id }) => id),
   ).toEqual([]);
 });
+
+test('simulated import and interim export boundaries remain prominent on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 850 });
+  await page.goto('/e2e-support/import-export-workbench');
+  await expect(
+    page.getByText('Authenticated owner fixture / Controlled lifecycle'),
+  ).toBeVisible();
+  await expect(page.getByText('No live calls', { exact: true })).toBeVisible();
+  await expect(
+    page
+      .getByRole('region', { name: 'Interim exports' })
+      .getByText('Fictional data only', { exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/not the M11 implementation handover brief/u),
+  ).toBeVisible();
+  await expect(page.getByText('11 rows ready to simulate')).toBeVisible();
+  await expect(
+    page.getByText('integration evidence', { exact: true }),
+  ).toBeVisible();
+  const buttons = page.locator('.lifecycle-workbench button');
+  await expect(buttons.first()).toBeVisible();
+  for (const box of await buttons.evaluateAll((nodes) =>
+    nodes.map((node) => node.getBoundingClientRect()),
+  )) {
+    expect(box.height).toBeGreaterThanOrEqual(44);
+    expect(box.width).toBeGreaterThanOrEqual(44);
+  }
+  const dimensions = await page.evaluate(() => ({
+    clientWidth: document.documentElement.clientWidth,
+    scrollWidth: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.scrollWidth).toBeLessThanOrEqual(dimensions.clientWidth);
+  const results = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(
+    results.violations
+      .filter(({ impact }) => ['serious', 'critical'].includes(impact ?? ''))
+      .map(({ id }) => id),
+  ).toEqual([]);
+});

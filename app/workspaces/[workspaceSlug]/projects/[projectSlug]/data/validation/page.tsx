@@ -73,12 +73,18 @@ export default async function PrivateValidationPage({
           </p>
         </header>
         <aside className="mapping-safety-note" aria-label="Simulation boundary">
-          <strong>No import execution.</strong>
+          <strong>Approval is evidence, not execution.</strong>
           <span>
-            Approval marks this exact evidence eligible for the later WP-10.5
+            Approval marks this exact evidence eligible for the controlled
             simulated-import lifecycle. This page never writes to a customer
             system.
           </span>
+          <Link
+            className="button button--quiet"
+            href={`/workspaces/${workspaceSlug}/projects/${projectSlug}/data/lifecycle`}
+          >
+            Open simulated import
+          </Link>
         </aside>
         <ValidationWorkbench
           canApprove={permissions.includes('data:publish')}

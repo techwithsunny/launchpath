@@ -43,7 +43,10 @@ be verified during each release.
    cleanup remain enabled. Keep `UPLOAD_GLOBAL_DAILY_LIMIT` at or below its hard
    maximum of 800 so the 1,000-record cleanup drain retains retry capacity.
    Confirm `/api/jobs/private-upload-cleanup` appears as a daily cron and that
-   `CRON_SECRET` protects manual invocation.
+   `CRON_SECRET` protects manual invocation. The same bounded drain removes
+   expired, revoked, failed, and delete-pending WP-10.5 interim evidence
+   objects; their authenticated download references fail closed after fifteen
+   minutes even before physical object cleanup runs.
 
 The AWS SDK stays behind storage adapters; no provider type crosses the
 application-owned object-store boundary. Vercel reads `vercel.json`; the
