@@ -140,7 +140,7 @@ BEGIN
 	FOR assignment IN
 		SELECT regexp_matches(
 			decoded,
-			'([A-Za-z0-9_%+.\[\][[:space:]]"''-]+)[=:]',
+			'([^=:]+)[=:]',
 			'g'
 		)
 	LOOP

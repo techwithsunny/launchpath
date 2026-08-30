@@ -4357,18 +4357,27 @@ describe.sequential('PostgreSQL foundation', () => {
     const repository = new PostgresPrivateIntegrationReadinessRepository(
       database().db,
     );
-    const normalMetadataSmoke = await database().db.execute<{
-      safe: boolean;
-    }>(
-      sql`SELECT private_integration_metadata_is_safe(${plan.businessPurpose}) AS safe`,
-    );
-    expect(normalMetadataSmoke[0]?.safe).toBe(true);
-    const unsafeMetadataSmoke = await database().db.execute<{
-      safe: boolean;
-    }>(
-      sql`SELECT private_integration_metadata_is_safe(${'clientSecret=must-never-persist'}) AS safe`,
-    );
-    expect(unsafeMetadataSmoke[0]?.safe).toBe(false);
+    for (const [metadata, safe] of [
+      [plan.businessPurpose, true],
+      ['clientSecret=must-never-persist', false],
+      ['https://relaycrm.invalid/v1/events', true],
+      ['status=synthetic mode=fictional', true],
+      ['status=synthetic clientSecret=must-never-persist', false],
+      ['%ZZnested%252Ecredential%255Fvalue%253Dmust-never-persist', false],
+      [`${'x'.repeat(300)}.clientSecret=must-never-persist`, false],
+      [`${'x'.repeat(600)}=synthetic classification`, true],
+    ] as const) {
+      const result = await database().db.execute<{
+        safe: boolean;
+      }>(sql`SELECT private_integration_metadata_is_safe(${metadata}) AS safe`);
+      expect(result[0]?.safe, `migration smoke: ${metadata.slice(0, 80)}`).toBe(
+        safe,
+      );
+      expect(
+        result[0]?.safe,
+        `TypeScript parity: ${metadata.slice(0, 80)}`,
+      ).toBe(!containsCredentialLikeValue(metadata));
+    }
     const directBoundaryBypassId = 'private_integration_direct_secret_bypass';
     await expectRejectionCause(
       database()
