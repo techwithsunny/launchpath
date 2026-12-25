@@ -12,7 +12,8 @@ and worker, while unconfigured dependencies remain explicitly disabled.
 
 ## Current checks
 
-Run `pnpm verify` with the exact Node.js and pnpm versions in `package.json`.
+Run `pnpm verify` with the Node.js version in `.nvmrc` and the pnpm version in
+`package.json`.
 GitHub Actions runs the same formatting, linting, dependency-licence,
 type-checking, unit-test, and production-build commands. Dependabot proposes
 lockfile-backed dependency and GitHub Actions updates. A separate workflow scans
