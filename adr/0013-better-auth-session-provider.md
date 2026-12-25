@@ -21,7 +21,7 @@ needed server behavior with an MIT-licensed graph and a Drizzle adapter.
 
 ## Decision
 
-Use exactly `better-auth@1.7.1` with email/password enabled and its Drizzle
+Use exactly `better-auth@1.7.32` with email/password enabled and its Drizzle
 adapter over LaunchPath's existing Neon Postgres connection. Store credential
 hashes, sessions, verifications, and database-backed request-limit counters in
 dedicated `auth_*` tables. Better Auth uses scrypt for password hashing;

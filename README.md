@@ -51,11 +51,12 @@ have not started. Core behaviour uses no model API.
 
 ## Requirements
 
-- Node.js `24.19.0`
+- Node.js `24.24.0`
 - pnpm `11.22.0`
 - Docker Desktop or a compatible Docker engine for database integration tests
 
-The exact versions are pinned in `.nvmrc`, `.node-version`, and `package.json`.
+`.nvmrc` and `.node-version` pin the Node.js version used in development and CI.
+`package.json` accepts any Node.js 24 release and pins pnpm.
 
 ## Local setup
 

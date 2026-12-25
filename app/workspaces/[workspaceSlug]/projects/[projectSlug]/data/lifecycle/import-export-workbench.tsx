@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateTime } from '@/app/workspaces/format';
 import { useActionState } from 'react';
 
 import type { PrivateImportExportWorkspace } from '@/modules/data-migration/private-import-export-repository';
@@ -81,9 +82,7 @@ export function ImportExportWorkbench({
           <div className="lifecycle-cards">
             {workspace.eligiblePreviews.map((preview) => (
               <article className="lifecycle-card" key={preview.previewId}>
-                <span>
-                  Approved {new Date(preview.decidedAt).toLocaleString()}
-                </span>
+                <span>Approved {formatDateTime(preview.decidedAt)}</span>
                 <strong>{preview.acceptedRows} rows ready to simulate</strong>
                 <small>
                   {preview.inputRows} input · {preview.skippedRows} intentional
@@ -125,7 +124,7 @@ export function ImportExportWorkbench({
                 <strong>{record.simulatedRows} simulated</strong>
                 <span>
                   {record.skippedRows} skipped · result v{record.resultVersion}{' '}
-                  · {new Date(record.completedAt).toLocaleString()}
+                  · {formatDateTime(record.completedAt)}
                 </span>
               </div>
             ))}
@@ -202,8 +201,7 @@ export function ImportExportWorkbench({
                   {record.recordCount} records · {record.byteCount} bytes
                 </span>
                 <span>
-                  {record.status} · expires{' '}
-                  {new Date(record.expiresAt).toLocaleString()}
+                  {record.status} · expires {formatDateTime(record.expiresAt)}
                 </span>
                 {canDelete && record.status === 'available' && (
                   <form action={cleanupAction}>

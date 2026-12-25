@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCount, formatDateTime } from '@/app/workspaces/format';
 import { useRouter } from 'next/navigation';
 import { useActionState, useRef, useState, type FormEvent } from 'react';
 
@@ -188,8 +189,7 @@ export function PrivateUploadManager({
               />
               <small>
                 Up to {formatBytes(limits.maxBytes)},{' '}
-                {limits.maxRows.toLocaleString()} rows, {limits.maxColumns}{' '}
-                columns.
+                {formatCount(limits.maxRows)} rows, {limits.maxColumns} columns.
               </small>
             </label>
             <label className="workspace-create-form__safety">
@@ -279,12 +279,12 @@ export function PrivateUploadManager({
                     <dd>
                       {item.rowCount === null
                         ? 'Pending'
-                        : `${item.rowCount.toLocaleString()} × ${item.columnCount}`}
+                        : `${formatCount(item.rowCount)} × ${item.columnCount}`}
                     </dd>
                   </div>
                   <div>
                     <dt>Expires</dt>
-                    <dd>{new Date(item.expiresAt).toLocaleString()}</dd>
+                    <dd>{formatDateTime(item.expiresAt)}</dd>
                   </div>
                   <div>
                     <dt>Checksum</dt>

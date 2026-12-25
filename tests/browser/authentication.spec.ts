@@ -194,3 +194,24 @@ test('simulated import and interim export boundaries remain prominent on narrow 
       .map(({ id }) => id),
   ).toEqual([]);
 });
+
+test('private workbenches print the same text on the server and in the browser', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    locale: 'de-DE',
+    timezoneId: 'America/Los_Angeles',
+  });
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  for (const path of [
+    '/e2e-support/integration-workbench',
+    '/e2e-support/import-export-workbench',
+  ]) {
+    await page.goto(path);
+    await page.waitForLoadState('networkidle');
+  }
+  expect(errors).toEqual([]);
+  await context.close();
+});

@@ -285,7 +285,6 @@ export const authAccounts = pgTable(
     userId: identifier('user_id')
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
-    issuer: varchar('issuer', { length: 240 }).notNull(),
     accountId: varchar('account_id', { length: 320 }).notNull(),
     providerId: varchar('provider_id', { length: 160 }).notNull(),
     accessToken: text('access_token'),
@@ -299,8 +298,8 @@ export const authAccounts = pgTable(
     updatedAt: occurredAt('updated_at').notNull().defaultNow(),
   },
   (table) => [
-    uniqueIndex('auth_accounts_issuer_account_unique').on(
-      table.issuer,
+    uniqueIndex('auth_accounts_provider_account_unique').on(
+      table.providerId,
       table.accountId,
     ),
     index('auth_accounts_user_idx').on(table.userId),

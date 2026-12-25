@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDateTime } from '@/app/workspaces/format';
 import Link from 'next/link';
 import { useActionState } from 'react';
 
@@ -463,7 +464,7 @@ function PlanCard({
                     <small>
                       {evidence.evidenceCode} · plan v
                       {evidence.integrationPlanVersion} ·{' '}
-                      {new Date(evidence.executedAt).toLocaleString()}
+                      {formatDateTime(evidence.executedAt)}
                     </small>
                   </details>
                 ) : (
@@ -521,8 +522,7 @@ function PlanCard({
                 <small>
                   Plan v{run.integrationPlanVersion} / fixture v
                   {run.fixtureVersion} / policy v{run.checkPolicyVersion} /
-                  runner v{run.runnerVersion} ·{' '}
-                  {new Date(run.executedAt).toLocaleString()}
+                  runner v{run.runnerVersion} · {formatDateTime(run.executedAt)}
                 </small>
               </li>
             ))}

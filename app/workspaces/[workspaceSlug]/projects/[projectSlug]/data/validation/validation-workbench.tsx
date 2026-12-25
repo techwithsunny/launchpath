@@ -1,5 +1,6 @@
 'use client';
 
+import { formatCount, formatDateTime } from '@/app/workspaces/format';
 import Link from 'next/link';
 import { useActionState, useState } from 'react';
 
@@ -16,7 +17,7 @@ const initialState: ValidationActionState = { status: 'idle' };
 
 function formatByteLimit(bytes: number): string {
   const mebibytes = bytes / (1024 * 1024);
-  return `${mebibytes.toLocaleString(undefined, { maximumFractionDigits: 2 })} MiB (${bytes.toLocaleString()} bytes)`;
+  return `${formatCount(mebibytes, 2)} MiB (${formatCount(bytes)} bytes)`;
 }
 
 function HiddenContext({
@@ -127,7 +128,7 @@ export function ValidationWorkbench({
           </div>
           <p>
             {configuredLimits
-              ? `validator v1 · ${configuredLimits.maxRows.toLocaleString()} rows · ${configuredLimits.maxColumns} columns · ${configuredLimits.maxBytes.toLocaleString()} bytes`
+              ? `validator v1 · ${formatCount(configuredLimits.maxRows)} rows · ${configuredLimits.maxColumns} columns · ${formatCount(configuredLimits.maxBytes)} bytes`
               : 'validator v1 · private upload limits unavailable'}
           </p>
         </header>
@@ -257,11 +258,11 @@ export function ValidationWorkbench({
                     </div>
                     <div>
                       <dt>Maximum rows</dt>
-                      <dd>{run.pins.limits.maxRows.toLocaleString()}</dd>
+                      <dd>{formatCount(run.pins.limits.maxRows)}</dd>
                     </div>
                     <div>
                       <dt>Maximum columns</dt>
-                      <dd>{run.pins.limits.maxColumns.toLocaleString()}</dd>
+                      <dd>{formatCount(run.pins.limits.maxColumns)}</dd>
                     </div>
                     <div>
                       <dt>Maximum upload size</dt>
@@ -269,25 +270,23 @@ export function ValidationWorkbench({
                     </div>
                     <div>
                       <dt>Maximum rules</dt>
-                      <dd>{run.pins.limits.maxRules.toLocaleString()}</dd>
+                      <dd>{formatCount(run.pins.limits.maxRules)}</dd>
                     </div>
                     <div>
                       <dt>Maximum issues</dt>
-                      <dd>{run.pins.limits.maxIssues.toLocaleString()}</dd>
+                      <dd>{formatCount(run.pins.limits.maxIssues)}</dd>
                     </div>
                     <div>
                       <dt>Preview issues</dt>
-                      <dd>{run.pins.limits.previewIssues.toLocaleString()}</dd>
+                      <dd>{formatCount(run.pins.limits.previewIssues)}</dd>
                     </div>
                     <div>
                       <dt>Maximum cell characters</dt>
-                      <dd>
-                        {run.pins.limits.maxCellCharacters.toLocaleString()}
-                      </dd>
+                      <dd>{formatCount(run.pins.limits.maxCellCharacters)}</dd>
                     </div>
                     <div>
                       <dt>Completed</dt>
-                      <dd>{new Date(run.completedAt).toLocaleString()}</dd>
+                      <dd>{formatDateTime(run.completedAt)}</dd>
                     </div>
                   </dl>
                   <div

@@ -4,6 +4,7 @@ import { createSecurityHeaders } from './modules/security/headers';
 
 const nextConfig: NextConfig = {
   agentRules: false,
+  experimental: { agentUpgrade: false },
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
