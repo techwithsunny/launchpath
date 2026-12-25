@@ -80,7 +80,7 @@ function ActionList({
   title: string;
   count: number;
   tasks: readonly OverviewTask[];
-  headingHref?: string;
+  headingHref?: string | undefined;
 }>) {
   return (
     <section className="action-register">
@@ -121,6 +121,8 @@ function ActionList({
 function OverviewContent({
   overview,
 }: Readonly<{ overview: ProjectOverview }>) {
+  // Northstar is an overview-only example: it has no plan or decisions page to link to.
+  const hasWorkingPages = overview.slug !== 'northstar-freight';
   const isEmpty =
     overview.milestones.length === 0 &&
     overview.decisionsDue.length === 0 &&
@@ -191,9 +193,11 @@ function OverviewContent({
           <span>Unowned critical risks</span>
           <strong>{overview.summary.unownedCriticalRiskCount}</strong>
         </p>
-        <Link href={`/projects/${overview.slug}/plan`}>
-          Inspect the delivery plan →
-        </Link>
+        {hasWorkingPages ? (
+          <Link href={`/projects/${overview.slug}/plan`}>
+            Inspect the delivery plan →
+          </Link>
+        ) : null}
       </section>
 
       {overview.evidence.length > 0 ? (
@@ -278,7 +282,11 @@ function OverviewContent({
       <div className="overview-action-grid">
         <ActionList
           count={overview.summary.decisionCount}
-          headingHref={`/projects/${overview.slug}/scope-decisions/decisions`}
+          headingHref={
+            hasWorkingPages
+              ? `/projects/${overview.slug}/scope-decisions/decisions`
+              : undefined
+          }
           tasks={overview.decisionsDue}
           title="Decisions due"
         />

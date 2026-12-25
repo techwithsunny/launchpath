@@ -46,3 +46,27 @@ test('release metadata and discovery endpoints agree', async ({
   expect(socialResponse.headers()['content-type']).toContain('image/png');
   expect((await socialResponse.body()).byteLength).toBeGreaterThan(10_000);
 });
+
+test('project pages link only to pages that exist', async ({ page }) => {
+  test.slow();
+  const links = new Set<string>();
+  for (const slug of ['juniper-metrics', 'northstar-freight']) {
+    await page.goto(`/projects/${slug}`);
+    const paths = await page
+      .locator('main a[href^="/projects/"]')
+      .evaluateAll((anchors) =>
+        anchors.map((anchor) => (anchor as HTMLAnchorElement).pathname),
+      );
+    expect(paths.length).toBeGreaterThan(0);
+    for (const path of paths) links.add(path);
+  }
+  const missing: string[] = [];
+  for (const link of links) {
+    // The page may start streaming before it finds nothing, so a 200 is not enough.
+    const response = await page.goto(link);
+    await page.waitForLoadState('networkidle');
+    const notFound = page.getByRole('heading', { name: /not found/i });
+    if (!response?.ok() || (await notFound.count()) > 0) missing.push(link);
+  }
+  expect(missing).toEqual([]);
+});
