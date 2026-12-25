@@ -13,5 +13,5 @@
 - [ ] Protected `Release smoke` passes against the matching deployed SHA.
 - [ ] Interview demo checklist passes on desktop and mobile.
 - [ ] `v0.7.0-beta.1` is tagged from that same green main SHA.
-- [ ] Repository visibility remains private unless separately approved after
-      history, data-safety, and licence review.
+- [ ] History, data-safety, and licence checks pass, because the repository is
+      public.

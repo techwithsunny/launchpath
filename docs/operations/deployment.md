@@ -8,8 +8,8 @@ be verified during each release.
 
 ## One-time hosted setup
 
-1. Import the private `techwithsunny/launchpath` GitHub repository into Vercel.
-   Keep `main` as the production branch and enable PR previews. Protect preview
+1. Import the `techwithsunny/launchpath` GitHub repository into Vercel. Keep
+   `main` as the production branch and enable PR previews. Protect preview
    deployments with Vercel Authentication; keep the public production domain
    accessible.
 2. Connect Neon and use one isolated database branch per preview. Supply the
@@ -19,10 +19,10 @@ be verified during each release.
    random `CRON_SECRET` of at least 16 characters. Enable Vercel system
    environment variables so `VERCEL_GIT_COMMIT_SHA` is rendered in `/about`.
 4. Configure the GitHub `production` environment with required reviewers when
-   the repository plan supports it. The current private-repository plan does not
-   expose that enforcement; ADR 0012 accepts reviewed PR evidence plus green
-   CI/Security checks for the portfolio beta only. Require the uniquely named
-   GitHub checks before production promotion wherever the provider permits it.
+   the repository plan supports it. ADR 0012 accepts reviewed PR evidence plus
+   green CI/Security checks for the portfolio beta only. Require the uniquely
+   named GitHub checks before production promotion wherever the provider permits
+   it.
 5. Attach the final domain, then verify HTTPS, `robots.txt`, `sitemap.xml`, the
    manifest, icon, social preview, and no-index decisions for preview URLs.
 
@@ -61,9 +61,8 @@ Preview data is synthetic and disposable. Never point a preview at production.
    cryptographic tag signature unless a signing identity is configured and the
    signature is verified.
 
-The repository remains private because that was the explicit construction
-decision. Changing visibility is a separate action requiring explicit approval
-after the history, licence, and data-safety gates are reviewed.
+The repository is public under the MIT licence. The owner approved that on 25
+December 2026, after the history, licence, and data-safety checks.
 
 ## Rollback
 

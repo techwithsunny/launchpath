@@ -20,12 +20,12 @@ the approved authenticated-v1 roadmap beginning at M9:
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
 The public application is live on Vercel with Neon-backed disposable sandboxes.
-The five-PR M9 review batch implements the Better Auth session boundary,
-application-user mapping, private workspace creation, active membership
-resolution, enforced role permissions, audited versioned project templates,
-atomic private project creation with immutable provenance, and editable
-discovery and scope with traceable sources and immutable published baselines.
-This authenticated tranche is in review and is not yet a v1 release. Public
+M9 is merged. It adds the Better Auth session boundary, application-user
+mapping, private workspace creation, active membership resolution, enforced role
+permissions, audited versioned project templates, atomic private project
+creation with immutable provenance, and editable discovery and scope with
+traceable sources and immutable published baselines. Accounts are switched off
+on the public site, so run the app locally to try private workspaces. Public
 sandbox uploads, hosted object storage, notifications, and durable hosted
 telemetry remain planned. Optional WP-8.1 adds the approved, versioned,
 permission-aware corpus and ingestion boundary; retrieval, reranking, citations,
@@ -46,6 +46,7 @@ evaluation, and model calls have not started. Core behaviour uses no model API.
 - Interview demo script:
   [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
 - Production: <https://launchpath-navy.vercel.app>
+- Licence: [MIT](LICENSE)
 
 ## Requirements
 

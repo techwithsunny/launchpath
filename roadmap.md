@@ -68,7 +68,7 @@ the exact next packet without starting it.
 | M6 | Second seed, sandbox mode, guided portfolio narrative | Week 7 | Complete |
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
-| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.5 implemented; five-PR review open |
+| M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | WP-9.1–9.5 implemented and merged |
 | M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
 | M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
@@ -134,7 +134,7 @@ contracts, deterministic tests, and no speculative product UI.
 - Add GitHub Actions running the same locked root commands.
 - Add `.env.example`, `.gitignore`, editor settings, README, and concise
   repository-root `AGENTS.md`.
-- Preserve `spec.md`, `roadmap.md`, and `codex-start-prompt.md` as source docs.
+- Preserve `spec.md` and `roadmap.md` as source docs.
 
 **Acceptance criteria**
 
@@ -868,9 +868,9 @@ discovery and scope evidence without weakening the public demo.
 - Public canonical routes and anonymous sandbox behavior remain unchanged.
 - All five packet PRs are independently reviewable in dependency order.
 
-**Implementation status:** Exit-gate behavior is complete in the five-PR M9
-review batch. Acceptance and release remain pending until those pull requests
-are reviewed and merged in dependency order.
+**Implementation status:** The five M9 pull requests are merged. Accounts
+stay switched off on the public site until its authentication secret is set and
+the hosted sign-in path is tested.
 
 ## 14. M10 — Editable data and integration workflows
 
