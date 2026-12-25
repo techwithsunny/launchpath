@@ -8,5 +8,6 @@ allowBuilds:
 engineStrict: true
 overrides:
   '@esbuild-kit/core-utils>esbuild': 0.25.12
+  vite: 8.4.6
 saveExact: true
 verifyDepsBeforeRun: false
