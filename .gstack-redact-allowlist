@@ -1,0 +1,4 @@
+# Local-only test database addresses. None of these work outside a developer's machine.
+postgresql://launchpath:launchpath_local_only@localhost:54329
+postgresql://launchpath:synthetic@localhost:54329
+postgresql://local:local@localhost:5432
