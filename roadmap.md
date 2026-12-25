@@ -69,7 +69,7 @@ the exact next packet without starting it.
 | M7 | Security, accessibility, observability, deployment, case study | Week 8 | Complete with the v0.7 release closure |
 | M8 | Optional evaluated RAG implementation copilot | After public beta | WP-8.1 complete; WP-8.2–8.3 deferred |
 | M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | Complete on `main` through PRs #38–#42 |
-| M10 | Editable data, integration, and file workflows | v1 tranche 2 | Planned |
+| M10 | Editable data, integration, and file workflows | v1 tranche 2 | WP-10.1–10.5 implemented; hosted release pending |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | Planned |
 | M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
 
@@ -133,7 +133,7 @@ contracts, deterministic tests, and no speculative product UI.
 - Add GitHub Actions running the same locked root commands.
 - Add `.env.example`, `.gitignore`, editor settings, README, and concise
   repository-root `AGENTS.md`.
-- Preserve `spec.md`, `roadmap.md`, and `codex-start-prompt.md` as source docs.
+- Preserve `spec.md` and `roadmap.md` as source docs.
 
 **Acceptance criteria**
 
@@ -867,9 +867,10 @@ discovery and scope evidence without weakening the public demo.
 - Public canonical routes and anonymous sandbox behavior remain unchanged.
 - All five packet PRs are independently reviewable in dependency order.
 
-**Implementation status:** Complete and released on `main`. PRs #38 through #42
-were reviewed and merged in dependency order, and the exit-gate behavior is
-covered by the M9 verification suite.
+**Implementation status:** Complete and released on `main`. The five M9 pull
+requests were reviewed and merged in dependency order, and the M9 verification
+suite covers the exit gate. Accounts stay switched off on the public site until
+its authentication secret is set and the hosted sign-in path is tested.
 
 ## 14. M10 — Editable data and integration workflows
 
@@ -880,7 +881,8 @@ bounded upload through deterministic mapping, validation, reconciliation, and a
 simulated import, while maintaining integration-readiness evidence without
 storing credentials or calling a production customer system.
 
-Every packet in M10 is planned until its pull request is accepted and merged.
+All five M10 packets are implemented. The hosted release waits for a production
+backup, migrations 0025 to 0033, and a private storage bucket.
 Public arbitrary upload remains disabled throughout this milestone; M10 upload
 behavior belongs only to authenticated, workspace-scoped fictional projects.
 

@@ -21,17 +21,21 @@ foundation released on `main`:
   health, synthetic uptime, backup/restore, and release-smoke evidence.
 
 The public application is live on Vercel with Neon-backed disposable sandboxes.
-M9 PRs #38 through #42 were merged to `main` in dependency order. They implement
-the Better Auth session boundary, application-user mapping, private workspace
-creation, active membership resolution, enforced role permissions, audited
-versioned project templates, atomic private project creation with immutable
-provenance, and editable discovery and scope with traceable sources and
-immutable published baselines. This authenticated tranche is released on `main`,
-but it is not the complete v1. M10–M12 data, integration, assurance,
-notification, administration, and production-hardening work remains planned.
-Optional WP-8.1 provides the approved, versioned, permission-aware corpus and
-ingestion boundary; retrieval, reranking, citations, evaluation, and model calls
-have not started. Core behaviour uses no model API.
+M9 is merged. It adds the Better Auth session boundary, application-user
+mapping, private workspace creation, active membership resolution, enforced role
+permissions, audited versioned project templates, atomic private project
+creation with immutable provenance, and editable discovery and scope with
+traceable sources and immutable published baselines. M10's code is here too:
+private CSV uploads, versioned column mappings, validation and reconciliation
+runs, integration readiness checks, and an import and export lifecycle that only
+simulates imports. It hasn't been tested with a hosted storage bucket.
+
+Accounts and private uploads are switched off on the public site, so run the app
+locally to try private workspaces. M11 and M12 (assurance, notifications,
+administration, and production hardening) remain planned. Optional WP-8.1 adds
+the approved, versioned, permission-aware corpus and ingestion boundary;
+retrieval, reranking, citations, evaluation, and model calls have not started.
+Core behaviour uses no model API.
 
 ## Start here
 
@@ -48,6 +52,7 @@ have not started. Core behaviour uses no model API.
 - Interview demo script:
   [docs/portfolio/demo-script.md](docs/portfolio/demo-script.md)
 - Production: <https://launchpath-navy.vercel.app>
+- Licence: [MIT](LICENSE)
 
 ## Requirements
 
