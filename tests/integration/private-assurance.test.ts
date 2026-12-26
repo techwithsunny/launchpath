@@ -7,6 +7,10 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { runAssuranceCommand } from '../../db/assurance';
+import {
+  acceptedKnownIssues,
+  knownIssuesDigest,
+} from '../../db/assurance/commands/go-live';
 import { loadHandover } from '../../db/assurance/handover';
 import { currentReadiness } from '../../db/assurance/readiness';
 import { loadAssuranceRecords } from '../../db/assurance/records';
@@ -69,6 +73,7 @@ describe.sequential('private assurance', () => {
       input,
       clock,
     );
+  const knownIssues = async () => knownIssuesDigest(await load());
   const must = async (...parameters: Parameters<typeof run>) => {
     const result = await run(...parameters);
     expect(result, `${parameters[1]}: ${result.message}`).toMatchObject({
@@ -816,6 +821,7 @@ describe.sequential('private assurance', () => {
       'readiness.state',
       {
         checkId: 'required-sign-offs-current',
+        expectedSequence: 0,
         kind: 'not-applicable',
         statement: 'We do not need signatures.',
       },
@@ -826,6 +832,7 @@ describe.sequential('private assurance', () => {
       'readiness.state',
       {
         checkId: 'uat-coverage-reconciled',
+        expectedSequence: 0,
         kind: 'attested',
         statement: 'Testing went fine.',
       },
@@ -841,9 +848,17 @@ describe.sequential('private assurance', () => {
     ])
       await must('lead', 'readiness.state', {
         checkId,
+        expectedSequence: 0,
         kind,
         statement: 'Checked with the fictional team.',
       });
+    // A page opened before that statement cannot withdraw it unread.
+    await refused(/newer statement/, 'owner', 'readiness.state', {
+      checkId: 'optional-automation-note',
+      expectedSequence: 0,
+      kind: 'withdrawn',
+      statement: 'I did not see the newer one.',
+    });
 
     records = await load();
     await must('contributor', 'uat.result.record', {
@@ -863,6 +878,7 @@ describe.sequential('private assurance', () => {
       requirementId: signer.id,
       policyId: (await load()).signOffPolicy!.id,
       scopeVersion: 1,
+      knownIssues: await knownIssues(),
       outcome: 'signed',
       statement: 'I accept the tested workflow.',
     };
@@ -872,6 +888,17 @@ describe.sequential('private assurance', () => {
       'signoff.record',
       signature,
     );
+    // The issue they reviewed was reopened and accepted again since.
+    const before = await load();
+    const [issue] = acceptedKnownIssues(before);
+    const older = knownIssuesDigest({
+      ...before,
+      defects: [{ ...issue!, version: issue!.version - 1 }],
+    });
+    await refused(/known issues changed/, 'viewer', 'signoff.record', {
+      ...signature,
+      knownIssues: older,
+    });
     await must('viewer', 'signoff.record', signature);
     expect((await load()).signOffGate.complete).toBe(true);
 
@@ -1010,6 +1037,7 @@ describe.sequential('private assurance', () => {
       requirementId: records.signOffGate.signers[0]!.requirement.id,
       policyId: records.signOffPolicy!.id,
       scopeVersion: 2,
+      knownIssues: await knownIssues(),
       outcome: 'signed',
       statement: 'I accept the tested workflow.',
     });
@@ -1125,8 +1153,13 @@ describe.sequential('private assurance', () => {
       ownerStakeholderId: 'assurance_lead',
       reviewDate: '2026-11-15',
     });
+    // Neither newer records nor a new account name reach an issued version.
+    await db().execute(
+      sql`UPDATE users SET display_name = 'Renamed later' WHERE id = ${userId('lead')}`,
+    );
     await must('lead', 'handover.issue');
     expect(await loadHandover(db(), scope, 1)).toEqual(first);
+    expect(JSON.stringify(first.rows)).not.toContain('Renamed later');
     const second = (await loadHandover(db(), scope, 2))!;
     expect(second.contentDigest).not.toBe(first.contentDigest);
     expect(
@@ -1150,7 +1183,7 @@ describe.sequential('private assurance', () => {
       projectId: project,
       actorUserId: userId('lead'),
     };
-    for (const kind of ['withdrawn', 'attested'])
+    for (const [index, kind] of ['withdrawn', 'attested'].entries())
       expect(
         await runAssuranceCommand(
           db(),
@@ -1158,6 +1191,7 @@ describe.sequential('private assurance', () => {
           'readiness.state',
           {
             checkId: 'optional-automation-note',
+            expectedSequence: index + 1,
             kind,
             statement: 'Checked with the fictional team.',
           },

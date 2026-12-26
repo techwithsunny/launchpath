@@ -36,8 +36,12 @@ import {
 } from '../command';
 import { day, id, label, optionalText, statement, version } from '../fields';
 import { buildHandoverRows, handoverDigest } from '../handover';
-import { currentReadiness } from '../readiness';
-import { readinessFacts, type AssignedSigner } from '../records';
+import { currentReadiness, sha256 } from '../readiness';
+import {
+  readinessFacts,
+  type AssignedSigner,
+  type AssuranceRecords,
+} from '../records';
 
 export const signOffScopes = [
   'requirements',
@@ -48,6 +52,17 @@ export const signOffScopes = [
   'training',
   'go-live',
 ] as const;
+
+export const acceptedKnownIssues = ({ defects }: AssuranceRecords) =>
+  defects.filter(({ state }) => state === 'accepted-known-issue');
+
+/** What a signer reviewed. Reopening and accepting an issue again changes it. */
+export const knownIssuesDigest = (records: AssuranceRecords) =>
+  sha256(
+    acceptedKnownIssues(records)
+      .map(({ id, version }) => `${id}:${version}`)
+      .sort(),
+  );
 
 export const HANDOVER_VERSION_LIMIT = 20;
 export const HANDOVER_BYTE_LIMIT = 512_000;
@@ -158,6 +173,7 @@ export const goLiveCommands = {
       requirementId: id,
       policyId: id,
       scopeVersion: version,
+      knownIssues: label,
       outcome: z.enum(['signed', 'rejected']),
       statement,
     }),
@@ -178,6 +194,10 @@ export const goLiveCommands = {
         refuse(
           'The scope or the signers changed since you opened this page. Refresh and review it before signing.',
         );
+      if (input.knownIssues !== knownIssuesDigest(records))
+        refuse(
+          'The accepted known issues changed since you opened this page. Refresh and review them before signing.',
+        );
       const previous = records.signOffEvents
         .filter(({ requirementId }) => requirementId === signer.id)
         .at(-1);
@@ -189,9 +209,7 @@ export const goLiveCommands = {
             outcome: input.outcome,
             signerRole: signer.role,
             statement: input.statement,
-            knownIssueIds: records.defects
-              .filter(({ state }) => state === 'accepted-known-issue')
-              .map((defect) => defect.id),
+            knownIssueIds: acceptedKnownIssues(records).map(({ id }) => id),
             readinessPolicyVersion: DEFAULT_READINESS_POLICY_V1.policyVersion,
             scopeVersion,
             occurredAt: now.toISOString(),
@@ -222,6 +240,7 @@ export const goLiveCommands = {
     z.object({
       checkId: id,
       kind: z.enum(['attested', 'not-applicable', 'withdrawn']),
+      expectedSequence: version,
       statement,
     }),
     async (context, input) => {
@@ -229,6 +248,10 @@ export const goLiveCommands = {
       const current = records.statements.find(
         ({ checkId }) => checkId === input.checkId,
       );
+      if ((current?.sequence ?? 0) !== input.expectedSequence)
+        refuse(
+          'Someone made a newer statement about this check. Refresh and read it first.',
+        );
       const kind: ReadinessStatement['kind'] = input.kind;
       if (kind === 'withdrawn') {
         if (!current || current.kind === 'withdrawn')
@@ -476,6 +499,7 @@ export const goLiveCommands = {
       const rows = buildHandoverRows(records, {
         readiness,
         goLive: live ?? null,
+        issuedBy: actor.name,
         today: context.today,
       });
       if (Buffer.byteLength(JSON.stringify(rows)) > HANDOVER_BYTE_LIMIT)

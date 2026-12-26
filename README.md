@@ -28,11 +28,14 @@ creation with immutable provenance, and editable discovery and scope with
 traceable sources and immutable published baselines. M10's code is here too:
 private CSV uploads, versioned column mappings, validation and reconciliation
 runs, integration readiness checks, and an import and export lifecycle that only
-simulates imports. It hasn't been tested with a hosted storage bucket.
+simulates imports. It hasn't been tested with a hosted storage bucket. M11 takes
+a private project the rest of the way: decisions, UAT, defects and retests,
+plan, training, sign-off, readiness worked out from the project's own records,
+the go-live decision, and numbered handovers that never change once issued.
 
 Accounts and private uploads are switched off on the public site, so run the app
-locally to try private workspaces. M11 and M12 (assurance, notifications,
-administration, and production hardening) remain planned. Optional WP-8.1 adds
+locally to try private workspaces. M12 (invitations, notifications,
+administration, and production hardening) remains planned. Optional WP-8.1 adds
 the approved, versioned, permission-aware corpus and ingestion boundary;
 retrieval, reranking, citations, evaluation, and model calls have not started.
 Core behaviour uses no model API.
