@@ -27,7 +27,7 @@ type WorkspacePageProps = Readonly<{
 
 export default async function WorkspacePage({ params }: WorkspacePageProps) {
   const { workspaceSlug } = await params;
-  const runtime = await openWorkspaceRuntime();
+  const runtime = await openWorkspaceRuntime('workspace.home');
   if (runtime.state === 'anonymous') {
     redirect(`/auth/sign-in?returnTo=/workspaces/${workspaceSlug}`);
   }

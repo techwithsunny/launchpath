@@ -6,6 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 
 import { readFields } from '@/app/form-fields';
+import { reportServerError } from '@/adapters/observability/telemetry';
 import { openAuthorizedWorkspace } from '@/adapters/workspaces/authorized-runtime';
 import type { FormState } from '@/components/workflow-form';
 import { runAccessCommand } from '@/db/workspaces/access';
@@ -19,7 +20,7 @@ const unavailable = {
   message: 'This change is not available to you.',
 } as const;
 
-function failed(event: string): SettingsState {
+function failed(event: string, error: unknown): SettingsState {
   writeOperationalLog({
     level: 'error',
     event,
@@ -28,6 +29,7 @@ function failed(event: string): SettingsState {
     component: 'application',
     outcome: 'failure',
   });
+  reportServerError(`action:${event}`, error);
   return {
     status: 'error',
     message: 'This could not be saved just now. Try again in a moment.',
@@ -54,8 +56,8 @@ export async function settingsAction(
       String(intent),
       input,
     );
-  } catch {
-    return failed('workspace.access.failed');
+  } catch (error) {
+    return failed('workspace.access.failed', error);
   } finally {
     await close();
   }
@@ -87,8 +89,8 @@ export async function readNoticesAction(
     );
     revalidatePath('/workspaces/[workspaceSlug]', 'page');
     return { status: 'success', message: 'Marked as read.' };
-  } catch {
-    return failed('workspace.notices.failed');
+  } catch (error) {
+    return failed('workspace.notices.failed', error);
   } finally {
     await close();
   }

@@ -129,7 +129,7 @@ export async function markNoticesRead(
 }
 
 export async function deleteOldNotices(
-  database: LaunchPathDatabase,
+  database: Pick<LaunchPathDatabase, 'delete'>,
   now: Date,
 ): Promise<void> {
   await database

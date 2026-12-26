@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import { headers } from 'next/headers';
 
 import { getConfiguredAuth } from '@/adapters/auth/better-auth';
+import { reportServerError } from '@/adapters/observability/telemetry';
 import { openWorkspaceRuntime } from '@/adapters/workspaces/runtime';
 import type { FormState } from '@/components/workflow-form';
 import { PostgresDemoSandboxRateLimiter } from '@/db/repositories/demo-sandbox-repository';
@@ -22,7 +23,7 @@ export async function deleteAccountAction(
   let close = async () => {};
   try {
     const auth = getConfiguredAuth();
-    const runtime = await openWorkspaceRuntime();
+    const runtime = await openWorkspaceRuntime('account.delete');
     if (auth === null || runtime.state !== 'authenticated') return later;
     close = runtime.close;
     // Calls made from the server skip the sign-in limits, so this has its own,
@@ -57,7 +58,8 @@ export async function deleteAccountAction(
       status: result.ok ? 'success' : 'error',
       message: result.message,
     };
-  } catch {
+  } catch (error) {
+    reportServerError('action:account.delete.failed', error);
     return later;
   } finally {
     await close();

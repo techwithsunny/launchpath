@@ -6,12 +6,19 @@ import { and, count, eq, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
+import {
+  deleteOldEvents,
+  insertEvent,
+  type OperationalEvent,
+  withDeadline,
+} from '../../adapters/observability/telemetry';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
 import { PostgresDemoSandboxRateLimiter } from '../../db/repositories/demo-sandbox-repository';
 import { PostgresWorkspaceAccessRepository } from '../../db/repositories/workspace-access-repository';
 import {
   authUsers,
   notifications,
+  operationalEvents,
   users,
   workspaceAccessEvents,
   workspaceInvitations,
@@ -541,6 +548,31 @@ describe.sequential('workspace access', () => {
     expect(first.filter(Boolean)).toHaveLength(5);
     expect(await consume()).toBe(false);
     expect(await consume(new Date(now.getTime() + 10 * 60_000))).toBe(true);
+  });
+
+  it('stops database work that runs past its deadline', async () => {
+    await expect(
+      withDeadline(db(), 50, (tx) => tx.execute(sql`select pg_sleep(5)`)),
+    ).rejects.toMatchObject({ cause: { code: '57014' } });
+  });
+
+  it('keeps error reports for thirty days', async () => {
+    const save = (days: number, event: OperationalEvent) =>
+      insertEvent(db(), event, new Date(now.getTime() - days * DAY));
+    const error = new TypeError('Fictional Person could not open it');
+    await save(31, { kind: 'server-error', route: '/[slug]', error });
+    await save(29, { kind: 'server-error', route: '/[slug]', error });
+    await save(0, { kind: 'slow-operation', route: 'x', durationMs: 2100.4 });
+    await deleteOldEvents(db(), now);
+    const left = await db()
+      .select()
+      .from(operationalEvents)
+      .orderBy(operationalEvents.occurredAt);
+    expect(left).toMatchObject([
+      { kind: 'server-error', errorClass: 'TypeError', durationMs: null },
+      { kind: 'slow-operation', errorClass: null, durationMs: 2100 },
+    ]);
+    expect(JSON.stringify(left)).not.toContain('Fictional Person');
   });
 
   it('does not let the access log be rewritten', async () => {
