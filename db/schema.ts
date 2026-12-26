@@ -4118,3 +4118,30 @@ export const notifications = pgTable(
     index('notifications_retention_idx').on(table.createdAt),
   ],
 );
+
+/** Has no column for a message, person, address, or record on purpose. */
+export const operationalEvents = pgTable(
+  'operational_events',
+  {
+    id: identifier('id').primaryKey(),
+    kind: varchar('kind', { length: 20 })
+      .$type<'server-error' | 'slow-operation'>()
+      .notNull(),
+    route: varchar('route', { length: 200 }).notNull(),
+    errorClass: varchar('error_class', { length: 80 }),
+    digest: varchar('digest', { length: 40 }),
+    durationMs: integer('duration_ms'),
+    occurredAt: occurredAt('occurred_at').notNull(),
+  },
+  (table) => [
+    index('operational_events_order_idx').on(table.occurredAt),
+    check(
+      'operational_events_kind_supported',
+      sql`${table.kind} in ('server-error', 'slow-operation')`,
+    ),
+    check(
+      'operational_events_duration_nonnegative',
+      sql`${table.durationMs} is null or ${table.durationMs} >= 0`,
+    ),
+  ],
+);

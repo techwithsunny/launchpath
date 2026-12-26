@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 
+import { reportServerError } from '../../../../adapters/observability/telemetry';
+import { deleteExpiredRecords } from '../../../../adapters/observability/retention';
 import { createRuntimeSandboxService } from '../../../../adapters/sandbox/runtime';
 import {
   attachCorrelationId,
@@ -25,6 +27,14 @@ export async function GET(request: NextRequest) {
       ),
       correlationId,
     );
+  // Started first and awaited last, so neither clean-up can stop or hide the other.
+  const expiring = deleteExpiredRecords(new Date()).then(
+    () => 'complete',
+    (error: unknown) => {
+      reportServerError('/api/jobs/sandbox-cleanup', error);
+      return 'failed';
+    },
+  );
   const runtime = createRuntimeSandboxService();
   try {
     const deleted = await traceOperation({
@@ -34,17 +44,30 @@ export async function GET(request: NextRequest) {
       metric: 'background_job_duration_ms',
       run: () => runtime.service.cleanup(new Date()),
     });
+    const expiredRecords = await expiring;
     return attachCorrelationId(
       NextResponse.json(
-        { status: 'complete', deleted },
-        { headers: { 'cache-control': 'no-store' } },
+        {
+          status:
+            expiredRecords === 'failed' ? 'attention-required' : 'complete',
+          deleted,
+          expiredRecords,
+        },
+        {
+          status: expiredRecords === 'failed' ? 503 : 200,
+          headers: { 'cache-control': 'no-store' },
+        },
       ),
       correlationId,
     );
-  } catch {
+  } catch (error) {
+    reportServerError('/api/jobs/sandbox-cleanup', error);
     return attachCorrelationId(
       NextResponse.json(
-        { error: 'Scheduled sandbox cleanup is temporarily unavailable.' },
+        {
+          error: 'Scheduled sandbox cleanup is temporarily unavailable.',
+          expiredRecords: await expiring,
+        },
         { status: 503 },
       ),
       correlationId,

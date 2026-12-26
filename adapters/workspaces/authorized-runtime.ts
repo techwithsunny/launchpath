@@ -20,13 +20,20 @@ export async function openAuthorizedWorkspace(
   workspaceSlug: string,
   action: WorkspaceAction,
 ): Promise<AuthorizedWorkspaceResolution> {
-  const runtime = await openWorkspaceRuntime();
+  const runtime = await openWorkspaceRuntime(action);
   if (runtime.state !== 'authenticated') return runtime;
 
-  const membership = await runtime.repository.findForUserBySlug(
-    runtime.user.id,
-    workspaceSlug,
-  );
+  let membership;
+  try {
+    membership = await runtime.repository.findForUserBySlug(
+      runtime.user.id,
+      workspaceSlug,
+    );
+  } catch (error) {
+    // The caller never receives this runtime, so nobody else can close it.
+    await runtime.close();
+    throw error;
+  }
   if (membership === null) {
     await runtime.close();
     return { state: 'forbidden' };

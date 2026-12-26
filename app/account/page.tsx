@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AccountPage() {
-  const runtime = await openWorkspaceRuntime();
+  const runtime = await openWorkspaceRuntime('account.page');
   if (runtime.state === 'anonymous')
     redirect('/auth/sign-in?returnTo=/account');
   // The workspace index explains why private accounts are not available.

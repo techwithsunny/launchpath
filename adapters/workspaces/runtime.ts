@@ -1,4 +1,5 @@
 import { resolveApplicationSession } from '../auth/better-auth';
+import { reportEvent, SLOW_OPERATION_MS } from '../observability/telemetry';
 import { readAuthConfiguration } from '../auth/configuration';
 import { isoTimestamp } from '../../domain/contracts';
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
@@ -17,7 +18,10 @@ export type WorkspaceRuntimeResolution =
       close: DatabaseClient['close'];
     }>;
 
-export async function openWorkspaceRuntime(): Promise<WorkspaceRuntimeResolution> {
+export async function openWorkspaceRuntime(
+  purpose: string,
+): Promise<WorkspaceRuntimeResolution> {
+  const started = performance.now();
   const sessionResolution = await resolveApplicationSession();
   if (sessionResolution.state !== 'authenticated') return sessionResolution;
 
@@ -40,7 +44,16 @@ export async function openWorkspaceRuntime(): Promise<WorkspaceRuntimeResolution
         user,
         database: client.db,
         repository,
-        close: client.close,
+        close: async () => {
+          const durationMs = performance.now() - started;
+          if (durationMs >= SLOW_OPERATION_MS)
+            reportEvent({
+              kind: 'slow-operation',
+              route: `private:${purpose}`,
+              durationMs,
+            });
+          await client.close();
+        },
       };
     } catch (error) {
       await client.close();

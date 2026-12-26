@@ -32,14 +32,21 @@ export function readDatabaseUrl(
 
 export function createDatabaseClient(databaseUrl: string): DatabaseClient {
   const validatedUrl = parseDatabaseUrl(databaseUrl);
-  const sql = postgres(validatedUrl, { max: 5 });
+  const sql = postgres(validatedUrl, {
+    max: 5,
+    // The driver would look up array types, which no table uses. If the
+    // connection dropped meanwhile, that query would fail where nothing can
+    // catch it.
+    fetch_types: false,
+  });
   const db = drizzle(sql, { schema });
 
   return {
     db,
     sql,
     close: async () => {
-      await sql.end();
+      // Idle connections close at once. A stuck one is cut after five seconds.
+      await sql.end({ timeout: 5 });
     },
   };
 }

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WorkspacesPage() {
-  const runtime = await openWorkspaceRuntime();
+  const runtime = await openWorkspaceRuntime('workspace.index');
   if (runtime.state === 'anonymous') {
     redirect('/auth/sign-in?returnTo=/workspaces');
   }

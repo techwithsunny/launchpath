@@ -1,5 +1,6 @@
 'use server';
 
+import { reportServerError } from '@/adapters/observability/telemetry';
 import { openWorkspaceRuntime } from '@/adapters/workspaces/runtime';
 import { acceptInvitation, readInvitation } from '@/db/workspaces/access';
 import { workspaceRoleLabel } from '@/domain/workspace-permissions';
@@ -20,7 +21,7 @@ export async function lookAtInvitation(
 ): Promise<InvitationAnswer> {
   let close = async () => {};
   try {
-    const runtime = await openWorkspaceRuntime();
+    const runtime = await openWorkspaceRuntime('invitation.read');
     if (runtime.state !== 'authenticated') return later;
     close = runtime.close;
     const invitation = await readInvitation(runtime.database, String(token));
@@ -34,7 +35,8 @@ export async function lookAtInvitation(
           state: 'refused',
           message: 'This link cannot be used. Ask for a new one.',
         };
-  } catch {
+  } catch (error) {
+    reportServerError('action:invitation.failed', error);
     return later;
   } finally {
     await close();
@@ -46,7 +48,7 @@ export async function joinWithInvitation(
 ): Promise<InvitationAnswer> {
   let close = async () => {};
   try {
-    const runtime = await openWorkspaceRuntime();
+    const runtime = await openWorkspaceRuntime('invitation.accept');
     if (runtime.state !== 'authenticated') return later;
     close = runtime.close;
     const result = await acceptInvitation(
@@ -57,7 +59,8 @@ export async function joinWithInvitation(
     return result.workspaceSlug
       ? { state: 'joined', workspaceSlug: result.workspaceSlug }
       : { state: 'refused', message: result.message };
-  } catch {
+  } catch (error) {
+    reportServerError('action:invitation.failed', error);
     return later;
   } finally {
     await close();

@@ -45,7 +45,7 @@ export async function createWorkspaceAction(
     };
   }
 
-  const runtime = await openWorkspaceRuntime();
+  const runtime = await openWorkspaceRuntime('workspace.create');
   if (runtime.state === 'anonymous')
     redirect('/auth/sign-in?returnTo=/workspaces');
   if (runtime.state !== 'authenticated') {

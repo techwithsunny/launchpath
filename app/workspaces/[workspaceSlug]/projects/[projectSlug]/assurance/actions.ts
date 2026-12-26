@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 
 import { readFields } from '@/app/form-fields';
+import { reportServerError } from '@/adapters/observability/telemetry';
 import { openAuthorizedWorkspace } from '@/adapters/workspaces/authorized-runtime';
 import type { FormState } from '@/components/workflow-form';
 import { findCommand, runAssuranceCommand } from '@/db/assurance';
@@ -53,7 +54,7 @@ export async function assuranceAction(
       status: result.ok ? 'success' : 'error',
       message: result.message,
     };
-  } catch {
+  } catch (error) {
     // The person keeps what they typed. Nothing was saved, because the change
     // and its audit event share one transaction.
     writeOperationalLog({
@@ -65,6 +66,7 @@ export async function assuranceAction(
       outcome: 'failure',
       errorCode: String(intent),
     });
+    reportServerError('action:private-assurance.command.failed', error);
     return {
       status: 'error',
       message: 'This could not be saved just now. Try again in a moment.',

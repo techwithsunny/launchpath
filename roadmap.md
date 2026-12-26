@@ -1272,8 +1272,8 @@ readiness, and a handover that never changes after it is issued.
 
 **Build**
 
-- Server errors and slow operations stored with route pattern, error class,
-  digest, outcome, and duration, and removed after 30 days.
+- Server errors and slow operations stored with route pattern or operation name,
+  error class, digest, and duration, and removed after 30 days.
 
 **Acceptance criteria**
 
