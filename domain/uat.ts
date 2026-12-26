@@ -14,7 +14,7 @@ export type UatResultEvent = Readonly<{
   id: string;
   caseId: string;
   runId: string;
-  outcome: 'passed' | 'failed' | 'blocked';
+  outcome: 'passed' | 'failed' | 'blocked' | 'skipped';
   recordedAt: string;
   priorResultId: string | null;
 }>;
