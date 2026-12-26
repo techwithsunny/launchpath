@@ -68,6 +68,7 @@ export default async function WorkspacesPage() {
           </p>
           <div className="workspace-index__identity">
             <span>{runtime.user.displayName}</span>
+            <Link href="/account">Your account</Link>
             <SessionControls />
           </div>
         </header>

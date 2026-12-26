@@ -23,6 +23,7 @@ import type { SandboxSnapshot } from '../domain/demo-sandbox';
 import type { HandoverExportRow } from '../domain/go-live-handover';
 import type { PrivateIntegrationPlanFields } from '../domain/integration-readiness';
 import type { ProjectTemplateContent } from '../domain/project-template';
+import type { NoticeKind } from '../domain/workspace-access';
 
 const identifier = (name: string) => text(name);
 const occurredAt = (name: string) => timestamp(name, { withTimezone: true });
@@ -351,6 +352,7 @@ export const workspaces = pgTable(
     id: identifier('id').primaryKey(),
     slug: varchar('slug', { length: 80 }).notNull().unique(),
     name: varchar('name', { length: 160 }).notNull(),
+    closedAt: occurredAt('closed_at'),
     ...mutableRecordColumns(),
   },
   (table) => [check('workspaces_version_positive', sql`${table.version} > 0`)],
@@ -394,6 +396,10 @@ export const workspaceAccessEvents = pgTable(
     actorUserId: identifier('actor_user_id')
       .notNull()
       .references(() => users.id, { onDelete: 'restrict' }),
+    /** The member the change was about, when it was about one. */
+    subjectUserId: identifier('subject_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     action: varchar('action', { length: 160 }).notNull(),
     occurredAt: occurredAt('occurred_at').notNull(),
     afterSummary: jsonb('after_summary').$type<RedactedAuditSummary>(),
@@ -408,6 +414,54 @@ export const workspaceAccessEvents = pgTable(
     check(
       'workspace_access_events_action_not_empty',
       sql`length(trim(${table.action})) > 0`,
+    ),
+  ],
+);
+
+/** Holds only a hash, so a copy of the database cannot be used to join. */
+export const workspaceInvitations = pgTable(
+  'workspace_invitations',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    role: membershipRole('role').notNull(),
+    tokenDigest: varchar('token_digest', { length: 71 }).notNull(),
+    createdByUserId: identifier('created_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    expiresAt: occurredAt('expires_at').notNull(),
+    acceptedAt: occurredAt('accepted_at'),
+    acceptedByUserId: identifier('accepted_by_user_id').references(
+      () => users.id,
+      { onDelete: 'restrict' },
+    ),
+    revokedAt: occurredAt('revoked_at'),
+    createdAt: occurredAt('created_at').notNull(),
+  },
+  (table) => [
+    uniqueIndex('workspace_invitations_token_unique').on(table.tokenDigest),
+    index('workspace_invitations_workspace_idx').on(
+      table.workspaceId,
+      table.createdAt,
+    ),
+    check(
+      'workspace_invitations_token_sha256',
+      sql`${table.tokenDigest} ~ '^sha256:[0-9a-f]{64}$'`,
+    ),
+    check('workspace_invitations_no_owner', sql`${table.role} <> 'owner'`),
+    check(
+      'workspace_invitations_expires_later',
+      sql`${table.expiresAt} > ${table.createdAt}`,
+    ),
+    check(
+      'workspace_invitations_acceptance_pair',
+      sql`(${table.acceptedAt} is null) = (${table.acceptedByUserId} is null)`,
+    ),
+    check(
+      'workspace_invitations_one_ending',
+      sql`${table.acceptedAt} is null or ${table.revokedAt} is null`,
     ),
   ],
 );
@@ -4027,3 +4081,40 @@ export const seedVersions = pgTable('seed_versions', {
   checksum: varchar('checksum', { length: 128 }).notNull(),
   appliedAt: occurredAt('applied_at').notNull(),
 });
+
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id'),
+    userId: identifier('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    kind: varchar('kind', { length: 40 }).$type<NoticeKind>().notNull(),
+    detail: varchar('detail', { length: 120 }),
+    createdAt: occurredAt('created_at').notNull(),
+    readAt: occurredAt('read_at'),
+  },
+  (table) => [
+    foreignKey({
+      name: 'notifications_workspace_fk',
+      columns: [table.workspaceId],
+      foreignColumns: [workspaces.id],
+    }).onDelete('cascade'),
+    foreignKey({
+      name: 'notifications_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    index('notifications_reader_idx').on(
+      table.userId,
+      table.workspaceId,
+      table.createdAt,
+    ),
+    index('notifications_retention_idx').on(table.createdAt),
+  ],
+);

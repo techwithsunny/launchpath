@@ -1,10 +1,13 @@
+import { and, count, eq, gt, ne } from 'drizzle-orm';
 import { headers } from 'next/headers';
 
 import {
   applicationPrincipalId,
+  type ApplicationSession,
   type SessionResolution,
 } from '../../domain/authentication';
-import { createDatabaseClient } from '../../db/client';
+import { createDatabaseClient, type LaunchPathDatabase } from '../../db/client';
+import { authSessions } from '../../db/schema';
 import { createLaunchPathAuth } from './better-auth-factory';
 import { readAuthConfiguration } from './configuration';
 
@@ -35,6 +38,24 @@ export function getConfiguredAuth(
   }
 
   return authInstance ?? null;
+}
+
+export async function countOtherSessions(
+  database: LaunchPathDatabase,
+  session: ApplicationSession,
+  now: Date,
+): Promise<number> {
+  const [row] = await database
+    .select({ total: count() })
+    .from(authSessions)
+    .where(
+      and(
+        eq(authSessions.userId, session.principal.providerSubject),
+        ne(authSessions.id, session.sessionId),
+        gt(authSessions.expiresAt, now),
+      ),
+    );
+  return row!.total;
 }
 
 export async function resolveApplicationSession(): Promise<SessionResolution> {

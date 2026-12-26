@@ -4,32 +4,17 @@ import { randomUUID } from 'node:crypto';
 
 import { revalidatePath } from 'next/cache';
 
+import { readFields } from '@/app/form-fields';
 import { openAuthorizedWorkspace } from '@/adapters/workspaces/authorized-runtime';
+import type { FormState } from '@/components/workflow-form';
 import { findCommand, runAssuranceCommand } from '@/db/assurance';
 import { PostgresPrivateProjectRepository } from '@/db/repositories/private-project-repository';
 import { writeOperationalLog } from '@/modules/observability/logger';
 
-export type AssuranceActionState = Readonly<{
-  status: 'idle' | 'error' | 'success';
-  message?: string;
-}>;
-
-/** Fields named with a trailing [] hold every ticked value; the rest hold one. */
-function readFields(formData: FormData): Record<string, unknown> {
-  const fields: Record<string, unknown> = {};
-  for (const key of new Set(formData.keys())) {
-    if (key.startsWith('$')) continue;
-    fields[key.replace(/\[\]$/, '')] = key.endsWith('[]')
-      ? formData.getAll(key).map(String).filter(Boolean)
-      : String(formData.get(key));
-  }
-  return fields;
-}
-
 export async function assuranceAction(
-  _previous: AssuranceActionState,
+  _previous: FormState,
   formData: FormData,
-): Promise<AssuranceActionState> {
+): Promise<FormState> {
   const { workspaceSlug, projectSlug, intent, ...input } = readFields(formData);
   const command = findCommand(String(intent));
   const unavailable = {

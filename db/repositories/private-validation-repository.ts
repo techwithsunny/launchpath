@@ -39,6 +39,7 @@ import {
   validationRuns,
 } from '../schema';
 import { PostgresPrivateMappingRepository } from './private-mapping-repository';
+import { confirmActiveMember } from '../workspaces/active-member';
 
 type Transaction = Parameters<
   Parameters<LaunchPathDatabase['transaction']>[0]
@@ -153,6 +154,7 @@ async function insertAudit(
     afterSummary: Readonly<Record<string, string | number | boolean>>;
   }>,
 ) {
+  await confirmActiveMember(transaction, input.workspaceId, input.actorUserId);
   await transaction.insert(auditEvents).values({
     id: input.id,
     workspaceId: input.workspaceId,

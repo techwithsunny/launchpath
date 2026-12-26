@@ -1,4 +1,12 @@
-import { and, asc, desc, eq, type AnyColumn } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  type AnyColumn,
+} from 'drizzle-orm';
 
 import {
   privateIntegrationReadiness,
@@ -531,7 +539,32 @@ export async function loadAssuranceRecords(
   });
 
   const policy = policyRows.at(-1) ?? null;
-  const signers = (policy?.requiredSigners ?? []) as readonly AssignedSigner[];
+  const assigned = (policy?.requiredSigners ?? []) as readonly AssignedSigner[];
+  const deleted = new Set(
+    assigned.length === 0
+      ? []
+      : (
+          await database
+            .select({ id: users.id })
+            .from(users)
+            .where(
+              and(
+                inArray(
+                  users.id,
+                  assigned.map(({ userId }) => userId),
+                ),
+                isNull(users.authSubject),
+              ),
+            )
+        ).map((row) => row.id),
+  );
+  // A deleted account keeps its name only where it signed something.
+  const signers = assigned.map((signer) =>
+    deleted.has(signer.userId) &&
+    !signOffRows.some((row) => row.requirementId === signer.id)
+      ? { ...signer, memberName: 'Former member' }
+      : signer,
+  );
   const allScopes = [...new Set(signers.flatMap(({ scope: names }) => names))];
   // Every newer published baseline is treated as a material change.
   const scopeChanges: readonly MaterialScopeChange[] = publishedBaselines.map(

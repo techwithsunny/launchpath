@@ -3,7 +3,11 @@ import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 
 import { openWorkspaceRuntime } from '@/adapters/workspaces/runtime';
+import { dayOf, Section } from '@/components/assurance/parts';
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
+import { RoomStatus } from '@/components/workflow-form';
+import { ReadNoticesForm } from '@/components/workspace/settings-forms';
+import { loadNotices, NOTICE_LIMIT } from '@/db/workspaces/notices';
 import {
   evaluateWorkspacePermission,
   workspacePermissionsForRole,
@@ -30,16 +34,22 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
   if (runtime.state !== 'authenticated') redirect('/workspaces');
 
   let membership;
+  let notices;
   try {
     membership = await runtime.repository.findForUserBySlug(
       runtime.user.id,
       workspaceSlug,
     );
+    if (membership)
+      notices = await loadNotices(runtime.database, {
+        workspaceId: membership.id,
+        userId: runtime.user.id,
+      });
   } finally {
     await runtime.close();
   }
 
-  if (membership === null) notFound();
+  if (membership === null || notices === undefined) notFound();
   const permission = evaluateWorkspacePermission({
     action: 'workspace:view',
     requestedWorkspaceId: membership.id,
@@ -52,6 +62,7 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
   if (!permission.allowed) notFound();
 
   const permissions = workspacePermissionsForRole(membership.role);
+  const unread = notices.filter((notice) => notice.unread).length;
 
   return (
     <div className="site-frame private-workspace-page">
@@ -89,7 +100,50 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
               Open projects
             </Link>
           </article>
+          {permissions.includes('workspace:manage-members') ? (
+            <article>
+              <span>03 / Settings</span>
+              <h2>Decide who gets in.</h2>
+              <p>Invite people, change roles, and see every access change.</p>
+              <Link href={`/workspaces/${workspaceSlug}/settings`}>
+                Open settings
+              </Link>
+            </article>
+          ) : null}
         </section>
+
+        <RoomStatus>
+          <Section
+            intro="Only you see these. They are kept for 90 days."
+            title={
+              unread > 0
+                ? `Notices, ${unread}${unread === NOTICE_LIMIT ? ' or more' : ''} unread`
+                : 'Notices'
+            }
+          >
+            {notices.length === 0 ? <p>Nothing yet.</p> : null}
+            <ul className="assurance-list">
+              {notices.map((notice) => (
+                <li key={notice.id}>
+                  {notice.unread ? <strong>New. </strong> : null}
+                  {notice.path ? (
+                    <Link
+                      href={`/workspaces/${workspaceSlug}/projects/${notice.path}`}
+                    >
+                      {notice.text}
+                    </Link>
+                  ) : (
+                    notice.text
+                  )}{' '}
+                  <small>{dayOf(notice.at)}</small>
+                </li>
+              ))}
+            </ul>
+            {unread > 0 ? (
+              <ReadNoticesForm workspaceSlug={workspaceSlug} />
+            ) : null}
+          </Section>
+        </RoomStatus>
 
         <section
           className="permission-register"

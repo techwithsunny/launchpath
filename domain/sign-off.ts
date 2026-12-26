@@ -96,8 +96,8 @@ export function currentSignOff(
   return { current: true, event, invalidatedBy: null, reason: null } as const;
 }
 
-export function requiredSignOffGate(
-  requirements: readonly RequiredSigner[],
+export function requiredSignOffGate<Signer extends RequiredSigner>(
+  requirements: readonly Signer[],
   events: readonly SignOffEvent[],
   changes: readonly MaterialScopeChange[],
 ) {

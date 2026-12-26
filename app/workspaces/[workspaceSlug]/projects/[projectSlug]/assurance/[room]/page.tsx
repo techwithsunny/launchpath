@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
-import { RoomStatus } from '@/components/assurance/action-form';
+import { RoomStatus } from '@/components/workflow-form';
 import { isRoom, rooms } from '@/components/assurance/rooms';
 import { GlobalHeader, SiteFooter } from '@/components/shell/global-header';
 

@@ -27,6 +27,7 @@ import {
   workspaceMemberships,
   workspaces,
 } from '../../db/schema';
+import { loadNotices } from '../../db/workspaces/notices';
 import {
   correlationId,
   entityId,
@@ -925,6 +926,19 @@ describe.sequential('private assurance', () => {
       complete: false,
       missing: [{ reason: 'material-scope-change' }],
     });
+    // Both facts reach the signer, and only the signer.
+    const notices = async (person: Person) =>
+      (
+        await loadNotices(db(), {
+          workspaceId: workspace,
+          userId: userId(person),
+        })
+      ).map(({ text }) => text);
+    expect(await notices('viewer')).toEqual([
+      expect.stringMatching(/signature is out of date/),
+      expect.stringMatching(/You are named to sign/),
+    ]);
+    expect(await notices('contributor')).toEqual([]);
     // They were still looking at version 1.
     await refused(
       /changed since you opened/,

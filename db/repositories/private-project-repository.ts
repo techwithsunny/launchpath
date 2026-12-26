@@ -23,6 +23,7 @@ import {
   scopeItems,
   stakeholders,
 } from '../schema';
+import { confirmActiveMember } from '../workspaces/active-member';
 
 function isUniqueViolation(error: unknown): boolean {
   if (typeof error !== 'object' || error === null) return false;
@@ -417,6 +418,11 @@ export class PostgresPrivateProjectRepository implements PrivateProjectRepositor
           );
         }
 
+        await confirmActiveMember(
+          transaction,
+          input.workspaceId,
+          input.actorUserId,
+        );
         await transaction.insert(auditEvents).values({
           id: input.auditEventId,
           workspaceId: input.workspaceId,

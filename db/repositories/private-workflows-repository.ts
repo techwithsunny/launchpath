@@ -16,7 +16,9 @@ import type {
   PrivateWorkflowsRepository,
   WorkflowMutationResult,
 } from '../../modules/projects/private-workflows-repository';
+import { loadAssuranceRecords } from '../assurance/records';
 import type { LaunchPathDatabase } from '../client';
+import { addNotices } from '../workspaces/notices';
 import {
   auditEvents,
   implementationProjects,
@@ -28,6 +30,7 @@ import {
   scopeItems,
   stakeholders,
 } from '../schema';
+import { confirmActiveMember } from '../workspaces/active-member';
 
 type Transaction = Parameters<
   Parameters<LaunchPathDatabase['transaction']>[0]
@@ -68,6 +71,7 @@ async function addAudit(
     version?: number;
   }>,
 ) {
+  await confirmActiveMember(transaction, input.workspaceId, input.actorUserId);
   await transaction.insert(auditEvents).values({
     id: input.auditEventId,
     workspaceId: input.workspaceId,
@@ -877,6 +881,17 @@ export class PostgresPrivateWorkflowsRepository implements PrivateWorkflowsRepos
       if (!ownership.ok || itemRows.length === 0) {
         return { ok: false, reason: 'validation-error' };
       }
+      // Every signature that counts now stops counting once this is published.
+      const records = await loadAssuranceRecords(transaction, input);
+      const active = new Set(
+        records?.members
+          .filter(({ status }) => status === 'active')
+          .map(({ userId }) => userId),
+      );
+      const signedBefore = (records?.signOffGate.signers ?? [])
+        .filter(({ current }) => current)
+        .map(({ requirement }) => requirement.userId)
+        .filter((userId) => active.has(userId));
       const [updated] = await transaction
         .update(scopeBaselines)
         .set({
@@ -905,6 +920,15 @@ export class PostgresPrivateWorkflowsRepository implements PrivateWorkflowsRepos
         status: 'published',
         version: updated.version,
       });
+      await addNotices(
+        transaction,
+        {
+          workspaceId: input.workspaceId,
+          projectId: input.projectId,
+          at: new Date(input.occurredAt),
+        },
+        { kind: 'signature-out-of-date', userIds: signedBefore },
+      );
       return { ok: true };
     });
   }
