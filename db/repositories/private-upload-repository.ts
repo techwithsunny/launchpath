@@ -32,6 +32,7 @@ import {
   dataUploads,
   implementationProjects,
 } from '../schema';
+import { confirmMember } from '../workspaces/active-member';
 
 type Transaction = Parameters<
   Parameters<LaunchPathDatabase['transaction']>[0]
@@ -275,6 +276,12 @@ export class PostgresPrivateUploadRepository implements PrivateUploadRepository 
           .returning();
         if (created === undefined)
           throw new Error('Upload reservation was not created.');
+        await confirmMember(
+          transaction,
+          input.workspaceId,
+          input.actorUserId,
+          'data-upload.reserved',
+        );
         await addAudit(transaction, {
           id: input.auditEventId,
           workspaceId: input.workspaceId,
@@ -384,6 +391,14 @@ export class PostgresPrivateUploadRepository implements PrivateUploadRepository 
 
   async finalize(input: Parameters<PrivateUploadRepository['finalize']>[0]) {
     return this.database.transaction(async (transaction) => {
+      // Before the file is locked, the order closing a workspace uses too.
+      if (input.actorKind === 'authenticated-member')
+        await confirmMember(
+          transaction,
+          input.workspaceId,
+          input.actorId,
+          'data-upload.validated',
+        );
       const [row] = await transaction
         .select()
         .from(dataUploads)
@@ -451,6 +466,15 @@ export class PostgresPrivateUploadRepository implements PrivateUploadRepository 
     input: Parameters<PrivateUploadRepository['beginCleanup']>[0],
   ) {
     return this.database.transaction(async (transaction) => {
+      // Checked here, because the file is gone by the time the rest is recorded,
+      // and a deletion that happened always has to be recorded.
+      if (input.requestedByUserId !== undefined)
+        await confirmMember(
+          transaction,
+          input.workspaceId,
+          input.requestedByUserId,
+          'data-upload.object-delete-requested',
+        );
       const [row] = await transaction
         .select()
         .from(dataUploads)

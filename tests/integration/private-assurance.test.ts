@@ -2,7 +2,7 @@ import {
   PostgreSqlContainer,
   type StartedPostgreSqlContainer,
 } from '@testcontainers/postgresql';
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -27,6 +27,7 @@ import {
   workspaceMemberships,
   workspaces,
 } from '../../db/schema';
+import { loadNotices } from '../../db/workspaces/notices';
 import {
   correlationId,
   entityId,
@@ -925,6 +926,20 @@ describe.sequential('private assurance', () => {
       complete: false,
       missing: [{ reason: 'material-scope-change' }],
     });
+    // Both facts reach the signer, and only the signer.
+    const notices = async (person: Person) =>
+      (
+        await loadNotices(
+          db(),
+          { workspaceId: workspace, userId: userId(person) },
+          clock(),
+        )
+      ).map(({ text }) => text);
+    expect(await notices('viewer')).toEqual([
+      expect.stringMatching(/signature is out of date/),
+      expect.stringMatching(/You are named to sign/),
+    ]);
+    expect(await notices('contributor')).toEqual([]);
     // They were still looking at version 1.
     await refused(
       /changed since you opened/,
@@ -1222,6 +1237,22 @@ describe.sequential('private assurance', () => {
     expect(Math.min(...times)).toBeGreaterThan(
       Date.parse('2026-10-01T00:00:00.000Z'),
     );
+  });
+
+  it('keeps a name on a signature and drops it everywhere else', async () => {
+    await must('lead', 'signer.add', {
+      role: 'Operations lead',
+      userId: userId('contributor'),
+      scope: ['testing'],
+    });
+    await db()
+      .update(users)
+      .set({ authSubject: null, displayName: 'Former member' })
+      .where(inArray(users.id, [userId('viewer'), userId('contributor')]));
+    const names = (await load()).signOffGate.signers.map(
+      ({ requirement }) => requirement.memberName,
+    );
+    expect(names).toEqual(['Fictional contributor', 'Former member']);
   });
 });
 

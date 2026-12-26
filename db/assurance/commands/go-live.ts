@@ -144,6 +144,11 @@ export const goLiveCommands = {
         entityType: 'sign-off-policy',
         entityId: requirementId,
         summary: { status: 'signer-added' },
+        notice: {
+          kind: 'signer-assigned',
+          detail: input.role,
+          to: [member.userId],
+        },
       };
     },
   ),
@@ -375,6 +380,7 @@ export const goLiveCommands = {
         entityType: 'go-live-record',
         entityId: recordId,
         summary: { decision, readiness: readiness.label },
+        notice: { kind: 'go-live-decided', detail: decision, to: 'members' },
       };
     },
   ),
@@ -521,6 +527,11 @@ export const goLiveCommands = {
         entityType: 'handover-version',
         entityId: handoverId,
         summary: { version: versionNumber },
+        notice: {
+          kind: 'handover-issued',
+          detail: String(versionNumber),
+          to: 'members',
+        },
       };
     },
   ),

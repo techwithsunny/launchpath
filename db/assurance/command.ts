@@ -15,6 +15,7 @@ import {
   type WorkspaceAction,
   type WorkspaceRole,
 } from '../../domain/workspace-permissions';
+import type { NoticeKind } from '../../domain/workspace-access';
 import type { LaunchPathDatabase } from '../client';
 import {
   auditEvents,
@@ -22,6 +23,7 @@ import {
   users,
   workspaceMemberships,
 } from '../schema';
+import { addNotices } from '../workspaces/notices';
 import { loadAssuranceRecords, type AssuranceRecords } from './records';
 
 export type Transaction = Parameters<
@@ -53,6 +55,12 @@ export type CommandOutcome = Readonly<{
   entityId: string;
   summary?: Readonly<Record<string, unknown>>;
   reason?: string;
+  /** Who to tell. 'members' means every other active member. */
+  notice?: Readonly<{
+    kind: NoticeKind;
+    detail?: string;
+    to: readonly string[] | 'members';
+  }>;
 }>;
 
 /** Thrown inside a command to undo everything and explain why. */
@@ -235,6 +243,22 @@ export async function runCommand(
         source: 'application',
         afterSummary: redactAuditSummary(outcome.summary) ?? null,
       });
+      if (outcome.notice) {
+        const { to, ...notice } = outcome.notice;
+        await addNotices(
+          tx,
+          { ...scope, at: now },
+          {
+            ...notice,
+            userIds: (to === 'members'
+              ? records.members
+                  .filter(({ status }) => status === 'active')
+                  .map(({ userId }) => userId)
+              : to
+            ).filter((userId) => userId !== scope.actorUserId),
+          },
+        );
+      }
       return { ok: true, message: outcome.message };
     });
   } catch (error) {

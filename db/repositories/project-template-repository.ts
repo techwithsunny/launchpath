@@ -23,6 +23,7 @@ import {
   projectTemplateVersions,
   workspaceAccessEvents,
 } from '../schema';
+import { confirmMember } from '../workspaces/active-member';
 
 type TemplateRow = typeof projectTemplates.$inferSelect;
 type TemplateVersionRow = typeof projectTemplateVersions.$inferSelect;
@@ -73,6 +74,12 @@ async function addEvent(
     after: Readonly<Record<string, string | number | null>>;
   }>,
 ) {
+  await confirmMember(
+    transaction,
+    input.workspaceId,
+    input.actorUserId,
+    input.action,
+  );
   await transaction.insert(workspaceAccessEvents).values({
     id: input.id,
     workspaceId: input.workspaceId,

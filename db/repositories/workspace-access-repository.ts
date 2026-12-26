@@ -1,4 +1,4 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 
 import { entityId, type PrincipalId } from '../../domain/contracts';
 import { deterministicId } from '../../domain/determinism';
@@ -11,6 +11,7 @@ import type {
 } from '../../modules/workspaces/repository';
 import type { LaunchPathDatabase } from '../client';
 import {
+  authUsers,
   users,
   workspaceAccessEvents,
   workspaceMemberships,
@@ -62,7 +63,8 @@ export class PostgresWorkspaceAccessRepository implements WorkspaceAccessReposit
       .onConflictDoUpdate({
         target: users.authSubject,
         set: {
-          displayName: input.displayName,
+          // A session can hold an old name for a few minutes, so read the account.
+          displayName: sql`coalesce((select ${authUsers.name} from ${authUsers} where ${authUsers.id} = ${input.authSubject}), ${input.displayName})`,
           updatedAt: new Date(input.occurredAt),
         },
       })
@@ -90,7 +92,12 @@ export class PostgresWorkspaceAccessRepository implements WorkspaceAccessReposit
         workspaces,
         eq(workspaces.id, workspaceMemberships.workspaceId),
       )
-      .where(eq(workspaceMemberships.userId, userId))
+      .where(
+        and(
+          eq(workspaceMemberships.userId, userId),
+          isNull(workspaces.closedAt),
+        ),
+      )
       .orderBy(asc(workspaces.name));
 
     return rows.map((row) => ({
@@ -117,7 +124,11 @@ export class PostgresWorkspaceAccessRepository implements WorkspaceAccessReposit
         eq(workspaces.id, workspaceMemberships.workspaceId),
       )
       .where(
-        and(eq(workspaceMemberships.userId, userId), eq(workspaces.slug, slug)),
+        and(
+          eq(workspaceMemberships.userId, userId),
+          eq(workspaces.slug, slug),
+          isNull(workspaces.closedAt),
+        ),
       )
       .limit(1);
 
@@ -131,6 +142,16 @@ export class PostgresWorkspaceAccessRepository implements WorkspaceAccessReposit
   ): Promise<CreateWorkspaceResult> {
     try {
       return await this.database.transaction(async (transaction) => {
+        // A deleted account can still hold a session for a few minutes.
+        const [owner] = await transaction
+          .select({ id: users.id })
+          .from(users)
+          .where(
+            and(eq(users.id, input.ownerUserId), isNotNull(users.authSubject)),
+          )
+          .for('share');
+        if (owner === undefined)
+          throw new Error('The account no longer exists.');
         const [workspace] = await transaction
           .insert(workspaces)
           .values({

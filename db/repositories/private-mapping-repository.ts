@@ -37,6 +37,7 @@ import {
   targetFields,
   targetObjects,
 } from '../schema';
+import { confirmMember } from '../workspaces/active-member';
 
 type Transaction = Parameters<
   Parameters<LaunchPathDatabase['transaction']>[0]
@@ -170,6 +171,12 @@ async function addAudit(
     versionNumber: number;
   }>,
 ) {
+  await confirmMember(
+    transaction,
+    input.workspaceId,
+    input.actorUserId,
+    input.action,
+  );
   await transaction.insert(auditEvents).values({
     id: input.auditEventId,
     workspaceId: input.workspaceId,

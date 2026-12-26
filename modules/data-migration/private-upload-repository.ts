@@ -154,6 +154,8 @@ export interface PrivateUploadRepository {
       expectedVersion?: number;
       occurredAt: IsoTimestamp;
       outcome: PrivateUploadCleanupOutcome;
+      /** The member who asked for this deletion. Clean-up after a failure has none. */
+      requestedByUserId?: string;
       checksum?: string;
     }>,
   ): Promise<
