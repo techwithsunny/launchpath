@@ -1,6 +1,7 @@
 'use client';
 
 import { createAuthClient } from 'better-auth/react';
+import { useRouter } from 'next/navigation';
 
 import { Field, Section } from '@/components/assurance/parts';
 import { WorkflowForm, type FormState } from '@/components/workflow-form';
@@ -14,8 +15,10 @@ async function attempt(
   call: Promise<Readonly<{ error: unknown }>>,
   success: string,
   failure: string,
+  refresh: () => void,
 ): Promise<FormState> {
   const { error } = await call.catch(() => ({ error: true }));
+  if (!error) refresh();
   return error
     ? { status: 'error', message: failure }
     : { status: 'success', message: success };
@@ -51,6 +54,7 @@ export function AccountForms({
   name,
   otherSessions,
 }: Readonly<{ name: string; otherSessions: number }>) {
+  const { refresh } = useRouter();
   return (
     <>
       <Section
@@ -69,6 +73,7 @@ export function AccountForms({
               authClient.updateUser({ name: next }),
               'Your name is changed.',
               'Your name could not be changed just now.',
+              refresh,
             );
           }}
           submit="Change name"
@@ -90,6 +95,7 @@ export function AccountForms({
               }),
               'Your password is changed.',
               'That did not work. Check your current password, and use at least 12 characters for the new one.',
+              refresh,
             )
           }
           submit="Change password"
@@ -122,6 +128,7 @@ export function AccountForms({
                 authClient.revokeOtherSessions(),
                 'Every other device is signed out.',
                 'The other devices could not be signed out just now.',
+                refresh,
               )
             }
             submit="Sign out everywhere else"

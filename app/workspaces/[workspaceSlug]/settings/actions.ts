@@ -9,7 +9,7 @@ import { readFields } from '@/app/form-fields';
 import { openAuthorizedWorkspace } from '@/adapters/workspaces/authorized-runtime';
 import type { FormState } from '@/components/workflow-form';
 import { runAccessCommand } from '@/db/workspaces/access';
-import { markNoticesRead } from '@/db/workspaces/notices';
+import { markNoticesRead, NOTICE_LIMIT } from '@/db/workspaces/notices';
 import { writeOperationalLog } from '@/modules/observability/logger';
 
 export type SettingsState = FormState & Readonly<{ token?: string }>;
@@ -80,10 +80,13 @@ export async function readNoticesAction(
     await markNoticesRead(
       runtime.database,
       { workspaceId: runtime.workspace.id, userId: runtime.user.id },
+      String(formData.get('shown') ?? '')
+        .split(' ')
+        .slice(0, NOTICE_LIMIT),
       new Date(),
     );
     revalidatePath('/workspaces/[workspaceSlug]', 'page');
-    return { status: 'success', message: 'All notices are marked as read.' };
+    return { status: 'success', message: 'Marked as read.' };
   } catch {
     return failed('workspace.notices.failed');
   } finally {

@@ -48,7 +48,9 @@ export function SettingsForm({
   return (
     <WorkflowForm
       {...form}
-      after={({ token }) => (token ? <InvitationLink token={token} /> : null)}
+      after={({ token }) =>
+        token ? <InvitationLink key={token} token={token} /> : null
+      }
       hidden={{ ...hidden, workspaceSlug, intent }}
       send={settingsAction}
     />
@@ -57,12 +59,13 @@ export function SettingsForm({
 
 export function ReadNoticesForm({
   workspaceSlug,
-}: Readonly<{ workspaceSlug: string }>) {
+  shown,
+}: Readonly<{ workspaceSlug: string; shown: readonly string[] }>) {
   return (
     <WorkflowForm
-      hidden={{ workspaceSlug }}
+      hidden={{ workspaceSlug, shown: shown.join(' ') }}
       send={readNoticesAction}
-      submit="Mark all as read"
+      submit="Mark these as read"
     />
   );
 }

@@ -140,7 +140,12 @@ export default async function WorkspacePage({ params }: WorkspacePageProps) {
               ))}
             </ul>
             {unread > 0 ? (
-              <ReadNoticesForm workspaceSlug={workspaceSlug} />
+              <ReadNoticesForm
+                shown={notices
+                  .filter((notice) => notice.unread)
+                  .map(({ id }) => id)}
+                workspaceSlug={workspaceSlug}
+              />
             ) : null}
           </Section>
         </RoomStatus>

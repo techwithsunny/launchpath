@@ -558,13 +558,21 @@ export async function loadAssuranceRecords(
             )
         ).map((row) => row.id),
   );
-  // A deleted account keeps its name only where it signed something.
-  const signers = assigned.map((signer) =>
-    deleted.has(signer.userId) &&
-    !signOffRows.some((row) => row.requirementId === signer.id)
-      ? { ...signer, memberName: 'Former member' }
-      : signer,
-  );
+  // A signature carries the name it was signed with. Without one, a deleted
+  // account has no name left to show.
+  const signers = assigned.map((signer) => {
+    const signature = signOffRows
+      .filter(
+        (row) => row.requirementId === signer.id && row.outcome === 'signed',
+      )
+      .at(-1);
+    return {
+      ...signer,
+      memberName:
+        signature?.signerName ??
+        (deleted.has(signer.userId) ? 'Former member' : signer.memberName),
+    };
+  });
   const allScopes = [...new Set(signers.flatMap(({ scope: names }) => names))];
   // Every newer published baseline is treated as a material change.
   const scopeChanges: readonly MaterialScopeChange[] = publishedBaselines.map(

@@ -1,4 +1,4 @@
-import { and, eq, gt, lte } from 'drizzle-orm';
+import { and, eq, gt, lte, sql } from 'drizzle-orm';
 
 import type {
   SandboxRateLimiter,
@@ -107,44 +107,29 @@ export class PostgresDemoSandboxRepository implements SandboxRepository {
 export class PostgresDemoSandboxRateLimiter implements SandboxRateLimiter {
   constructor(private readonly database: LaunchPathDatabase) {}
 
+  /** One statement, so tries made at the same moment are all counted. */
   async consume(input: Parameters<SandboxRateLimiter['consume']>[0]) {
-    return this.database.transaction(async (transaction) => {
-      const [row] = await transaction
-        .select()
-        .from(demoSandboxRateLimits)
-        .where(eq(demoSandboxRateLimits.keyDigest, input.keyDigest))
-        .for('update')
-        .limit(1);
-      const windowMilliseconds = input.windowMinutes * 60 * 1000;
-      if (
-        row === undefined ||
-        row.windowStartedAt.getTime() + windowMilliseconds <=
-          input.now.getTime()
-      ) {
-        await transaction
-          .insert(demoSandboxRateLimits)
-          .values({
-            keyDigest: input.keyDigest,
-            windowStartedAt: input.now,
-            attempts: 1,
-            updatedAt: input.now,
-          })
-          .onConflictDoUpdate({
-            target: demoSandboxRateLimits.keyDigest,
-            set: {
-              windowStartedAt: input.now,
-              attempts: 1,
-              updatedAt: input.now,
-            },
-          });
-        return true;
-      }
-      if (row.attempts >= input.limit) return false;
-      await transaction
-        .update(demoSandboxRateLimits)
-        .set({ attempts: row.attempts + 1, updatedAt: input.now })
-        .where(eq(demoSandboxRateLimits.keyDigest, input.keyDigest));
-      return true;
-    });
+    const oldest = new Date(
+      input.now.getTime() - input.windowMinutes * 60 * 1000,
+    );
+    const expired = lte(demoSandboxRateLimits.windowStartedAt, oldest);
+    const [row] = await this.database
+      .insert(demoSandboxRateLimits)
+      .values({
+        keyDigest: input.keyDigest,
+        windowStartedAt: input.now,
+        attempts: 1,
+        updatedAt: input.now,
+      })
+      .onConflictDoUpdate({
+        target: demoSandboxRateLimits.keyDigest,
+        set: {
+          windowStartedAt: sql`case when ${expired} then excluded.window_started_at else ${demoSandboxRateLimits.windowStartedAt} end`,
+          attempts: sql`case when ${expired} then 1 else least(${demoSandboxRateLimits.attempts}, ${input.limit}) + 1 end`,
+          updatedAt: input.now,
+        },
+      })
+      .returning({ attempts: demoSandboxRateLimits.attempts });
+    return row!.attempts <= input.limit;
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { permissionForChange } from '../../db/workspaces/active-member';
 import {
   describeNotice,
   hasOtherOwner,
@@ -46,5 +47,26 @@ describe('workspace access rules', () => {
     expect(describeNotice({ kind, detail, projectName: 'Alpha' }).text).toMatch(
       text,
     );
+  });
+});
+
+describe('permission needed for each recorded change', () => {
+  it.each([
+    ['project.created.from-template', 'project:create'],
+    ['scope.baseline.published', 'scope:publish'],
+    ['scope.item.saved', 'scope:edit'],
+    ['mapping-set.published', 'data:publish'],
+    ['mapping-set.rule.saved', 'data:edit'],
+    ['migration-preview.approved', 'data:publish'],
+    ['interim-export.revoked', 'data:delete'],
+    ['interim-export.reserved', 'data:edit'],
+    ['template.retired', 'template:publish'],
+    ['template.draft.updated', 'template:edit'],
+  ])('%s needs %s', (change, permission) => {
+    expect(permissionForChange(change)).toBe(permission);
+  });
+
+  it('refuses a change nobody has thought about', () => {
+    expect(() => permissionForChange('billing.updated')).toThrow();
   });
 });

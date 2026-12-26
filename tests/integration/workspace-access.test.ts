@@ -7,6 +7,7 @@ import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createDatabaseClient, type DatabaseClient } from '../../db/client';
+import { PostgresDemoSandboxRateLimiter } from '../../db/repositories/demo-sandbox-repository';
 import { PostgresWorkspaceAccessRepository } from '../../db/repositories/workspace-access-repository';
 import {
   authUsers,
@@ -24,7 +25,7 @@ import {
   readInvitation,
   runAccessCommand,
 } from '../../db/workspaces/access';
-import { confirmActiveMember } from '../../db/workspaces/active-member';
+import { confirmMember } from '../../db/workspaces/active-member';
 import {
   addNotices,
   deleteOldNotices,
@@ -332,18 +333,26 @@ describe.sequential('workspace access', () => {
       ...(await about('viewer')),
       role: 'contributor',
     });
-    expect(await loadNotices(db(), reader('viewer'))).toMatchObject([
+    expect(await loadNotices(db(), reader('viewer'), now)).toMatchObject([
       { text: 'Your role is now contributor.', unread: true, path: null },
     ]);
-    expect(await loadNotices(db(), reader('owner'))).toEqual([]);
+    expect(await loadNotices(db(), reader('owner'), now)).toEqual([]);
 
-    await markNoticesRead(db(), reader('owner'), now);
-    expect((await loadNotices(db(), reader('viewer')))[0]!.unread).toBe(true);
-    await markNoticesRead(db(), reader('viewer'), now);
-    expect((await loadNotices(db(), reader('viewer')))[0]!.unread).toBe(false);
+    const shown = (await loadNotices(db(), reader('viewer'), now)).map(
+      ({ id }) => id,
+    );
+    await markNoticesRead(db(), reader('owner'), shown, now);
+    await markNoticesRead(db(), reader('viewer'), [], now);
+    expect((await loadNotices(db(), reader('viewer'), now))[0]!.unread).toBe(
+      true,
+    );
+    await markNoticesRead(db(), reader('viewer'), shown, now);
+    expect((await loadNotices(db(), reader('viewer'), now))[0]!.unread).toBe(
+      false,
+    );
 
     await run('owner', 'member.suspend', await about('viewer'));
-    expect(await loadNotices(db(), reader('viewer'))).toEqual([]);
+    expect(await loadNotices(db(), reader('viewer'), now)).toEqual([]);
     await run('owner', 'member.remove', await about('viewer'));
     const left = await db()
       .select()
@@ -502,20 +511,36 @@ describe.sequential('workspace access', () => {
     });
   });
 
-  it('stops a write by someone who was suspended or never joined', async () => {
+  it('stops a write by someone who lost the permission for it', async () => {
     const target = await about('viewer');
-    const write = () =>
+    const write = (name: string, change: string) =>
       db().transaction((tx) =>
-        confirmActiveMember(tx, workspace, person('viewer')),
+        confirmMember(tx, workspace, person(name), change),
       );
-    await expect(write()).resolves.toBeUndefined();
-    await expect(
-      db().transaction((tx) =>
-        confirmActiveMember(tx, workspace, person('guest')),
-      ),
-    ).rejects.toThrow(/lost access/);
-    await run('owner', 'member.suspend', target);
-    await expect(write()).rejects.toThrow(/lost access/);
+    const lost = /lost access/;
+    await expect(write('guest', 'scope.item.saved')).rejects.toThrow(lost);
+    await run('owner', 'member.role', { ...target, role: 'contributor' });
+    await expect(write('viewer', 'scope.item.saved')).resolves.toBeUndefined();
+    // Editing and publishing are different permissions.
+    await expect(write('viewer', 'scope.baseline.published')).rejects.toThrow(
+      lost,
+    );
+    await run('owner', 'member.suspend', await about('viewer'));
+    await expect(write('viewer', 'scope.item.saved')).rejects.toThrow(lost);
+  });
+
+  it('counts tries made at the same moment', async () => {
+    const consume = (at = now) =>
+      new PostgresDemoSandboxRateLimiter(db()).consume({
+        keyDigest: String(round).padStart(64, '0'),
+        now: at,
+        limit: 5,
+        windowMinutes: 10,
+      });
+    const first = await Promise.all(Array.from({ length: 8 }, () => consume()));
+    expect(first.filter(Boolean)).toHaveLength(5);
+    expect(await consume()).toBe(false);
+    expect(await consume(new Date(now.getTime() + 10 * 60_000))).toBe(true);
   });
 
   it('does not let the access log be rewritten', async () => {

@@ -30,7 +30,7 @@ import {
   scopeItems,
   stakeholders,
 } from '../schema';
-import { confirmActiveMember } from '../workspaces/active-member';
+import { confirmMember } from '../workspaces/active-member';
 
 type Transaction = Parameters<
   Parameters<LaunchPathDatabase['transaction']>[0]
@@ -71,7 +71,12 @@ async function addAudit(
     version?: number;
   }>,
 ) {
-  await confirmActiveMember(transaction, input.workspaceId, input.actorUserId);
+  await confirmMember(
+    transaction,
+    input.workspaceId,
+    input.actorUserId,
+    input.action,
+  );
   await transaction.insert(auditEvents).values({
     id: input.auditEventId,
     workspaceId: input.workspaceId,
@@ -881,6 +886,18 @@ export class PostgresPrivateWorkflowsRepository implements PrivateWorkflowsRepos
       if (!ownership.ok || itemRows.length === 0) {
         return { ok: false, reason: 'validation-error' };
       }
+      // Signing takes this lock too, so no signature lands between the read and
+      // the publication.
+      await transaction
+        .select({ id: implementationProjects.id })
+        .from(implementationProjects)
+        .where(
+          and(
+            eq(implementationProjects.workspaceId, input.workspaceId),
+            eq(implementationProjects.id, input.projectId),
+          ),
+        )
+        .for('update');
       // Every signature that counts now stops counting once this is published.
       const records = await loadAssuranceRecords(transaction, input);
       const active = new Set(

@@ -341,6 +341,9 @@ export class PrivateUploadService {
         : { expectedVersion: options.expectedVersion }),
       occurredAt,
       outcome,
+      ...(outcome === 'user-deleted' && actor.kind === 'authenticated-member'
+        ? { requestedByUserId: actor.id }
+        : {}),
       ...(options.objectChecksum === undefined
         ? {}
         : { checksum: options.objectChecksum }),

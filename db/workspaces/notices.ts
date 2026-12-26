@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, isNull, lt } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, isNull, lt } from 'drizzle-orm';
 
 import {
   describeNotice,
@@ -108,9 +108,11 @@ export async function loadNotices(
   });
 }
 
+/** Only the notices the person had in front of them, not newer or older ones. */
 export async function markNoticesRead(
   database: LaunchPathDatabase,
   reader: Readonly<{ workspaceId: string; userId: string }>,
+  shown: readonly string[],
   now: Date,
 ): Promise<void> {
   await database
@@ -120,6 +122,7 @@ export async function markNoticesRead(
       and(
         eq(notifications.workspaceId, reader.workspaceId),
         eq(notifications.userId, reader.userId),
+        inArray(notifications.id, [...shown]),
         isNull(notifications.readAt),
       ),
     );

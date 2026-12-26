@@ -10,6 +10,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notLike,
 } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -666,7 +667,13 @@ export async function loadWorkspaceSettings(
           subjects,
           eq(subjects.id, workspaceAccessEvents.subjectUserId),
         )
-        .where(eq(workspaceAccessEvents.workspaceId, workspaceId))
+        .where(
+          and(
+            eq(workspaceAccessEvents.workspaceId, workspaceId),
+            // Template edits share this table and would push access changes out.
+            notLike(workspaceAccessEvents.action, 'template.%'),
+          ),
+        )
         .orderBy(
           desc(workspaceAccessEvents.occurredAt),
           desc(workspaceAccessEvents.id),
