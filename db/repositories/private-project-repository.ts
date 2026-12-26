@@ -96,10 +96,7 @@ async function toSummary(
   database: LaunchPathDatabase,
   row: ProjectAggregate,
 ): Promise<PrivateProjectSummary> {
-  if (
-    row.slug === null ||
-    (row.phase !== 'draft' && row.phase !== 'discovery')
-  ) {
+  if (row.slug === null) {
     throw new TypeError(
       'Private project summary requires a private project row.',
     );

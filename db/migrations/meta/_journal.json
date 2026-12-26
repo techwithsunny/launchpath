@@ -239,6 +239,20 @@
       "when": 1798185727645,
       "tag": "0033_auth_account_provider_unique",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798217255323,
+      "tag": "0034_private_assurance",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1798253321504,
+      "tag": "0035_uat_result_lineage",
+      "breakpoints": true
     }
   ]
 }

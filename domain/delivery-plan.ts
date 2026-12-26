@@ -36,9 +36,9 @@ export type PlanRisk = Readonly<{
   reviewDate: string | null;
 }>;
 
-export function validateTaskDependencies(
-  tasks: readonly PlanTask[],
-): DomainResult<readonly PlanTask[]> {
+export function validateTaskDependencies<
+  Task extends Pick<PlanTask, 'id' | 'dependencyIds'>,
+>(tasks: readonly Task[]): DomainResult<readonly Task[]> {
   const taskIds = new Set(tasks.map(({ id }) => id));
   if (
     tasks.some(({ dependencyIds }) =>

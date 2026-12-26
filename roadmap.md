@@ -1097,16 +1097,215 @@ specification section 9.9 remains planned for M11.
 
 ## 15. M11 — Editable assurance and go-live workflows
 
-Planned packets: UAT authoring and runs; defect/retest workflow; configurable
-sign-off; risks/tasks/milestones; deterministic readiness recalculation;
-training/adoption; versioned handover export.
+### Objective
+
+Let a private-workspace team take a project from confirmed requirements to a
+recorded go-live decision: decisions, UAT, defects, plan, training, sign-off,
+readiness, and a handover that never changes after it is issued.
+
+### Rules shared by every M11 packet
+
+- Three permissions: `assurance:view` (all roles), `assurance:edit` (owner,
+  implementation lead, contributor) and `assurance:approve` (owner,
+  implementation lead).
+- Every mutation re-checks session, membership, role, and workspace. Inside the
+  transaction it locks the membership first and the project second, compares the
+  record version where the record is editable, and writes one redacted audit
+  event. A member suspended a moment earlier cannot finish a write.
+- Canonical public projects cannot be reached by any M11 write.
+- The rules in `domain/` decide. No page, action, or model decides an outcome.
+
+### WP-11.1 — Decision register and UAT authoring and runs
+
+**Build**
+
+- Configuration decisions with options, a selected option, rationale, owner, due
+  date, and requirement links; approval or rejection with a statement; an
+  approved decision is replaced, never edited.
+- UAT cases with objective, preconditions, test data, steps, expected result,
+  priority, owner, evidence requirement, and requirement links or an approved
+  exception.
+- Results as append-only events: passed, failed, blocked, or skipped with a
+  reason. Each new result names the one before it.
+
+**Acceptance criteria**
+
+- Every approval and rejection is its own append-only approval event naming the
+  member who made it. A request for information is recorded in the audit history.
+- A case with a recorded result cannot be edited; it is retired and replaced.
+- A failed case becomes passed only through a new result. Each result has at most
+  one successor, so the history cannot fork, and a case with none is "not run".
+- Requirements without an active case are listed by name.
+
+### WP-11.2 — Defects and retests
+
+**Build**
+
+- Defects with severity, environment, expected and actual behaviour,
+  reproducibility, owner, target fix, and an optional link to the failed result.
+- Fix, retest, close, reopen, and known-issue exception.
+
+**Acceptance criteria**
+
+- Closing needs resolution text and a retest that passed after the latest fix, or
+  an exception approved by an owner or implementation lead.
+- Reopening a defect starts a new fix cycle. Retests and exceptions from an
+  earlier cycle no longer count.
+- An S1 defect cannot be waived as a known issue.
+
+### WP-11.3 — Milestones, tasks, and risks
+
+**Build**
+
+- Editable milestones and tasks with dependencies, and risks with trigger,
+  mitigation, contingency, owner, and review date.
+
+**Acceptance criteria**
+
+- A circular or cross-project dependency is refused.
+- Milestone status is derived from evidence, not typed in.
+- Risk exposure is shown, and unresolved blockers stay on the project page until
+  they are resolved.
+
+### WP-11.4 — Training and adoption
+
+**Build**
+
+- Training assets linked to requirements, cohorts, sessions with attendance, and
+  adoption metrics with measurements.
+
+**Acceptance criteria**
+
+- Completed cannot exceed attended, and attended cannot exceed invited.
+- Training completion and product adoption stay separate figures. The readiness
+  check for training passes at 80% completion, compared without rounding.
+- Metrics are defined before go-live. Once the project is live, definitions are
+  locked and only measurements can be added.
+
+### WP-11.5 — Sign-off, readiness, and the go-live decision
+
+**Build**
+
+- Versioned sign-off policy that names each required signer, the workspace member
+  who holds that role, and what they sign for.
+- Readiness worked out from the project's own records, stored as an immutable
+  calculation, with a visible notice once the records have moved on.
+- Attestations for the three checks that have no record behind them, and
+  not-applicable exclusions with a reason. Both are audited and can be withdrawn.
+- A go-live decision tied to one current calculation, and phase changes that
+  follow the transition rules.
+
+**Acceptance criteria**
+
+- Only the named member can sign, and each signature stores who that was. An
+  empty policy never counts as signed. Private projects treat every newer
+  published scope baseline as material, so it makes earlier signatures out of
+  date, as does naming a different signer.
+- Gates are worked out from records, never passed in. The calculation, the
+  approval, and the move to live each work out the evidence again inside their
+  own transaction and refuse if it differs from the stored calculation.
+- A check that has records behind it cannot be excluded, and no exclusion can
+  switch off a hard gate that has evidence against it.
+- Approval is refused when readiness is out of date, not ready, or at risk.
+  "Ready with conditions" needs written conditions. A deferred or older decision
+  cannot move the project to live.
+- A date passing never moves the phase.
+
+**Known limit**
+
+- Readiness policy v1 scores a part at zero when every one of its checks is ruled
+  out, and the page says so. Changing that needs a new policy version, because
+  stored calculations have to stay reproducible.
+
+### WP-11.6 — Versioned handover
+
+**Build**
+
+- Numbered handover versions holding scope, decisions, mapping summary,
+  integration state, UAT, defects, readiness, risks, training, adoption, and
+  sign-off, with a printable page and a CSV download.
+
+**Acceptance criteria**
+
+- An issued version never changes, and its SHA-256 digest proves it.
+- Issuing, reading, and downloading a version each check the current membership.
+  Responses are not cached, and the number and size of versions are limited.
+- Output carries the generated time, project, version, fictional-data notice, and
+  limitations, exposes no internal identifier, and neutralises formula prefixes.
+
+### M11 exit gate
+
+- One integration test takes a private project from requirements to a live phase
+  and an issued handover.
+- Cross-workspace and insufficient-role writes fail in domain, repository, and
+  action tests.
 
 ## 16. M12 — Product operations and v1 release
 
-Planned packets: membership invitations and lifecycle; in-product
-notifications; durable privacy-safe telemetry and error reporting; account and
-workspace administration; authenticated threat-model, accessibility,
-performance, backup/restore, incident, deployment, and release gates.
+### WP-12.1 — Invitations and membership lifecycle
+
+**Build**
+
+- Single-use invitation links that expire after seven days. The link is shown
+  once, only its hash is stored, and LaunchPath sends no email.
+- Role change, suspend, reactivate, and remove, with an append-only access log.
+
+**Acceptance criteria**
+
+- A used, expired, revoked, or altered link gives nothing away and grants nothing.
+  Two people opening one link at once cannot both join.
+- A link cannot change the role of a current member or bring back a suspended one.
+- A workspace always keeps one active owner, including under concurrent changes.
+
+### WP-12.2 — In-product notifications
+
+**Build**
+
+- Notices written in the same transaction as the event: assigned as signer,
+  signature out of date, go-live decided, handover issued, and access changed.
+
+**Acceptance criteria**
+
+- A member sees only their own notices, only while their membership is active.
+
+### WP-12.3 — Durable, privacy-safe telemetry and error reports
+
+**Build**
+
+- Server errors and slow operations stored with route pattern, error class,
+  digest, outcome, and duration, and removed after 30 days.
+
+**Acceptance criteria**
+
+- No message text, stack, query, user, address, or record content is stored.
+- A telemetry failure never breaks a request.
+
+### WP-12.4 — Account and workspace administration
+
+**Build**
+
+- Account page: name, password, other sessions, and account deletion.
+- Workspace settings: rename, members, access log, health figures, and closure.
+
+**Acceptance criteria**
+
+- Deleting an account removes its sign-in data and keeps project history under a
+  neutral name. A sole owner has to hand over or delete the workspace first.
+- Closing a workspace needs its name typed in full. It ends everyone's access at
+  once, revokes open invitations, and marks uploaded files for removal. The audit
+  history is append-only, so the records are kept, and the page says so.
+
+### WP-12.5 — v1 release gates
+
+**Build**
+
+- Threat model, accessibility, performance, backup and restore, incident,
+  deployment, and release documents brought up to date with M11 and M12.
+
+**Acceptance criteria**
+
+- The full verification suite passes, and backup and restore are rehearsed.
+- The hosted release is labelled only with what is switched on there.
 
 ## 17. Verification command baseline
 

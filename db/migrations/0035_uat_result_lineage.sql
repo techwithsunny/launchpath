@@ -1,0 +1,2 @@
+ALTER TABLE "uat_result_events" ADD CONSTRAINT "uat_results_scoped_case_id_unique" UNIQUE("workspace_id","project_id","case_id","id");--> statement-breakpoint
+ALTER TABLE "uat_result_events" ADD CONSTRAINT "uat_results_same_case_prior_fk" FOREIGN KEY ("workspace_id","project_id","case_id","prior_result_id") REFERENCES "public"."uat_result_events"("workspace_id","project_id","case_id","id") ON DELETE restrict ON UPDATE no action;

@@ -1,3 +1,4 @@
+import type { ProjectPhase } from '../../domain/states';
 import type {
   CorrelationId,
   EntityId,
@@ -21,7 +22,7 @@ export type PrivateProjectSummary = Readonly<{
   name: string;
   customerName: string;
   objective: string;
-  phase: 'draft' | 'discovery';
+  phase: ProjectPhase;
   targetGoLiveDate: string | null;
   version: number;
   templateName: string;

@@ -22,7 +22,17 @@ export const publicAuditSummaryFields = [
 
 const allowedFields = new Set<string>(publicAuditSummaryFields);
 const sensitiveValue =
-  /(?:bearer\s+|password\s*[:=]|token\s*[:=]|secret\s*[:=]|api[_-]?key\s*[:=]|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i;
+  /(?:bearer\s+[\w.~+/-]{8}|(?:password|passwd|token|secret|api[ _-]?key|access[ _-]?key|private[ _-]?key)["']?\s*[:=]|-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk-|sk_|gh[opsu]_|github_pat_|xox[abprs]-|AKIA)[\w-]{8})/i;
+
+/** True when any text in a form looks like a credential. */
+export function containsCredential(value: unknown): boolean {
+  if (typeof value === 'string') return sensitiveValue.test(value);
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Object.values(value).some(containsCredential)
+  );
+}
 
 function isSafePublicString(value: string): boolean {
   return value.length <= 240 && !sensitiveValue.test(value);

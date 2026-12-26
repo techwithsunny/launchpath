@@ -20,6 +20,7 @@ import {
 
 import type { RedactedAuditSummary } from '../domain/contracts';
 import type { SandboxSnapshot } from '../domain/demo-sandbox';
+import type { HandoverExportRow } from '../domain/go-live-handover';
 import type { PrivateIntegrationPlanFields } from '../domain/integration-readiness';
 import type { ProjectTemplateContent } from '../domain/project-template';
 
@@ -1485,7 +1486,10 @@ export const approvalEvents = pgTable(
     projectId: identifier('project_id').notNull(),
     subjectType: varchar('subject_type', { length: 80 }).notNull(),
     subjectId: identifier('subject_id').notNull(),
-    actorStakeholderId: identifier('actor_stakeholder_id').notNull(),
+    actorStakeholderId: identifier('actor_stakeholder_id'),
+    actorUserId: identifier('actor_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     outcome: approvalOutcome('outcome').notNull(),
     statement: text('statement').notNull(),
     occurredAt: occurredAt('occurred_at').notNull(),
@@ -1515,6 +1519,10 @@ export const approvalEvents = pgTable(
       table.subjectType,
       table.subjectId,
       table.occurredAt,
+    ),
+    check(
+      'approval_events_actor_named',
+      sql`num_nonnulls(${table.actorStakeholderId}, ${table.actorUserId}) = 1`,
     ),
     check(
       'approval_events_statement_not_empty',
@@ -2958,7 +2966,13 @@ export const uatCases = pgTable(
     expected: text('expected').notNull(),
     coverageException: jsonb('coverage_exception'),
     sortOrder: integer('sort_order').notNull(),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    objective: text('objective'),
+    preconditions: text('preconditions'),
+    priority: requirementPriority('priority').notNull().default('medium'),
+    evidenceRequirement: text('evidence_requirement'),
+    replacesCaseId: identifier('replaces_case_id'),
+    retiredAt: occurredAt('retired_at'),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
@@ -2977,6 +2991,7 @@ export const uatCases = pgTable(
     ),
     unique('uat_cases_suite_order_unique').on(table.suiteId, table.sortOrder),
     check('uat_cases_sort_positive', sql`${table.sortOrder} > 0`),
+    check('uat_cases_version_positive', sql`${table.version} > 0`),
   ],
 );
 
@@ -3049,6 +3064,10 @@ export const uatResultEvents = pgTable(
     caseId: identifier('case_id').notNull(),
     outcome: varchar('outcome', { length: 20 }).notNull(),
     priorResultId: identifier('prior_result_id'),
+    note: text('note'),
+    actorUserId: identifier('actor_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     recordedAt: occurredAt('recorded_at').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -3068,10 +3087,39 @@ export const uatResultEvents = pgTable(
       table.projectId,
       table.id,
     ),
+    unique('uat_results_scoped_case_id_unique').on(
+      table.workspaceId,
+      table.projectId,
+      table.caseId,
+      table.id,
+    ),
+    foreignKey({
+      name: 'uat_results_same_case_prior_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.caseId,
+        table.priorResultId,
+      ],
+      foreignColumns: [
+        table.workspaceId,
+        table.projectId,
+        table.caseId,
+        table.id,
+      ],
+    }).onDelete('restrict'),
     check(
       'uat_results_outcome_supported',
-      sql`${table.outcome} IN ('passed','failed','blocked')`,
+      sql`${table.outcome} IN ('passed','failed','blocked','skipped')`,
     ),
+    check(
+      'uat_results_skip_has_reason',
+      sql`${table.outcome} <> 'skipped' OR length(trim(coalesce(${table.note}, ''))) > 0`,
+    ),
+    uniqueIndex('uat_results_one_successor').on(table.priorResultId),
+    uniqueIndex('uat_results_one_first')
+      .on(table.caseId)
+      .where(sql`${table.priorResultId} IS NULL`),
   ],
 );
 
@@ -3088,7 +3136,13 @@ export const defects = pgTable(
     fixTarget: varchar('fix_target', { length: 180 }).notNull(),
     evidence: text('evidence').notNull(),
     resolution: text('resolution'),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    environment: varchar('environment', { length: 160 }),
+    expectedBehaviour: text('expected_behaviour'),
+    actualBehaviour: text('actual_behaviour'),
+    reproducibility: varchar('reproducibility', { length: 20 }),
+    sourceResultId: identifier('source_result_id'),
+    fixCycle: integer('fix_cycle').notNull().default(1),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
@@ -3103,6 +3157,19 @@ export const defects = pgTable(
       table.workspaceId,
       table.projectId,
       table.id,
+    ),
+    foreignKey({
+      name: 'defects_scoped_source_result_fk',
+      columns: [table.workspaceId, table.projectId, table.sourceResultId],
+      foreignColumns: [
+        uatResultEvents.workspaceId,
+        uatResultEvents.projectId,
+        uatResultEvents.id,
+      ],
+    }).onDelete('restrict'),
+    check(
+      'defects_versions_positive',
+      sql`${table.version} > 0 AND ${table.fixCycle} > 0`,
     ),
     check(
       'defects_severity_supported',
@@ -3124,6 +3191,10 @@ export const defectRetestEvents = pgTable(
     defectId: identifier('defect_id').notNull(),
     outcome: varchar('outcome', { length: 12 }).notNull(),
     evidence: text('evidence').notNull(),
+    fixCycle: integer('fix_cycle').notNull().default(1),
+    actorUserId: identifier('actor_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     recordedAt: occurredAt('recorded_at').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -3153,6 +3224,13 @@ export const knownIssueExceptions = pgTable(
     projectId: identifier('project_id').notNull(),
     defectId: identifier('defect_id').notNull(),
     reason: text('reason').notNull(),
+    fixCycle: integer('fix_cycle').notNull().default(1),
+    approvedByUserId: identifier('approved_by_user_id').references(
+      () => users.id,
+      {
+        onDelete: 'restrict',
+      },
+    ),
     approvedByRole: varchar('approved_by_role', { length: 80 }).notNull(),
     approvedAt: occurredAt('approved_at').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
@@ -3163,7 +3241,10 @@ export const knownIssueExceptions = pgTable(
       columns: [table.workspaceId, table.projectId, table.defectId],
       foreignColumns: [defects.workspaceId, defects.projectId, defects.id],
     }).onDelete('restrict'),
-    unique('known_issue_exceptions_defect_unique').on(table.defectId),
+    unique('known_issue_exceptions_defect_cycle_unique').on(
+      table.defectId,
+      table.fixCycle,
+    ),
   ],
 );
 
@@ -3249,6 +3330,10 @@ export const signOffEvents = pgTable(
     outcome: varchar('outcome', { length: 20 }).notNull(),
     signerRole: varchar('signer_role', { length: 100 }).notNull(),
     statement: text('statement').notNull(),
+    signerName: varchar('signer_name', { length: 160 }),
+    signerUserId: identifier('signer_user_id').references(() => users.id, {
+      onDelete: 'restrict',
+    }),
     knownIssueIds: jsonb('known_issue_ids').notNull(),
     readinessPolicyVersion: varchar('readiness_policy_version', {
       length: 40,
@@ -3304,6 +3389,7 @@ export const readinessCalculations = pgTable(
     label: varchar('label', { length: 40 }).notNull(),
     explanation: jsonb('explanation').notNull(),
     changedRecordIds: jsonb('changed_record_ids').notNull(),
+    evidenceDigest: varchar('evidence_digest', { length: 71 }),
     calculatedAt: occurredAt('calculated_at').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
   },
@@ -3347,6 +3433,12 @@ export const goLiveRecords = pgTable(
     decision: varchar('decision', { length: 40 }).notNull(),
     decisionStatement: text('decision_statement').notNull(),
     decidedAt: occurredAt('decided_at').notNull(),
+    decidedByUserId: identifier('decided_by_user_id').references(
+      () => users.id,
+      {
+        onDelete: 'restrict',
+      },
+    ),
     actualGoLiveAt: occurredAt('actual_go_live_at'),
     rollbackReference: text('rollback_reference').notNull(),
     createdAt: occurredAt('created_at').notNull().defaultNow(),
@@ -3385,6 +3477,99 @@ export const goLiveRecords = pgTable(
     check(
       'go_live_records_rollback_reference_not_empty',
       sql`length(trim(${table.rollbackReference})) > 0`,
+    ),
+  ],
+);
+
+export const readinessCheckStatements = pgTable(
+  'readiness_check_statements',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    checkId: varchar('check_id', { length: 80 }).notNull(),
+    kind: varchar('kind', { length: 20 }).notNull(),
+    statement: text('statement').notNull(),
+    actorUserId: identifier('actor_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    auditEventId: identifier('audit_event_id').notNull(),
+    sequence: integer('sequence').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'readiness_check_statements_workspace_project_fk',
+      columns: [table.workspaceId, table.projectId],
+      foreignColumns: [
+        implementationProjects.workspaceId,
+        implementationProjects.id,
+      ],
+    }).onDelete('cascade'),
+    unique('readiness_check_statements_sequence_unique').on(
+      table.projectId,
+      table.checkId,
+      table.sequence,
+    ),
+    check(
+      'readiness_check_statements_kind_supported',
+      sql`${table.kind} IN ('attested','not-applicable','withdrawn')`,
+    ),
+    check(
+      'readiness_check_statements_statement_not_empty',
+      sql`length(trim(${table.statement})) > 0`,
+    ),
+  ],
+);
+
+export const handoverVersions = pgTable(
+  'handover_versions',
+  {
+    id: identifier('id').primaryKey(),
+    workspaceId: identifier('workspace_id').notNull(),
+    projectId: identifier('project_id').notNull(),
+    versionNumber: integer('version_number').notNull(),
+    readinessCalculationId: identifier('readiness_calculation_id').notNull(),
+    goLiveRecordId: identifier('go_live_record_id'),
+    rows: jsonb('rows').$type<readonly HandoverExportRow[]>().notNull(),
+    contentDigest: varchar('content_digest', { length: 71 }).notNull(),
+    issuedByUserId: identifier('issued_by_user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    issuedAt: occurredAt('issued_at').notNull(),
+    createdAt: occurredAt('created_at').notNull().defaultNow(),
+  },
+  (table) => [
+    foreignKey({
+      name: 'handover_versions_scoped_readiness_fk',
+      columns: [
+        table.workspaceId,
+        table.projectId,
+        table.readinessCalculationId,
+      ],
+      foreignColumns: [
+        readinessCalculations.workspaceId,
+        readinessCalculations.projectId,
+        readinessCalculations.id,
+      ],
+    }).onDelete('restrict'),
+    foreignKey({
+      name: 'handover_versions_scoped_go_live_fk',
+      columns: [table.workspaceId, table.projectId, table.goLiveRecordId],
+      foreignColumns: [
+        goLiveRecords.workspaceId,
+        goLiveRecords.projectId,
+        goLiveRecords.id,
+      ],
+    }).onDelete('restrict'),
+    unique('handover_versions_project_number_unique').on(
+      table.projectId,
+      table.versionNumber,
+    ),
+    check('handover_versions_number_positive', sql`${table.versionNumber} > 0`),
+    check(
+      'handover_versions_digest_sha256',
+      sql`${table.contentDigest} ~ '^sha256:[0-9a-f]{64}$'`,
     ),
   ],
 );
@@ -3497,7 +3682,7 @@ export const trainingSessions = pgTable(
     attendanceCount: integer('attendance_count').notNull(),
     completionCount: integer('completion_count').notNull(),
     feedbackAverage: integer('feedback_average_basis_points').notNull(),
-    createdAt: occurredAt('created_at').notNull().defaultNow(),
+    ...mutableRecordColumns(),
   },
   (table) => [
     foreignKey({
