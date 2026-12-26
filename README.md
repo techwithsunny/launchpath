@@ -33,12 +33,15 @@ a private project the rest of the way: decisions, UAT, defects and retests,
 plan, training, sign-off, readiness worked out from the project's own records,
 the go-live decision, and numbered handovers that never change once issued.
 
+M12 adds what a team needs to run a workspace: single-use invitation links, role
+changes, suspension and removal with an access log, in-product notices, an
+account page with deletion, workspace settings and closure, and error reports
+that store no message, name, or address.
+
 Accounts and private uploads are switched off on the public site, so run the app
-locally to try private workspaces. M12 (invitations, notifications,
-administration, and production hardening) remains planned. Optional WP-8.1 adds
-the approved, versioned, permission-aware corpus and ingestion boundary;
-retrieval, reranking, citations, evaluation, and model calls have not started.
-Core behaviour uses no model API.
+locally to try private workspaces. Optional WP-8.1 adds the approved, versioned,
+permission-aware corpus and ingestion boundary; retrieval, reranking, citations,
+evaluation, and model calls have not started. Core behaviour uses no model API.
 
 ## Start here
 

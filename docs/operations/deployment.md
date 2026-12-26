@@ -100,6 +100,23 @@ live hosted credentials, bucket CORS, private policy, encryption, or Lifecycle.
 The repository is public under the MIT licence. The owner approved that on 25
 December 2026, after the history, licence, and data-safety checks.
 
+## Switching on accounts
+
+Accounts are off in production until the owner decides otherwise. Turning them
+on needs, in this order:
+
+1. migrations through `0037` applied after a backup and a tested restore;
+2. `BETTER_AUTH_SECRET` (at least 32 random characters) and `BETTER_AUTH_URL`
+   set to the exact HTTPS origin, entered in Vercel by the owner;
+3. a deployment, then one full pass with two made-up accounts: sign up, create a
+   workspace, invite, join, change a role, suspend, close, and delete the
+   account;
+4. a check that sign-in is rate limited on the deployed site, not only locally;
+5. release notes and `/about` changed to name what is now live.
+
+Uploads stay off until the storage steps above are done. Without them the
+private project pages work, but files can't be added.
+
 ## Rollback
 
 - For an application-only fault, remove the production alias or promote the last
