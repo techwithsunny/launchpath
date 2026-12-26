@@ -10,10 +10,11 @@ The sandbox permits controlled mapping, UAT, and risk outcome changes. Each
 change recalculates readiness and appends a session trace; reset, immediate
 delete, rate limiting, and expiry preserve the canonical read-only seeds.
 
-Authenticated private workspaces, user-created templates, general editing,
-public uploads, notifications, hosted telemetry, and the evaluated copilot are
-planned post-beta behaviour. They must not be described as current merely
-because a domain contract, table, fixture, or WP-8.1 corpus boundary exists.
+Authenticated private workspaces, templates, editing, uploads, invitations, and
+notices are in the code but switched off on the hosted site, so don't describe
+them as live. Email, export to a hosted telemetry service, and the evaluated
+copilot are not built. A domain contract, table, fixture, or the WP-8.1 corpus
+boundary doesn't make a feature current.
 
 Activity destinations render bounded human chronologies with actor, UTC
 timestamp, reason, source, correlation ID, safe public record references, and

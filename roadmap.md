@@ -71,7 +71,7 @@ the exact next packet without starting it.
 | M9 | Identity, tenancy, templates, and editable discovery/scope | v1 tranche 1 | Complete on `main` through PRs #38–#42 |
 | M10 | Editable data, integration, and file workflows | v1 tranche 2 | WP-10.1–10.5 implemented; hosted release pending |
 | M11 | Editable UAT, risk, sign-off, readiness, and handover | v1 tranche 3 | WP-11.1–11.6 implemented; hosted release pending |
-| M12 | Invitations, notifications, analytics, and v1 hardening | v1 tranche 4 | Planned |
+| M12 | Invitations, notices, error reports, administration, and v1 gates | v1 tranche 4 | WP-12.1–12.5 implemented; hosted release pending |
 
 ### 3.1 Public portfolio-beta boundary
 
@@ -88,13 +88,13 @@ canonical evidence surface only. Those mutation surfaces are transferred to the
 post-beta product expansion below and are not claimed as current behaviour.
 
 The separately approved authenticated roadmap now governs the product
-expansion. M9 is released on `main`, and the code for M10 and M11 is there too
-but not switched on at the hosted site. The expansion covers:
+expansion. M9 is released on `main`, and the code for M10, M11, and M12 is there
+too but not switched on at the hosted site. The expansion covers:
 
 - editable mapping, validation, integration, UAT, defect, sign-off, risk, and
   readiness workflows;
 - private-workspace CSV upload with encrypted expiring hosted object storage;
-- richer analytics, in-product notifications, and durable hosted telemetry.
+- in-product notices and durable error reports. Richer analytics are not built.
 
 M8 remains optional. WP-8.1 provides a permission-aware evidence corpus only;
 WP-8.2 and WP-8.3 do not begin without explicit approval and a model/provider

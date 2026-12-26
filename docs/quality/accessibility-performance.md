@@ -8,6 +8,9 @@ with `pnpm browser:check`, or as part of `pnpm verify`.
 - Axe scans the landing page, project index, Juniper overview, discovery,
   reconciliation, Northstar overview, Northstar activity, sandbox, tour, case
   study, and component room. Serious and critical violations fail the build.
+- The private go-live rooms and workspace settings are scanned at 390 and 1280
+  px with every form open, from saved fictional records. Any violation or
+  sideways scroll fails the build.
 - Keyboard tests cover tab selection, focus return after a modal dialog, error
   summary links, and guided-tour pause/resume behavior.
 - Primary controls in the component room must have a 44 px minimum target.

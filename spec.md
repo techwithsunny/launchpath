@@ -8,8 +8,8 @@
 **Target release:** v1.0.0 authenticated product
 **Implementation status:** M9 (WP-9.1–9.5) is released on `main`; PRs #38
 through #42 were reviewed and merged in dependency order. The code for M10
-(WP-10.1–10.5) and M11 (WP-11.1–11.6) is in the repository but not released on
-the hosted site. M12 remains planned.
+(WP-10.1–10.5), M11 (WP-11.1–11.6), and M12 (WP-12.1–12.5) is in the repository
+but not released on the hosted site.
 
 ## 1. Product summary
 
@@ -330,10 +330,11 @@ changing the anonymous portfolio route.
 Sections 9–17 are the durable product and domain contract. For the public
 portfolio beta, canonical project surfaces are read-only and only the controlled
 sandbox mutations in section 5.2 are enabled. M9 authenticated discovery and
-scope mutations are released on `main`. M10 and M11 editing surfaces are in the
-code but not released on the hosted site. Public uploads, provider integrations,
-hosted telemetry, notifications, M12 surfaces, and the copilot remain
-planned behavior. Neither group may be presented as shipped.
+scope mutations are released on `main`. M10 and M11 editing surfaces and the M12
+invitation, notice, account, and administration surfaces are in the code but not
+released on the hosted site. Public uploads, provider integrations, email,
+export to a hosted telemetry service, and the copilot remain planned behavior.
+Neither group may be presented as shipped.
 
 ### 9.1 Discovery and requirements
 

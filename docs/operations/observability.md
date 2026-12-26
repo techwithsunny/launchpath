@@ -29,7 +29,41 @@ validation duration, sandbox count, upload expiry, export failure, readiness
 recalculation, and background-job duration. Trace helpers join mutation,
 database, audit, and job spans through correlation IDs without record content.
 In-memory points are diagnostic scaffolding; a hosted adapter must export them
-to durable metrics before production.
+before anyone relies on them.
+
+## Saved error reports
+
+WP-12.3 saves two kinds of event in the `operational_events` table:
+
+- `server-error`: an uncaught error from Next.js, or a failure a workspace
+  action caught and answered politely.
+- `slow-operation`: a private request that took two seconds or more. It doesn't
+  say whether the request succeeded.
+
+Each row holds the route pattern (`/workspaces/[workspaceSlug]`, never the real
+address) or an operation name such as `private:account.page`, a known error
+class, the Next.js digest, the duration, and the time. There is no column for a
+message, stack, query, user, address, or record.
+
+Saving starts after the response has gone, on its own connection, and PostgreSQL
+stops it after three seconds. Each running process saves at most 60 errors and
+60 slow requests a minute. A failure to save is ignored, so it can't break a
+request. It also means a missing report proves nothing: when the database is
+down, the host's own log is the only record.
+
+The events cover the whole site, so workspace owners can't see them. An operator
+reads the table directly and matches a digest to the host's log:
+
+```sql
+select occurred_at, kind, route, error_class, duration_ms
+from operational_events
+order by occurred_at desc
+limit 50;
+```
+
+The daily `/api/jobs/sandbox-cleanup` job deletes events after 30 days and
+notices after 90. If that part fails, the job answers 503 with
+`expiredRecords: "failed"`, and sandboxes are still cleaned up.
 
 ## Synthetic uptime
 

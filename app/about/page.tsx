@@ -259,10 +259,10 @@ export default function AboutPage() {
             </Link>
           </article>
           <article>
-            <h2>What is still planned.</h2>
+            <h2>What is not live here.</h2>
             <p>
-              Accounts, general editing, public uploads, notifications, and
-              durable hosted telemetry are not part of this portfolio beta.
+              Accounts, general editing, uploads, invitations, and notices are
+              built in the repository but switched off on this public site.
               Vercel and Neon are live. M8.1 provides only a permission-aware
               evidence corpus; retrieval, citations, evaluation, the copilot
               interface, and every model call remain unbuilt.
