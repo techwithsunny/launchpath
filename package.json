@@ -42,7 +42,7 @@
     "verify": "pnpm format:check && pnpm lint && pnpm licenses:check && pnpm data-safety:check && pnpm typecheck && pnpm test && pnpm build && pnpm browser:check"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1113.0",
+    "@aws-sdk/client-s3": "3.1195.0",
     "@aws-sdk/s3-request-presigner": "3.1113.0",
     "@fontsource-variable/red-hat-display": "5.3.0",
     "better-auth": "1.7.32",
