@@ -1,0 +1,1050 @@
+{
+  "project": {
+    "id": "implementation_project_74e4bb323a43aa4a",
+    "workspaceId": "e2e-workspace-1",
+    "customerId": "e2e-customer-2",
+    "slug": "fictional-atlas-rollout",
+    "name": "Fictional Atlas rollout",
+    "objective": "Prepare a fictional operations team to validate and launch one synthetic workflow.",
+    "phase": "live",
+    "targetGoLiveDate": null,
+    "sourceTemplateVersionId": "project_template_version_115e046503fb5f91",
+    "createdByUserId": "e2e-user-3",
+    "isCanonicalSeed": false,
+    "createdAt": "2026-12-26T02:46:46.863Z",
+    "updatedAt": "2026-12-26T02:52:33.277Z",
+    "version": 6
+  },
+  "members": [
+    {
+      "userId": "e2e-user-3",
+      "name": "Fictional Owner",
+      "role": "owner",
+      "status": "active"
+    }
+  ],
+  "stakeholders": [
+    {
+      "id": "e2e-stakeholder-4",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "name": "Fictional Implementation Lead",
+      "role": "Implementation owner",
+      "organisation": "LaunchPath practice team",
+      "createdAt": "2026-12-26T02:46:46.863Z",
+      "updatedAt": "2026-12-26T02:46:46.863Z",
+      "version": 1
+    },
+    {
+      "id": "e2e-stakeholder-5",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "name": "Fictional Operations Owner",
+      "role": "Fictional customer owner",
+      "organisation": "Fictional Atlas Company",
+      "createdAt": "2026-12-26T02:46:46.863Z",
+      "updatedAt": "2026-12-26T02:46:46.863Z",
+      "version": 1
+    }
+  ],
+  "requirements": [
+    {
+      "id": "e2e-requirement-6",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "key": "REQ-1",
+      "statement": "The team can finish one intake.",
+      "rationale": "It proves the workflow.",
+      "sourceResponseId": "questionnaire_response_a425b76145f4bc0a",
+      "ownerStakeholderId": "e2e-stakeholder-4",
+      "priority": "high",
+      "acceptanceCriteria": "An intake reaches its last step.",
+      "status": "confirmed",
+      "tags": [],
+      "uatCoverageCount": 0,
+      "createdAt": "2026-12-26T02:46:56.490Z",
+      "updatedAt": "2026-12-26T02:46:56.490Z",
+      "version": 1
+    }
+  ],
+  "publishedScope": {
+    "id": "scope_baseline_74e4bb323a43aa4a",
+    "workspaceId": "e2e-workspace-1",
+    "projectId": "implementation_project_74e4bb323a43aa4a",
+    "versionNumber": 1,
+    "status": "published",
+    "previousBaselineId": null,
+    "publishedAt": "2026-12-26T02:46:59.961Z",
+    "createdAt": "2026-12-26T02:46:46.863Z",
+    "updatedAt": "2026-12-26T02:46:59.961Z",
+    "version": 2
+  },
+  "scopeItems": [
+    {
+      "id": "scope_item_c4e2eec16a79da9c",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "baselineId": "scope_baseline_74e4bb323a43aa4a",
+      "key": "SCOPE-001",
+      "type": "in-scope",
+      "statement": "Configure one synthetic end-to-end workflow",
+      "ownerStakeholderId": "e2e-stakeholder-4",
+      "ownerException": null,
+      "createdAt": "2026-12-26T02:46:46.863Z",
+      "updatedAt": "2026-12-26T02:46:59.027Z",
+      "version": 2
+    },
+    {
+      "id": "scope_item_c4e2f1c16a79dfb5",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "baselineId": "scope_baseline_74e4bb323a43aa4a",
+      "key": "SCOPE-002",
+      "type": "out-of-scope",
+      "statement": "Production data migration",
+      "ownerStakeholderId": null,
+      "ownerException": null,
+      "createdAt": "2026-12-26T02:46:46.863Z",
+      "updatedAt": "2026-12-26T02:46:46.863Z",
+      "version": 1
+    },
+    {
+      "id": "scope_item_c4e2f0c16a79de02",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "baselineId": "scope_baseline_74e4bb323a43aa4a",
+      "key": "SCOPE-003",
+      "type": "assumption",
+      "statement": "All records and people are fictional",
+      "ownerStakeholderId": null,
+      "ownerException": null,
+      "createdAt": "2026-12-26T02:46:46.863Z",
+      "updatedAt": "2026-12-26T02:46:46.863Z",
+      "version": 1
+    }
+  ],
+  "decisions": [
+    {
+      "id": "configuration_decision_a75900ee5f3d2bb5",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "key": "DEC-01",
+      "title": "Where intakes start",
+      "rationale": "The team needs one front door.",
+      "selectedOption": "Web form",
+      "ownerStakeholderId": "e2e-stakeholder-4",
+      "dueDate": "2026-12-26",
+      "status": "approved",
+      "supersededByDecisionId": null,
+      "decidedAt": "2026-12-26T02:50:34.368Z",
+      "createdAt": "2026-12-26T02:50:33.050Z",
+      "updatedAt": "2026-12-26T02:50:34.368Z",
+      "version": 2,
+      "ownerName": "Fictional Implementation Lead",
+      "options": [
+        {
+          "id": "decision_option_fbf26f686fc7fa19",
+          "workspaceId": "e2e-workspace-1",
+          "projectId": "implementation_project_74e4bb323a43aa4a",
+          "decisionId": "configuration_decision_a75900ee5f3d2bb5",
+          "label": "Web form",
+          "description": "Web form",
+          "selected": true,
+          "sortOrder": 1,
+          "createdAt": "2026-12-26T02:50:33.001Z"
+        },
+        {
+          "id": "decision_option_d3fe100614d1bdec",
+          "workspaceId": "e2e-workspace-1",
+          "projectId": "implementation_project_74e4bb323a43aa4a",
+          "decisionId": "configuration_decision_a75900ee5f3d2bb5",
+          "label": "Shared mailbox",
+          "description": "Shared mailbox",
+          "selected": false,
+          "sortOrder": 2,
+          "createdAt": "2026-12-26T02:50:33.001Z"
+        }
+      ],
+      "requirementIds": ["e2e-requirement-6"],
+      "approvals": [
+        {
+          "subjectId": "configuration_decision_a75900ee5f3d2bb5",
+          "outcome": "approved",
+          "statement": "Agreed with the fictional team.",
+          "occurredAt": "2026-12-26T02:50:34.368Z",
+          "actorName": "Fictional Owner"
+        }
+      ],
+      "openQuestion": null
+    }
+  ],
+  "cases": [
+    {
+      "id": "uat_case_4a70c0026be8c84a",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "suiteId": "uat_suite_a9bc3e3ca12fc965",
+      "title": "Finish an intake",
+      "owner": "Fictional lead",
+      "testData": "Fictional intake record A",
+      "steps": ["Open it", "Finish it"],
+      "expected": "It is marked done.",
+      "coverageException": null,
+      "sortOrder": 1,
+      "objective": "Show one intake can be finished.",
+      "preconditions": null,
+      "priority": "medium",
+      "evidenceRequirement": "A note naming the record.",
+      "replacesCaseId": null,
+      "retiredAt": null,
+      "createdAt": "2026-12-26T02:50:37.136Z",
+      "updatedAt": "2026-12-26T02:50:37.136Z",
+      "version": 1,
+      "requirementIds": ["e2e-requirement-6"],
+      "results": [
+        {
+          "id": "uat_result_3c8cc8ee47a2dfb3",
+          "caseId": "uat_case_4a70c0026be8c84a",
+          "runId": "uat_run_fa7a497d787d7691",
+          "outcome": "failed",
+          "note": "The last step does not open.",
+          "priorResultId": null,
+          "recordedAt": "2026-12-26T02:50:38.408Z",
+          "actorName": "Fictional Owner"
+        },
+        {
+          "id": "uat_result_b248d5eedca25aff",
+          "caseId": "uat_case_4a70c0026be8c84a",
+          "runId": "uat_run_7c6105ce3005b432",
+          "outcome": "passed",
+          "note": null,
+          "priorResultId": "uat_result_3c8cc8ee47a2dfb3",
+          "recordedAt": "2026-12-26T02:50:42.788Z",
+          "actorName": "Fictional Owner"
+        }
+      ],
+      "latest": {
+        "id": "uat_result_b248d5eedca25aff",
+        "caseId": "uat_case_4a70c0026be8c84a",
+        "runId": "uat_run_7c6105ce3005b432",
+        "outcome": "passed",
+        "note": null,
+        "priorResultId": "uat_result_3c8cc8ee47a2dfb3",
+        "recordedAt": "2026-12-26T02:50:42.788Z",
+        "actorName": "Fictional Owner"
+      },
+      "outcome": "passed",
+      "exceptionApprovals": []
+    }
+  ],
+  "defects": [
+    {
+      "id": "e2e-defect-7",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "title": "Last step does not open",
+      "severity": "S2",
+      "state": "closed",
+      "owner": "Fictional lead",
+      "fixTarget": "Next build",
+      "evidence": "Seen with record A.",
+      "resolution": "The link was corrected.",
+      "environment": "Fictional staging",
+      "expectedBehaviour": "The step opens.",
+      "actualBehaviour": "Nothing happens.",
+      "reproducibility": "always",
+      "sourceResultId": "uat_result_3c8cc8ee47a2dfb3",
+      "fixCycle": 1,
+      "createdAt": "2026-12-26T02:50:39.429Z",
+      "updatedAt": "2026-12-26T02:50:41.373Z",
+      "version": 4,
+      "retests": [
+        {
+          "id": "defect_retest_f9f94e5f8eb8f9ed",
+          "defectId": "e2e-defect-7",
+          "outcome": "passed",
+          "evidence": "Opened it ten times.",
+          "fixCycle": 1,
+          "recordedAt": "2026-12-26T02:50:40.728Z",
+          "actorName": "Fictional Owner"
+        }
+      ],
+      "exceptions": []
+    }
+  ],
+  "milestones": [
+    {
+      "id": "e2e-milestone-8",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "name": "Build finished",
+      "status": "on-track",
+      "targetDate": "2026-12-26",
+      "forecastDate": "2026-12-26",
+      "actualDate": null,
+      "ownerStakeholderId": "e2e-stakeholder-4",
+      "createdAt": "2026-12-26T02:50:44.107Z",
+      "updatedAt": "2026-12-26T02:50:44.107Z",
+      "version": 1,
+      "ownerId": "e2e-stakeholder-4",
+      "ownerName": "Fictional Implementation Lead",
+      "dependencyIds": []
+    }
+  ],
+  "tasks": [
+    {
+      "id": "e2e-task-9",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "workstreamId": null,
+      "title": "Send the user list",
+      "kind": "customer-action",
+      "status": "to-do",
+      "dueDate": null,
+      "ownerStakeholderId": "e2e-stakeholder-5",
+      "isBlocker": true,
+      "createdAt": "2026-12-26T02:50:45.581Z",
+      "updatedAt": "2026-12-26T02:50:45.581Z",
+      "version": 1,
+      "ownerId": "e2e-stakeholder-5",
+      "ownerName": "Fictional Operations Owner",
+      "dependencyIds": []
+    }
+  ],
+  "risks": [
+    {
+      "id": "e2e-risk-10",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "title": "The mailbox owner leaves",
+      "status": "open",
+      "probability": 3,
+      "impact": "high",
+      "trigger": null,
+      "mitigation": "Train a second person.",
+      "contingency": null,
+      "ownerStakeholderId": "e2e-stakeholder-4",
+      "dueDate": null,
+      "reviewDate": "2026-12-26",
+      "createdAt": "2026-12-26T02:50:46.901Z",
+      "updatedAt": "2026-12-26T02:50:46.901Z",
+      "version": 1,
+      "ownerId": "e2e-stakeholder-4",
+      "ownerName": "Fictional Implementation Lead"
+    }
+  ],
+  "trainingAssets": [
+    {
+      "id": "training_asset_b8c94df312360c44",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "title": "Intake guide",
+      "audience": "Intake team",
+      "format": "Guide",
+      "owner": "Fictional lead",
+      "versionNumber": 1,
+      "createdAt": "2026-12-26T02:50:51.175Z",
+      "version": 1,
+      "requirementIds": []
+    }
+  ],
+  "cohorts": [
+    {
+      "id": "training_cohort_840f7453f9169c52",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "name": "Intake team",
+      "audience": "Everyone who handles intakes.",
+      "createdAt": "2026-12-26T02:50:50.254Z"
+    }
+  ],
+  "trainingSessions": [
+    {
+      "id": "training_session_452e40940140ae8c",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "cohortId": "training_cohort_840f7453f9169c52",
+      "assetIds": ["training_asset_b8c94df312360c44"],
+      "scheduledDate": "2026-12-26",
+      "facilitator": "Fictional lead",
+      "inviteCount": 10,
+      "attendanceCount": 9,
+      "completionCount": 9,
+      "feedbackAverage": 4.5,
+      "createdAt": "2026-12-26T02:51:16.543Z",
+      "updatedAt": "2026-12-26T02:51:16.543Z",
+      "version": 1
+    }
+  ],
+  "metrics": [
+    {
+      "id": "adoption_metric_90aeaccfe6b2a6c4",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "name": "Intakes through the form",
+      "owner": "Fictional lead",
+      "source": "Weekly fictional count.",
+      "baseline": 10,
+      "target": 80,
+      "unit": "%",
+      "cadence": "Weekly",
+      "caveat": "Counts one team only.",
+      "direction": "increase",
+      "definedAt": "2026-12-26T02:51:17.612Z",
+      "createdAt": "2026-12-26T02:51:17.612Z",
+      "measurements": []
+    }
+  ],
+  "dataRecordCount": 0,
+  "mappings": [],
+  "integrations": [],
+  "signOffPolicy": {
+    "id": "sign_off_policy_01f31c2ff86b8dc4",
+    "workspaceId": "e2e-workspace-1",
+    "projectId": "implementation_project_74e4bb323a43aa4a",
+    "version": "private-2026-12-26T02:51:24.637Z",
+    "currentScopeVersion": 1,
+    "requiredSigners": [
+      {
+        "id": "signer_requirement_05d744a8ca3a333a",
+        "role": "Operations lead",
+        "scope": ["testing"],
+        "userId": "e2e-user-3",
+        "memberName": "Fictional Owner"
+      }
+    ],
+    "createdAt": "2026-12-26T02:51:24.637Z"
+  },
+  "signOffEvents": [
+    {
+      "id": "sign_off_event_7f021c3633f93add",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "policyId": "sign_off_policy_01f31c2ff86b8dc4",
+      "requirementId": "signer_requirement_05d744a8ca3a333a",
+      "outcome": "signed",
+      "signerRole": "Operations lead",
+      "statement": "I accept the tested workflow.",
+      "signerName": "Fictional Owner",
+      "signerUserId": "e2e-user-3",
+      "knownIssueIds": [],
+      "readinessPolicyVersion": "1.0.0",
+      "scopeVersion": 1,
+      "occurredAt": "2026-12-26T02:51:25.397Z",
+      "supersedesEventId": null,
+      "createdAt": "2026-12-26T02:51:25.343Z"
+    }
+  ],
+  "signOffGate": {
+    "complete": true,
+    "signers": [
+      {
+        "requirement": {
+          "id": "signer_requirement_05d744a8ca3a333a",
+          "role": "Operations lead",
+          "scope": ["testing"],
+          "userId": "e2e-user-3",
+          "memberName": "Fictional Owner"
+        },
+        "current": true,
+        "event": {
+          "id": "sign_off_event_7f021c3633f93add",
+          "workspaceId": "e2e-workspace-1",
+          "projectId": "implementation_project_74e4bb323a43aa4a",
+          "policyId": "sign_off_policy_01f31c2ff86b8dc4",
+          "requirementId": "signer_requirement_05d744a8ca3a333a",
+          "outcome": "signed",
+          "signerRole": "Operations lead",
+          "statement": "I accept the tested workflow.",
+          "signerName": "Fictional Owner",
+          "signerUserId": "e2e-user-3",
+          "knownIssueIds": [],
+          "readinessPolicyVersion": "1.0.0",
+          "scopeVersion": 1,
+          "occurredAt": "2026-12-26T02:51:25.397Z",
+          "supersedesEventId": null,
+          "createdAt": "2026-12-26T02:51:25.343Z"
+        },
+        "invalidatedBy": null,
+        "reason": null
+      }
+    ],
+    "missing": []
+  },
+  "statements": [
+    {
+      "id": "readiness_check_statement_b91ac42940bf3ba7",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "critical-contract-tests",
+      "kind": "not-applicable",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_e733d58e23b28082",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:22.166Z"
+    },
+    {
+      "id": "readiness_check_statement_fd247e9b48b32823",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "legacy-archive-export",
+      "kind": "not-applicable",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_f1ae19279ff2b58e",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:21.436Z"
+    },
+    {
+      "id": "readiness_check_statement_1456862a50463637",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "optional-automation-note",
+      "kind": "attested",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_ba8365b38cebbedc",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:19.252Z"
+    },
+    {
+      "id": "readiness_check_statement_9e12503fe517cf47",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "preview-approved",
+      "kind": "not-applicable",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_5e826bfdeccf5637",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:20.701Z"
+    },
+    {
+      "id": "readiness_check_statement_9a1fc2358f803d4f",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "production-observability",
+      "kind": "attested",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_8995808913833b01",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:23.716Z"
+    },
+    {
+      "id": "readiness_check_statement_616d53501f2a37d4",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "reconciliation-balanced",
+      "kind": "not-applicable",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_18fd4e3438816996",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:19.986Z"
+    },
+    {
+      "id": "readiness_check_statement_24b419e6e5cca3c2",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "checkId": "retry-idempotency-evidence",
+      "kind": "not-applicable",
+      "statement": "Checked with the fictional team.",
+      "actorUserId": "e2e-user-3",
+      "auditEventId": "audit_event_654501cab433eea4",
+      "sequence": 1,
+      "createdAt": "2026-12-26T02:51:22.924Z"
+    }
+  ],
+  "calculations": [
+    {
+      "id": "readiness_calculation_c3c5035c4bf6cd35",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "policyVersion": "1.0.0",
+      "previousCalculationId": null,
+      "inputs": [
+        {
+          "state": "satisfied",
+          "checkId": "confirmed-requirements",
+          "evidence": "1 requirements are confirmed.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:confirmed-requirements",
+          "dimensionId": "discovery-scope"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "published-scope",
+          "evidence": "Scope version 1 is published.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:published-scope",
+          "dimensionId": "discovery-scope"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "required-decisions-approved",
+          "evidence": "1 decisions are approved.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:required-decisions-approved",
+          "dimensionId": "configuration-decisions"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "decision-requirement-links",
+          "evidence": "Every decision links to a requirement.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:decision-requirement-links",
+          "dimensionId": "configuration-decisions"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "optional-automation-note",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:optional-automation-note",
+          "dimensionId": "configuration-decisions"
+        },
+        {
+          "state": "not-applicable",
+          "checkId": "reconciliation-balanced",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:reconciliation-balanced",
+          "dimensionId": "data-migration",
+          "notApplicableReason": "Checked with the fictional team.",
+          "notApplicableAuditEventId": "audit_event_18fd4e3438816996"
+        },
+        {
+          "state": "not-applicable",
+          "checkId": "preview-approved",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:preview-approved",
+          "dimensionId": "data-migration",
+          "notApplicableReason": "Checked with the fictional team.",
+          "notApplicableAuditEventId": "audit_event_5e826bfdeccf5637"
+        },
+        {
+          "state": "not-applicable",
+          "checkId": "legacy-archive-export",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:legacy-archive-export",
+          "dimensionId": "data-migration",
+          "notApplicableReason": "Checked with the fictional team.",
+          "notApplicableAuditEventId": "audit_event_f1ae19279ff2b58e"
+        },
+        {
+          "state": "not-applicable",
+          "checkId": "critical-contract-tests",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:critical-contract-tests",
+          "dimensionId": "integrations",
+          "notApplicableReason": "Checked with the fictional team.",
+          "notApplicableAuditEventId": "audit_event_e733d58e23b28082"
+        },
+        {
+          "state": "not-applicable",
+          "checkId": "retry-idempotency-evidence",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:retry-idempotency-evidence",
+          "dimensionId": "integrations",
+          "notApplicableReason": "Checked with the fictional team.",
+          "notApplicableAuditEventId": "audit_event_654501cab433eea4"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "production-observability",
+          "evidence": "Checked with the fictional team.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:production-observability",
+          "dimensionId": "integrations"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "uat-coverage-reconciled",
+          "evidence": "1 UAT cases pass and cover every requirement.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:uat-coverage-reconciled",
+          "dimensionId": "uat-defects"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "required-sign-offs-current",
+          "evidence": "1 required sign-offs are current.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:required-sign-offs-current",
+          "dimensionId": "uat-defects"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "training-plan-owned",
+          "evidence": "1 training assets and 1 sessions have owners.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:training-plan-owned",
+          "dimensionId": "training-adoption"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "adoption-measures-defined",
+          "evidence": "1 adoption measures are defined.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:adoption-measures-defined",
+          "dimensionId": "training-adoption"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "training-completion-target",
+          "evidence": "9 of 10 invited people finished training.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:training-completion-target",
+          "dimensionId": "training-adoption"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "milestone-owners-current",
+          "evidence": "1 milestones have owners.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:milestone-owners-current",
+          "dimensionId": "delivery-governance"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "critical-risks-owned",
+          "evidence": "Every open critical risk has an owner and a mitigation.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:critical-risks-owned",
+          "dimensionId": "delivery-governance"
+        },
+        {
+          "state": "satisfied",
+          "checkId": "customer-actions-current",
+          "evidence": "No customer action is overdue.",
+          "recordId": "implementation_project_74e4bb323a43aa4a:customer-actions-current",
+          "dimensionId": "delivery-governance"
+        }
+      ],
+      "dimensionResults": [
+        {
+          "id": "discovery-scope",
+          "score": 100,
+          "checks": [
+            {
+              "id": "confirmed-requirements",
+              "label": "Requirements confirmed",
+              "state": "satisfied",
+              "points": 50,
+              "checkId": "confirmed-requirements",
+              "critical": false,
+              "evidence": "1 requirements are confirmed.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:confirmed-requirements",
+              "dimensionId": "discovery-scope"
+            },
+            {
+              "id": "published-scope",
+              "label": "Scope baseline published",
+              "state": "satisfied",
+              "points": 50,
+              "checkId": "published-scope",
+              "critical": false,
+              "evidence": "Scope version 1 is published.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:published-scope",
+              "dimensionId": "discovery-scope"
+            }
+          ],
+          "earnedPoints": 100,
+          "blockedPoints": 0,
+          "availablePoints": 100,
+          "weightBasisPoints": 1500,
+          "weightedContribution": 15
+        },
+        {
+          "id": "configuration-decisions",
+          "score": 100,
+          "checks": [
+            {
+              "id": "required-decisions-approved",
+              "label": "Required decisions approved",
+              "state": "satisfied",
+              "points": 45,
+              "checkId": "required-decisions-approved",
+              "critical": false,
+              "evidence": "1 decisions are approved.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:required-decisions-approved",
+              "dimensionId": "configuration-decisions"
+            },
+            {
+              "id": "decision-requirement-links",
+              "label": "Decision links complete",
+              "state": "satisfied",
+              "points": 45,
+              "checkId": "decision-requirement-links",
+              "critical": false,
+              "evidence": "Every decision links to a requirement.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:decision-requirement-links",
+              "dimensionId": "configuration-decisions"
+            },
+            {
+              "id": "optional-automation-note",
+              "label": "Optional automation note",
+              "state": "satisfied",
+              "points": 10,
+              "checkId": "optional-automation-note",
+              "critical": false,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:optional-automation-note",
+              "dimensionId": "configuration-decisions"
+            }
+          ],
+          "earnedPoints": 100,
+          "blockedPoints": 0,
+          "availablePoints": 100,
+          "weightBasisPoints": 1500,
+          "weightedContribution": 15
+        },
+        {
+          "id": "data-migration",
+          "score": 0,
+          "checks": [
+            {
+              "id": "reconciliation-balanced",
+              "label": "Reconciliation balanced",
+              "state": "not-applicable",
+              "points": 50,
+              "checkId": "reconciliation-balanced",
+              "critical": true,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:reconciliation-balanced",
+              "dimensionId": "data-migration",
+              "notApplicableReason": "Checked with the fictional team.",
+              "notApplicableAuditEventId": "audit_event_18fd4e3438816996"
+            },
+            {
+              "id": "preview-approved",
+              "label": "Migration preview approved",
+              "state": "not-applicable",
+              "points": 30,
+              "checkId": "preview-approved",
+              "critical": true,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:preview-approved",
+              "dimensionId": "data-migration",
+              "notApplicableReason": "Checked with the fictional team.",
+              "notApplicableAuditEventId": "audit_event_5e826bfdeccf5637"
+            },
+            {
+              "id": "legacy-archive-export",
+              "label": "Legacy archive export",
+              "state": "not-applicable",
+              "points": 20,
+              "checkId": "legacy-archive-export",
+              "critical": false,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:legacy-archive-export",
+              "dimensionId": "data-migration",
+              "notApplicableReason": "Checked with the fictional team.",
+              "notApplicableAuditEventId": "audit_event_f1ae19279ff2b58e"
+            }
+          ],
+          "earnedPoints": 0,
+          "blockedPoints": 0,
+          "availablePoints": 0,
+          "weightBasisPoints": 2000,
+          "weightedContribution": 0
+        },
+        {
+          "id": "integrations",
+          "score": 100,
+          "checks": [
+            {
+              "id": "critical-contract-tests",
+              "label": "Critical contract tests pass",
+              "state": "not-applicable",
+              "points": 40,
+              "checkId": "critical-contract-tests",
+              "critical": true,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:critical-contract-tests",
+              "dimensionId": "integrations",
+              "notApplicableReason": "Checked with the fictional team.",
+              "notApplicableAuditEventId": "audit_event_e733d58e23b28082"
+            },
+            {
+              "id": "retry-idempotency-evidence",
+              "label": "Retry and idempotency evidenced",
+              "state": "not-applicable",
+              "points": 40,
+              "checkId": "retry-idempotency-evidence",
+              "critical": false,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:retry-idempotency-evidence",
+              "dimensionId": "integrations",
+              "notApplicableReason": "Checked with the fictional team.",
+              "notApplicableAuditEventId": "audit_event_654501cab433eea4"
+            },
+            {
+              "id": "production-observability",
+              "label": "Production observability verified",
+              "state": "satisfied",
+              "points": 20,
+              "checkId": "production-observability",
+              "critical": false,
+              "evidence": "Checked with the fictional team.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:production-observability",
+              "dimensionId": "integrations"
+            }
+          ],
+          "earnedPoints": 20,
+          "blockedPoints": 0,
+          "availablePoints": 20,
+          "weightBasisPoints": 1500,
+          "weightedContribution": 15
+        },
+        {
+          "id": "uat-defects",
+          "score": 100,
+          "checks": [
+            {
+              "id": "uat-coverage-reconciled",
+              "label": "UAT coverage reconciled",
+              "state": "satisfied",
+              "points": 50,
+              "checkId": "uat-coverage-reconciled",
+              "critical": false,
+              "evidence": "1 UAT cases pass and cover every requirement.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:uat-coverage-reconciled",
+              "dimensionId": "uat-defects"
+            },
+            {
+              "id": "required-sign-offs-current",
+              "label": "Required sign-offs current",
+              "state": "satisfied",
+              "points": 50,
+              "checkId": "required-sign-offs-current",
+              "critical": true,
+              "evidence": "1 required sign-offs are current.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:required-sign-offs-current",
+              "dimensionId": "uat-defects"
+            }
+          ],
+          "earnedPoints": 100,
+          "blockedPoints": 0,
+          "availablePoints": 100,
+          "weightBasisPoints": 2000,
+          "weightedContribution": 20
+        },
+        {
+          "id": "training-adoption",
+          "score": 100,
+          "checks": [
+            {
+              "id": "training-plan-owned",
+              "label": "Training plan owned",
+              "state": "satisfied",
+              "points": 40,
+              "checkId": "training-plan-owned",
+              "critical": false,
+              "evidence": "1 training assets and 1 sessions have owners.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:training-plan-owned",
+              "dimensionId": "training-adoption"
+            },
+            {
+              "id": "adoption-measures-defined",
+              "label": "Adoption measures defined",
+              "state": "satisfied",
+              "points": 30,
+              "checkId": "adoption-measures-defined",
+              "critical": false,
+              "evidence": "1 adoption measures are defined.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:adoption-measures-defined",
+              "dimensionId": "training-adoption"
+            },
+            {
+              "id": "training-completion-target",
+              "label": "Training completion target met",
+              "state": "satisfied",
+              "points": 30,
+              "checkId": "training-completion-target",
+              "critical": false,
+              "evidence": "9 of 10 invited people finished training.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:training-completion-target",
+              "dimensionId": "training-adoption"
+            }
+          ],
+          "earnedPoints": 100,
+          "blockedPoints": 0,
+          "availablePoints": 100,
+          "weightBasisPoints": 1000,
+          "weightedContribution": 10
+        },
+        {
+          "id": "delivery-governance",
+          "score": 100,
+          "checks": [
+            {
+              "id": "milestone-owners-current",
+              "label": "Milestone owners current",
+              "state": "satisfied",
+              "points": 40,
+              "checkId": "milestone-owners-current",
+              "critical": false,
+              "evidence": "1 milestones have owners.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:milestone-owners-current",
+              "dimensionId": "delivery-governance"
+            },
+            {
+              "id": "critical-risks-owned",
+              "label": "Critical risks owned",
+              "state": "satisfied",
+              "points": 30,
+              "checkId": "critical-risks-owned",
+              "critical": true,
+              "evidence": "Every open critical risk has an owner and a mitigation.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:critical-risks-owned",
+              "dimensionId": "delivery-governance"
+            },
+            {
+              "id": "customer-actions-current",
+              "label": "Customer actions current",
+              "state": "satisfied",
+              "points": 30,
+              "checkId": "customer-actions-current",
+              "critical": false,
+              "evidence": "No customer action is overdue.",
+              "recordId": "implementation_project_74e4bb323a43aa4a:customer-actions-current",
+              "dimensionId": "delivery-governance"
+            }
+          ],
+          "earnedPoints": 100,
+          "blockedPoints": 0,
+          "availablePoints": 100,
+          "weightBasisPoints": 500,
+          "weightedContribution": 5
+        }
+      ],
+      "rawWeightedScore": 80,
+      "activeCaps": [],
+      "finalScore": 80,
+      "label": "ready-with-conditions",
+      "explanation": [
+        "Raw weighted score 80; final displayed score 80.",
+        "No readiness gate is active."
+      ],
+      "changedRecordIds": [],
+      "evidenceDigest": "sha256:2f4c9bcd9a7c4e77a50de03ba288b7f861073394e56f779f72c6d90771601fac",
+      "calculatedAt": "2026-12-26T02:51:26.111Z",
+      "createdAt": "2026-12-26T02:51:26.044Z"
+    }
+  ],
+  "goLiveRecords": [
+    {
+      "id": "go_live_record_237ad6dee90583d9",
+      "workspaceId": "e2e-workspace-1",
+      "projectId": "implementation_project_74e4bb323a43aa4a",
+      "readinessCalculationId": "readiness_calculation_c3c5035c4bf6cd35",
+      "readinessPolicyVersion": "1.0.0",
+      "recommendation": "go-with-conditions",
+      "conditions": ["Watch the mailbox for a week"],
+      "decision": "approved-with-conditions",
+      "decisionStatement": "The fictional team is ready.",
+      "decidedAt": "2026-12-26T02:52:31.477Z",
+      "decidedByUserId": "e2e-user-3",
+      "actualGoLiveAt": "2026-12-26T00:00:00.000Z",
+      "rollbackReference": "Go back to the shared mailbox.",
+      "createdAt": "2026-12-26T02:52:31.332Z"
+    }
+  ],
+  "handovers": [
+    {
+      "id": "handover_version_a12d1a44ccf502c5",
+      "versionNumber": 1,
+      "issuedAt": "2026-12-26T02:52:34.823Z",
+      "contentDigest": "sha256:47eda34108ee0df8dd91bec9c958cdcf648614c93658bc1765e2ac5c978946a6"
+    }
+  ]
+}

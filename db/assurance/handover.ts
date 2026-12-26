@@ -7,7 +7,7 @@ import {
   adoptionTrend,
   summarizeTraining,
 } from '../../domain/training-adoption';
-import { handoverVersions, users } from '../schema';
+import { handoverVersions } from '../schema';
 import { sha256 } from './readiness';
 import type { AssuranceRecords, ProjectScope, Reader } from './records';
 
@@ -31,10 +31,11 @@ export function buildHandoverRows(
   evidence: Readonly<{
     readiness: AssuranceRecords['calculations'][number];
     goLive: AssuranceRecords['goLiveRecords'][number] | null;
+    issuedBy: string;
     today: string;
   }>,
 ): readonly HandoverExportRow[] {
-  const { readiness, goLive, today } = evidence;
+  const { readiness, goLive, issuedBy, today } = evidence;
   const row = (
     section: string,
     item: string,
@@ -51,12 +52,14 @@ export function buildHandoverRows(
   const decidedOn = (value: Date) => value.toISOString().slice(0, 10);
 
   return [
+    row('Project', 'Name', records.project.name, records.project.version),
     row(
       'Project',
-      records.project.name,
+      'Objective',
       records.project.objective,
       records.project.version,
     ),
+    row('Project', 'Issued by', issuedBy, records.project.version),
     row('Project', 'Phase', records.project.phase, records.project.version),
     ...records.scopeItems.map((item) =>
       row('Scope', `${item.key} (${item.type})`, item.statement, scopeVersion),
@@ -191,10 +194,8 @@ export async function loadHandover(
       issuedAt: handoverVersions.issuedAt,
       contentDigest: handoverVersions.contentDigest,
       rows: handoverVersions.rows,
-      issuedBy: users.displayName,
     })
     .from(handoverVersions)
-    .innerJoin(users, eq(users.id, handoverVersions.issuedByUserId))
     .where(
       and(
         eq(handoverVersions.workspaceId, scope.workspaceId),
